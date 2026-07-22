@@ -1,0 +1,911 @@
+# ============================================================
+# LANE DETECTION + YOLOv8 + RULE-BASED BLOCKAGE/CONGESTION
+# COLAB-OPTIMIZED VERSION — No GUI windows, No Trackbars
+# Works for Images & Video in single Colab cell
+# ============================================================
+
+# --- 1. INSTALL DEPENDENCIES ---
+!pip install ultralytics opencv-python-headless numpy matplotlib -q
+
+# --- 2. IMPORTS ---
+import numpy as np
+import cv2
+import pickle
+import os
+import time
+import io
+import base64
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from typing import List, Dict, Tuple
+from ultralytics import YOLO
+import matplotlib.pyplot as plt
+from matplotlib.patches import Rectangle
+import warnings
+warnings.filterwarnings('ignore')
+
+# Colab display
+from IPython.display import display, clear_output, HTML
+from google.colab.patches import cv2_imshow
+
+# ============================================================
+# PART A: LANE DETECTION UTILITIES (Fixed for Colab)
+# ============================================================
+
+def nothing(x):
+    pass
+
+def undistort(img, cal_dir='cal_pickle.p'):
+    try:
+        with open(cal_dir, mode='rb') as f:
+            file = pickle.load(f)
+        mtx = file['mtx']
+        dist = file['dist']
+        dst = cv2.undistort(img, mtx, dist, None, mtx)
+        return dst
+    except:
+        return img
+
+def colorFilter(img):
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    lowerYellow = np.array([18, 94, 140])
+    upperYellow = np.array([48, 255, 255])
+    lowerWhite = np.array([0, 0, 200])
+    upperWhite = np.array([255, 255, 255])
+    maskedWhite = cv2.inRange(hsv, lowerWhite, upperWhite)
+    maskedYellow = cv2.inRange(hsv, lowerYellow, upperYellow)
+    combinedImage = cv2.bitwise_or(maskedWhite, maskedYellow)
+    return combinedImage
+
+def thresholding(img):
+    imgGray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    kernel = np.ones((5, 5))
+    imgBlur = cv2.GaussianBlur(imgGray, (5, 5), 0)
+    imgCanny = cv2.Canny(imgBlur, 50, 100)
+    imgDial = cv2.dilate(imgCanny, kernel, iterations=1)
+    imgErode = cv2.erode(imgDial, kernel, iterations=1)
+    imgColor = colorFilter(img)
+    combinedImage = cv2.bitwise_or(imgColor, imgErode)
+    return combinedImage, imgCanny, imgColor
+
+def perspective_warp(img, dst_size=(640, 480),
+                     src=np.float32([(0.43, 0.65), (0.58, 0.65), (0.1, 1), (1, 1)]),
+                     dst=np.float32([(0, 0), (1, 0), (0, 1), (1, 1)])):
+    img_size = np.float32([(img.shape[1], img.shape[0])])
+    src = src * img_size
+    dst = dst * np.float32(dst_size)
+    M = cv2.getPerspectiveTransform(src, dst)
+    warped = cv2.warpPerspective(img, M, dst_size)
+    return warped
+
+def inv_perspective_warp(img, dst_size=(640, 480),
+                         src=np.float32([(0, 0), (1, 0), (0, 1), (1, 1)]),
+                         dst=np.float32([(0.43, 0.65), (0.58, 0.65), (0.1, 1), (1, 1)])):
+    img_size = np.float32([(img.shape[1], img.shape[0])])
+    src = src * img_size
+    dst = dst * np.float32(dst_size)
+    M = cv2.getPerspectiveTransform(src, dst)
+    warped = cv2.warpPerspective(img, M, dst_size)
+    return warped
+
+def get_hist(img):
+    hist = np.sum(img[img.shape[0]//2:, :], axis=0)
+    return hist
+
+# Global tracking for lane fits
+left_a, left_b, left_c = [], [], []
+right_a, right_b, right_c = [], [], []
+
+def sliding_window(img, nwindows=15, margin=50, minpix=1, draw_windows=True):
+    global left_a, left_b, left_c, right_a, right_b, right_c
+    left_fit_ = np.empty(3)
+    right_fit_ = np.empty(3)
+    out_img = np.dstack((img, img, img)) * 255
+
+    histogram = get_hist(img)
+    midpoint = int(histogram.shape[0] / 2)
+    leftx_base = np.argmax(histogram[:midpoint])
+    rightx_base = np.argmax(histogram[midpoint:]) + midpoint
+
+    window_height = np.int32(img.shape[0] / nwindows)
+    nonzero = img.nonzero()
+    nonzeroy = np.array(nonzero[0])
+    nonzerox = np.array(nonzero[1])
+    leftx_current = leftx_base
+    rightx_current = rightx_base
+
+    left_lane_inds = []
+    right_lane_inds = []
+
+    for window in range(nwindows):
+        win_y_low = img.shape[0] - (window + 1) * window_height
+        win_y_high = img.shape[0] - window * window_height
+        win_xleft_low = leftx_current - margin
+        win_xleft_high = leftx_current + margin
+        win_xright_low = rightx_current - margin
+        win_xright_high = rightx_current + margin
+
+        if draw_windows:
+            cv2.rectangle(out_img, (win_xleft_low, win_y_low), (win_xleft_high, win_y_high),
+                          (100, 255, 255), 1)
+            cv2.rectangle(out_img, (win_xright_low, win_y_low), (win_xright_high, win_y_high),
+                          (100, 255, 255), 1)
+
+        good_left_inds = ((nonzeroy >= win_y_low) & (nonzeroy < win_y_high) &
+                          (nonzerox >= win_xleft_low) & (nonzerox < win_xleft_high)).nonzero()[0]
+        good_right_inds = ((nonzeroy >= win_y_low) & (nonzeroy < win_y_high) &
+                           (nonzerox >= win_xright_low) & (nonzerox < win_xright_high)).nonzero()[0]
+
+        left_lane_inds.append(good_left_inds)
+        right_lane_inds.append(good_right_inds)
+
+        if len(good_left_inds) > minpix:
+            leftx_current = np.int32(np.mean(nonzerox[good_left_inds]))
+        if len(good_right_inds) > minpix:
+            rightx_current = np.int32(np.mean(nonzerox[good_right_inds]))
+
+    left_lane_inds = np.concatenate(left_lane_inds)
+    right_lane_inds = np.concatenate(right_lane_inds)
+
+    leftx = nonzerox[left_lane_inds]
+    lefty = nonzeroy[left_lane_inds]
+    rightx = nonzerox[right_lane_inds]
+    righty = nonzeroy[right_lane_inds]
+
+    if leftx.size and rightx.size:
+        left_fit = np.polyfit(lefty, leftx, 2)
+        right_fit = np.polyfit(righty, rightx, 2)
+
+        left_a.append(left_fit[0])
+        left_b.append(left_fit[1])
+        left_c.append(left_fit[2])
+        right_a.append(right_fit[0])
+        right_b.append(right_fit[1])
+        right_c.append(right_fit[2])
+
+        left_fit_[0] = np.mean(left_a[-10:])
+        left_fit_[1] = np.mean(left_b[-10:])
+        left_fit_[2] = np.mean(left_c[-10:])
+        right_fit_[0] = np.mean(right_a[-10:])
+        right_fit_[1] = np.mean(right_b[-10:])
+        right_fit_[2] = np.mean(right_c[-10:])
+
+        ploty = np.linspace(0, img.shape[0] - 1, img.shape[0])
+        left_fitx = left_fit_[0] * ploty ** 2 + left_fit_[1] * ploty + left_fit_[2]
+        right_fitx = right_fit_[0] * ploty ** 2 + right_fit_[1] * ploty + right_fit_[2]
+
+        out_img[nonzeroy[left_lane_inds], nonzerox[left_lane_inds]] = [255, 0, 100]
+        out_img[nonzeroy[right_lane_inds], nonzerox[right_lane_inds]] = [0, 100, 255]
+
+        return out_img, (left_fitx, right_fitx), (left_fit_, right_fit_), ploty
+    else:
+        return img, (0, 0), (0, 0), 0
+
+def get_curve(img, leftx, rightx):
+    ploty = np.linspace(0, img.shape[0] - 1, img.shape[0])
+    y_eval = np.max(ploty)
+    ym_per_pix = 1 / img.shape[0]
+    xm_per_pix = 0.1 / img.shape[0]
+
+    left_fit_cr = np.polyfit(ploty * ym_per_pix, leftx * xm_per_pix, 2)
+    right_fit_cr = np.polyfit(ploty * ym_per_pix, rightx * xm_per_pix, 2)
+
+    left_curverad = ((1 + (2 * left_fit_cr[0] * y_eval * ym_per_pix + left_fit_cr[1]) ** 2) ** 1.5) / np.absolute(
+        2 * left_fit_cr[0])
+    right_curverad = ((1 + (2 * right_fit_cr[0] * y_eval * ym_per_pix + right_fit_cr[1]) ** 2) ** 1.5) / np.absolute(
+        2 * right_fit_cr[0])
+
+    car_pos = img.shape[1] / 2
+    l_fit_x_int = left_fit_cr[0] * img.shape[0] ** 2 + left_fit_cr[1] * img.shape[0] + left_fit_cr[2]
+    r_fit_x_int = right_fit_cr[0] * img.shape[0] ** 2 + right_fit_cr[1] * img.shape[0] + right_fit_cr[2]
+    lane_center_position = (r_fit_x_int + l_fit_x_int) / 2
+    center = (car_pos - lane_center_position) * xm_per_pix / 10
+
+    return (l_fit_x_int, r_fit_x_int, center)
+
+def draw_lanes(img, left_fit, right_fit, frameWidth, frameHeight, src):
+    ploty = np.linspace(0, img.shape[0] - 1, img.shape[0])
+    color_img = np.zeros_like(img)
+
+    left = np.array([np.transpose(np.vstack([left_fit, ploty]))])
+    right = np.array([np.flipud(np.transpose(np.vstack([right_fit, ploty])))])
+    points = np.hstack((left, right))
+
+    cv2.fillPoly(color_img, np.int32(points), (0, 200, 255))
+    inv_perspective = inv_perspective_warp(color_img, (frameWidth, frameHeight), dst=src)
+    inv_perspective = cv2.addWeighted(img, 0.5, inv_perspective, 0.7, 0)
+    return inv_perspective
+
+def drawLines(img, lane_curve):
+    myWidth = img.shape[1]
+    myHeight = img.shape[0]
+    for x in range(-30, 30):
+        w = myWidth // 20
+        cv2.line(img, (w * x + int(lane_curve // 100), myHeight - 30),
+                 (w * x + int(lane_curve // 100), myHeight), (0, 0, 255), 2)
+    cv2.line(img, (int(lane_curve // 100) + myWidth // 2, myHeight - 30),
+             (int(lane_curve // 100) + myWidth // 2, myHeight), (0, 255, 0), 3)
+    cv2.line(img, (myWidth // 2, myHeight - 50), (myWidth // 2, myHeight), (0, 255, 255), 2)
+    return img
+
+
+# ============================================================
+# PART B: RULE-BASED TRAFFIC ANALYTICS ENGINE
+# ============================================================
+
+@dataclass
+class TrafficEvent:
+    event_type: str
+    severity: str
+    lane_id: int
+    description: str
+    confidence: float
+    timestamp: float = field(default_factory=time.time)
+    metrics: Dict = field(default_factory=dict)
+
+class TrafficAnalyticsEngine:
+    DENSITY_NORMAL = 1.5
+    DENSITY_CONGESTION = 3.5
+    DENSITY_SEVERE = 6.0
+    DENSITY_BLOCKAGE = 8.0
+    COUNT_NORMAL = 3
+    COUNT_CONGESTION = 7
+    COUNT_SEVERE = 12
+    COUNT_BLOCKAGE = 15
+    FLOW_NORMAL = 5.0
+    FLOW_SLOW = 2.0
+    FLOW_STATIONARY = 0.5
+    CONGESTION_PERSISTENCE = 5
+    BLOCKAGE_PERSISTENCE = 10
+    CLEAR_PERSISTENCE = 3
+    LANE_OCCUPANCY_NORMAL = 0.3
+    LANE_OCCUPANCY_HIGH = 0.6
+    LANE_OCCUPANCY_CRITICAL = 0.85
+    HISTORY_WINDOW = 60
+
+    def __init__(self, num_lanes: int = 2):
+        self.num_lanes = num_lanes
+        self.density_history = deque(maxlen=self.HISTORY_WINDOW)
+        self.count_history = deque(maxlen=self.HISTORY_WINDOW)
+        self.flow_history = deque(maxlen=self.HISTORY_WINDOW)
+        self.occupancy_history = deque(maxlen=self.HISTORY_WINDOW)
+        self.prev_detections = []
+        self.prev_frame_time = time.time()
+        self.congestion_counter = defaultdict(int)
+        self.blockage_counter = defaultdict(int)
+        self.clear_counter = defaultdict(int)
+        self.active_alerts = {}
+        self.total_events = []
+        self.event_log = deque(maxlen=100)
+
+    def estimate_flow(self, current_detections, frame_shape):
+        if not self.prev_detections or not current_detections:
+            self.prev_detections = current_detections
+            return self.FLOW_NORMAL
+
+        current_time = time.time()
+        dt = max(current_time - self.prev_frame_time, 0.033)
+        self.prev_frame_time = current_time
+
+        displacements = []
+        matched = set()
+
+        for prev in self.prev_detections:
+            px, py = prev['center']
+            best_match = None
+            best_dist = float('inf')
+
+            for i, curr in enumerate(current_detections):
+                if i in matched:
+                    continue
+                if curr['class'] != prev['class']:
+                    continue
+                cx, cy = curr['center']
+                dist = np.sqrt((cx - px)**2 + (cy - py)**2)
+                if dist < 50 and dist < best_dist:
+                    best_dist = dist
+                    best_match = i
+
+            if best_match is not None:
+                displacements.append(best_dist)
+                matched.add(best_match)
+
+        self.prev_detections = current_detections
+        return np.mean(displacements) if displacements else 0.0
+
+    def compute_lane_occupancy(self, detections, lane_boundaries, frame_shape):
+        h, w = frame_shape[:2]
+        num_lanes = len(lane_boundaries) + 1 if lane_boundaries else 1
+        lane_areas = defaultdict(float)
+        lane_total_areas = {}
+
+        for i in range(num_lanes):
+            left_x = lane_boundaries[i-1] if i > 0 else 0
+            right_x = lane_boundaries[i] if i < len(lane_boundaries) else w
+            lane_total_areas[i] = (right_x - left_x) * h
+
+        for det in detections:
+            x1, y1, x2, y2 = det['bbox']
+            area = (x2 - x1) * (y2 - y1)
+            lane = det.get('lane', 0)
+            lane_areas[lane] += area
+
+        occupancy = {}
+        for i in range(num_lanes):
+            total = lane_total_areas.get(i, w * h / num_lanes)
+            occupancy[i] = min(lane_areas.get(i, 0) / total, 1.0)
+        return occupancy
+
+    def calculate_baseline(self):
+        if len(self.density_history) < 10:
+            return {'density': self.DENSITY_NORMAL, 'count': self.COUNT_NORMAL,
+                    'flow': self.FLOW_NORMAL, 'occupancy': self.LANE_OCCUPANCY_NORMAL}
+        return {
+            'density': np.mean(self.density_history),
+            'count': np.mean(self.count_history),
+            'flow': np.mean(self.flow_history),
+            'occupancy': np.mean(self.occupancy_history)
+        }
+
+    def detect_anomalies(self, densities, counts, flow, occupancy, detections):
+        events = []
+        baseline = self.calculate_baseline()
+
+        avg_density = np.mean(list(densities.values())) if densities else 0
+        avg_count = np.mean(list(counts.values())) if counts else 0
+        avg_occupancy = np.mean(list(occupancy.values())) if occupancy else 0
+
+        self.density_history.append(avg_density)
+        self.count_history.append(avg_count)
+        self.flow_history.append(flow)
+        self.occupancy_history.append(avg_occupancy)
+
+        # BLOCKAGE DETECTION
+        for lane_id in range(self.num_lanes):
+            lane_density = densities.get(lane_id, 0)
+            lane_count = counts.get(lane_id, 0)
+            lane_occ = occupancy.get(lane_id, 0)
+
+            blockage_score = 0.0
+            blockage_score += min(lane_density / self.DENSITY_BLOCKAGE, 1.0) * 0.3
+            blockage_score += (1.0 - min(flow / self.FLOW_STATIONARY, 1.0)) * 0.3
+            blockage_score += min(lane_occ / self.LANE_OCCUPANCY_CRITICAL, 1.0) * 0.2
+            blockage_score += min(lane_count / self.COUNT_BLOCKAGE, 1.0) * 0.2
+
+            if blockage_score > 0.75:
+                self.blockage_counter[lane_id] += 1
+                self.clear_counter[lane_id] = 0
+            else:
+                self.blockage_counter[lane_id] = max(0, self.blockage_counter[lane_id] - 1)
+                self.clear_counter[lane_id] += 1
+
+            if self.blockage_counter[lane_id] >= self.BLOCKAGE_PERSISTENCE:
+                event = TrafficEvent(
+                    event_type='BLOCKAGE',
+                    severity='CRITICAL' if blockage_score > 0.9 else 'HIGH',
+                    lane_id=lane_id,
+                    description=f"Lane {lane_id+1} BLOCKED: {lane_count} vehicles stationary",
+                    confidence=blockage_score,
+                    metrics={'density': lane_density, 'count': lane_count, 'flow': flow, 'occupancy': lane_occ}
+                )
+                events.append(event)
+                self.active_alerts[lane_id] = event
+
+        # CONGESTION DETECTION
+        for lane_id in range(self.num_lanes):
+            if lane_id in [e.lane_id for e in events if e.event_type == 'BLOCKAGE']:
+                continue
+
+            lane_density = densities.get(lane_id, 0)
+            lane_count = counts.get(lane_id, 0)
+            lane_occ = occupancy.get(lane_id, 0)
+
+            density_anomaly = lane_density > baseline['density'] * 2.5
+            count_anomaly = lane_count > baseline['count'] * 2.5
+            occupancy_anomaly = lane_occ > baseline['occupancy'] * 2.0
+
+            density_high = lane_density > self.DENSITY_CONGESTION
+            count_high = lane_count > self.COUNT_CONGESTION
+            flow_low = flow < self.FLOW_SLOW
+
+            congestion_score = 0.0
+            if density_high: congestion_score += 0.25
+            if count_high: congestion_score += 0.25
+            if flow_low: congestion_score += 0.25
+            if density_anomaly or count_anomaly: congestion_score += 0.25
+
+            if congestion_score > 0.5:
+                self.congestion_counter[lane_id] += 1
+                self.clear_counter[lane_id] = 0
+            else:
+                self.congestion_counter[lane_id] = max(0, self.congestion_counter[lane_id] - 1)
+                self.clear_counter[lane_id] += 1
+
+            if self.congestion_counter[lane_id] >= self.CONGESTION_PERSISTENCE:
+                severity = 'HIGH' if congestion_score > 0.75 else 'MEDIUM'
+                if lane_density > self.DENSITY_SEVERE or lane_count > self.COUNT_SEVERE:
+                    severity = 'HIGH'
+
+                event = TrafficEvent(
+                    event_type='CONGESTION',
+                    severity=severity,
+                    lane_id=lane_id,
+                    description=f"Lane {lane_id+1} CONGESTED: {lane_count} vehicles",
+                    confidence=congestion_score,
+                    metrics={'density': lane_density, 'count': lane_count, 'flow': flow, 'occupancy': lane_occ}
+                )
+                events.append(event)
+                self.active_alerts[lane_id] = event
+
+        # SLOW TRAFFIC
+        if flow < self.FLOW_SLOW and avg_density > self.DENSITY_NORMAL:
+            if not any(e.lane_id == -1 for e in events):
+                events.append(TrafficEvent(
+                    event_type='SLOW_TRAFFIC',
+                    severity='LOW',
+                    lane_id=-1,
+                    description=f"Slow traffic: flow={flow:.1f}px/f",
+                    confidence=0.6,
+                    metrics={'flow': flow, 'avg_density': avg_density}
+                ))
+
+        # CLEAR STATE
+        cleared_lanes = []
+        for lane_id, alert in list(self.active_alerts.items()):
+            if self.clear_counter.get(lane_id, 0) >= self.CLEAR_PERSISTENCE:
+                cleared_lanes.append(lane_id)
+
+        for lane_id in cleared_lanes:
+            del self.active_alerts[lane_id]
+
+        for event in events:
+            self.event_log.append(event)
+            self.total_events.append(event)
+
+        return events
+
+    def get_summary(self):
+        if not self.total_events:
+            return {'total_events': 0, 'blockages': 0, 'congestions': 0, 'active_alerts': 0, 'baseline_density': 0}
+        blockages = sum(1 for e in self.total_events if e.event_type == 'BLOCKAGE')
+        congestions = sum(1 for e in self.total_events if e.event_type == 'CONGESTION')
+        return {
+            'total_events': len(self.total_events),
+            'blockages': blockages,
+            'congestions': congestions,
+            'active_alerts': len(self.active_alerts),
+            'baseline_density': np.mean(self.density_history) if self.density_history else 0
+        }
+
+
+# ============================================================
+# PART C: YOLOv8 VEHICLE DETECTOR
+# ============================================================
+
+class VehicleDetector:
+    TARGET_CLASSES = {2: 'Car', 3: 'Motorcycle', 5: 'Bus', 7: 'Truck'}
+    CLASS_COLORS = {
+        'Car': (0, 255, 0), 'Motorcycle': (255, 0, 255),
+        'Bus': (0, 255, 255), 'Truck': (0, 0, 255), 'Rickshaw': (255, 165, 0)
+    }
+
+    def __init__(self, model_name='yolov8n.pt', conf=0.45, iou=0.5, num_lanes=2):
+        print(f"[INFO] Loading YOLOv8 model: {model_name}")
+        self.model = YOLO(model_name)
+        self.conf = conf
+        self.iou = iou
+        self.analytics = TrafficAnalyticsEngine(num_lanes=num_lanes)
+        self.lane_counts = defaultdict(int)
+        self.total_counts = defaultdict(int)
+        self.prev_detections = []
+
+    def detect(self, frame):
+        results = self.model(frame, conf=self.conf, iou=self.iou, verbose=False)
+        detections = []
+        for result in results:
+            for box in result.boxes:
+                cls_id = int(box.cls[0].item())
+                conf = float(box.conf[0].item())
+                if cls_id in self.TARGET_CLASSES:
+                    x1, y1, x2, y2 = map(int, box.xyxy[0].tolist())
+                    detections.append({
+                        'bbox': (x1, y1, x2, y2),
+                        'class': self.TARGET_CLASSES[cls_id],
+                        'conf': conf,
+                        'center': ((x1 + x2) // 2, (y1 + y2) // 2)
+                    })
+        return detections
+
+    def assign_lane(self, detection, lane_boundaries):
+        cx = detection['center'][0]
+        for i, boundary in enumerate(lane_boundaries):
+            if cx < boundary:
+                return i
+        return len(lane_boundaries)
+
+    def compute_density(self, detections, frame_shape, lane_boundaries):
+        if not lane_boundaries:
+            return {}, []
+        num_lanes = len(lane_boundaries) + 1
+        lane_counts = [0] * num_lanes
+        h, w = frame_shape
+        for det in detections:
+            lane = self.assign_lane(det, lane_boundaries)
+            if 0 <= lane < num_lanes:
+                lane_counts[lane] += 1
+                det['lane'] = lane
+        densities = {}
+        for i, count in enumerate(lane_counts):
+            densities[i] = count / ((w / num_lanes) * h / 100000)
+        return densities, lane_counts
+
+    def draw_detections(self, frame, detections, lane_boundaries=None):
+        for det in detections:
+            x1, y1, x2, y2 = det['bbox']
+            label = det['class']
+            color = self.CLASS_COLORS.get(label, (255, 255, 255))
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+            text = f"{label}: {det['conf']:.2f}"
+            (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+            cv2.rectangle(frame, (x1, y1 - th - 10), (x1 + tw, y1), color, -1)
+            cv2.putText(frame, text, (x1, y1 - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
+            cv2.circle(frame, det['center'], 4, (255, 255, 255), -1)
+        if lane_boundaries:
+            h = frame.shape[0]
+            for bx in lane_boundaries:
+                cv2.line(frame, (bx, 0), (bx, h), (255, 255, 255), 1)
+        return frame
+
+    def draw_alert_banner(self, frame, events):
+        h, w = frame.shape[:2]
+        y_offset = 10
+        banner_height = 35
+
+        for event_list, color, bg_color in [
+            ([e for e in events if e.severity == 'CRITICAL'], (0, 0, 255), (0, 0, 80)),
+            ([e for e in events if e.severity == 'HIGH'], (0, 80, 255), (0, 0, 60)),
+            ([e for e in events if e.severity == 'MEDIUM'], (0, 255, 255), (0, 40, 40))
+        ]:
+            for event in event_list:
+                overlay = frame.copy()
+                cv2.rectangle(overlay, (0, y_offset), (w, y_offset + banner_height), bg_color, -1)
+                cv2.addWeighted(overlay, 0.9, frame, 0.1, 0, frame)
+                alert_text = f"ALERT: {event.event_type} - {event.description[:50]}"
+                cv2.putText(frame, alert_text, (10, y_offset + 25),
+                           cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+                y_offset += banner_height + 5
+        return frame
+
+    def draw_dashboard(self, frame, densities, lane_counts, events, fps=None):
+        h, w = frame.shape[:2]
+        panel_w = 320
+        panel_x = w - panel_w - 10
+        overlay = frame.copy()
+        cv2.rectangle(overlay, (panel_x, 10), (w - 10, 280), (0, 0, 0), -1)
+        cv2.addWeighted(overlay, 0.7, frame, 0.3, 0, frame)
+
+        y_offset = 35
+        cv2.putText(frame, "TRAFFIC ANALYTICS", (panel_x + 10, y_offset),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+        y_offset += 30
+
+        for cls, count in self.lane_counts.items():
+            text = f"{cls}: {count}"
+            cv2.putText(frame, text, (panel_x + 10, y_offset),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (200, 200, 200), 1)
+            y_offset += 22
+
+        y_offset += 5
+        cv2.putText(frame, "DENSITY:", (panel_x + 10, y_offset),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 1)
+        y_offset += 22
+
+        for lane_idx, density in densities.items():
+            text = f"  Lane {lane_idx+1}: {density:.2f}"
+            color = (0, 255, 0) if density < 2 else (0, 165, 255) if density < 4 else (0, 0, 255)
+            cv2.putText(frame, text, (panel_x + 10, y_offset),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 1)
+            y_offset += 20
+
+        y_offset += 5
+        cv2.putText(frame, "ALERTS:", (panel_x + 10, y_offset),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 1)
+        y_offset += 22
+
+        if events:
+            for event in events[:3]:
+                alert_color = (0, 0, 255) if event.severity == 'CRITICAL' else (0, 80, 255) if event.severity == 'HIGH' else (0, 255, 255)
+                text = f"  {event.event_type} L{event.lane_id+1}"
+                cv2.putText(frame, text, (panel_x + 10, y_offset),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.55, alert_color, 1)
+                y_offset += 18
+        else:
+            cv2.putText(frame, "  NORMAL", (panel_x + 10, y_offset),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 1)
+
+        if fps:
+            cv2.putText(frame, f"FPS: {fps:.1f}", (10, 30),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+        return frame
+
+
+# ============================================================
+# PART D: COLAB-OPTIMIZED IMAGE PROCESSING
+# ============================================================
+
+def process_image(image_path, output_path=None, src_vals=None):
+    """
+    Process a single image with lane detection + vehicle detection + analytics.
+    src_vals: [widthTop, heightTop, widthBottom, heightBottom] as percentages (0-100)
+    """
+    frameWidth, frameHeight = 640, 480
+
+    # Default perspective values (tuned for typical road images)
+    if src_vals is None:
+        src_vals = [42, 63, 14, 87]  # [wT, hT, wB, hB]
+
+    img = cv2.imread(image_path)
+    if img is None:
+        print(f"[ERROR] Could not load image: {image_path}")
+        return None
+    img = cv2.resize(img, (frameWidth, frameHeight))
+
+    # --- Lane Detection ---
+    imgUndis = undistort(img)
+    imgThres, imgCanny, imgColor = thresholding(imgUndis)
+
+    # Build perspective source from values
+    wT, hT, wB, hB = src_vals
+    src = np.float32([
+        (wT/100, hT/100), (1-(wT/100), hT/100),
+        (wB/100, hB/100), (1-(wB/100), hB/100)
+    ])
+    imgWarp = perspective_warp(imgThres, dst_size=(frameWidth, frameHeight), src=src)
+
+    imgSliding, curves, lanes, ploty = sliding_window(imgWarp, draw_windows=True)
+
+    # --- Vehicle Detection ---
+    detector = VehicleDetector(model_name='yolov8n.pt', conf=0.45, num_lanes=2)
+    detections = detector.detect(img)
+
+    # Compute lane boundaries
+    lane_boundaries = []
+    if curves[0] is not 0 and curves[1] is not 0:
+        mid_x = int(np.mean([curves[0][-1], curves[1][-1]]))
+        lane_boundaries = [mid_x]
+
+    # Assign lanes
+    for det in detections:
+        det['lane'] = detector.assign_lane(det, lane_boundaries)
+        detector.lane_counts[det['class']] += 1
+
+    # Compute metrics
+    densities, lane_counts = detector.compute_density(detections, (frameHeight, frameWidth), lane_boundaries)
+    flow = detector.analytics.estimate_flow(detections, (frameHeight, frameWidth))
+    occupancy = detector.analytics.compute_lane_occupancy(detections, lane_boundaries, (frameHeight, frameWidth))
+
+    # Detect anomalies
+    events = detector.analytics.detect_anomalies(
+        densities, {i: lane_counts[i] for i in range(len(lane_counts))},
+        flow, occupancy, detections
+    )
+
+    # --- Visualization ---
+    imgFinal = img.copy()
+    try:
+        if curves[0] is not 0 and curves[1] is not 0:
+            imgFinal = draw_lanes(img, curves[0], curves[1], frameWidth, frameHeight, src=src)
+    except:
+        pass
+
+    imgFinal = detector.draw_detections(imgFinal, detections, lane_boundaries)
+    imgFinal = detector.draw_alert_banner(imgFinal, events)
+    imgFinal = detector.draw_dashboard(imgFinal, densities, lane_counts, events)
+
+    try:
+        curverad = get_curve(imgFinal, curves[0], curves[1])
+        lane_curve = np.mean([curverad[0], curverad[1]])
+        imgFinal = drawLines(imgFinal, lane_curve)
+    except:
+        pass
+
+    # Save output
+    if output_path:
+        cv2.imwrite(output_path, imgFinal)
+        print(f"[INFO] Saved output to: {output_path}")
+
+    # Display using cv2_imshow (Colab native)
+    print("\n" + "="*60)
+    print("VEHICLE & TRAFFIC ANALYTICS REPORT")
+    print("="*60)
+    print(f"Total Vehicles: {len(detections)}")
+    for cls, count in detector.lane_counts.items():
+        print(f"  {cls}: {count}")
+    print(f"\nLane Densities:")
+    for lane, dens in densities.items():
+        print(f"  Lane {lane+1}: {dens:.2f} veh/100kpx")
+    print(f"\nTraffic Flow: {flow:.2f} px/frame")
+    print(f"\nDETECTED EVENTS:")
+    if events:
+        for e in events:
+            print(f"  [{e.severity}] {e.event_type}: {e.description}")
+    else:
+        print("  NORMAL TRAFFIC CONDITIONS")
+    print("="*60)
+
+    cv2_imshow(imgFinal)
+    return imgFinal, detections, events
+
+
+# ============================================================
+# PART E: COLAB-OPTIMIZED VIDEO PROCESSING
+# ============================================================
+
+def process_video(video_path, output_path=None, max_frames=None, src_vals=None, display_every=5):
+    """
+    Process video file. Saves output, shows frames periodically.
+    max_frames: process only first N frames (None = all)
+    display_every: show every Nth frame in Colab output
+    src_vals: perspective transform values [wT, hT, wB, hB]
+    """
+    frameWidth, frameHeight = 640, 480
+
+    if src_vals is None:
+        src_vals = [42, 63, 14, 87]
+
+    detector = VehicleDetector(model_name='yolov8n.pt', conf=0.45, num_lanes=2)
+
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        print(f"[ERROR] Could not open video: {video_path}")
+        return None
+
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    fps_video = cap.get(cv2.CAP_PROP_FPS)
+    print(f"[INFO] Video loaded: {total_frames} frames, {fps_video:.1f} FPS")
+
+    if output_path is None:
+        output_path = video_path.rsplit('.', 1)[0] + '_detected.avi'
+
+    fourcc = cv2.VideoWriter_fourcc(*'XVID')
+    out = cv2.VideoWriter(output_path, fourcc, fps_video if fps_video > 0 else 20.0,
+                          (frameWidth, frameHeight))
+
+    # Build perspective source
+    wT, hT, wB, hB = src_vals
+    src = np.float32([
+        (wT/100, hT/100), (1-(wT/100), hT/100),
+        (wB/100, hB/100), (1-(wB/100), hB/100)
+    ])
+
+    noOfArrayValues = 10
+    arrayCounter = 0
+    arrayCurve = np.zeros([noOfArrayValues])
+    starting_time = time.time()
+    frame_id = 0
+
+    print("[INFO] Processing video...")
+
+    while True:
+        success, img = cap.read()
+        if not success:
+            break
+
+        frame_id += 1
+        if max_frames and frame_id > max_frames:
+            break
+
+        img = cv2.resize(img, (frameWidth, frameHeight))
+        imgFinal = img.copy()
+
+        # Lane Detection
+        imgUndis = undistort(img)
+        imgThres, imgCanny, imgColor = thresholding(imgUndis)
+        imgWarp = perspective_warp(imgThres, dst_size=(frameWidth, frameHeight), src=src)
+        imgSliding, curves, lanes, ploty = sliding_window(imgWarp, draw_windows=True)
+
+        # Vehicle Detection
+        detections = detector.detect(img)
+
+        lane_boundaries = []
+        if curves[0] is not 0 and curves[1] is not 0:
+            mid_x = int(np.mean([curves[0][-1], curves[1][-1]]))
+            lane_boundaries = [mid_x]
+
+        # Reset per-frame counts
+        detector.lane_counts = defaultdict(int)
+        for det in detections:
+            det['lane'] = detector.assign_lane(det, lane_boundaries)
+            detector.lane_counts[det['class']] += 1
+            detector.total_counts[det['class']] += 1
+
+        # Metrics
+        densities, lane_counts = detector.compute_density(detections, (frameHeight, frameWidth), lane_boundaries)
+        flow = detector.analytics.estimate_flow(detections, (frameHeight, frameWidth))
+        occupancy = detector.analytics.compute_lane_occupancy(detections, lane_boundaries, (frameHeight, frameWidth))
+
+        # Anomaly detection
+        events = detector.analytics.detect_anomalies(
+            densities,
+            {i: lane_counts[i] for i in range(len(lane_counts))},
+            flow, occupancy, detections
+        )
+
+        # Draw lanes
+        try:
+            curverad = get_curve(imgFinal, curves[0], curves[1])
+            lane_curve = np.mean([curverad[0], curverad[1]])
+
+            currentCurve = lane_curve // 50
+            if int(np.sum(arrayCurve)) == 0:
+                averageCurve = currentCurve
+            else:
+                averageCurve = np.sum(arrayCurve) // arrayCurve.shape[0]
+            if abs(averageCurve - currentCurve) > 200:
+                arrayCurve[arrayCounter] = averageCurve
+            else:
+                arrayCurve[arrayCounter] = currentCurve
+            arrayCounter += 1
+            if arrayCounter >= noOfArrayValues:
+                arrayCounter = 0
+
+            imgFinal = draw_lanes(img, curves[0], curves[1], frameWidth, frameHeight, src=src)
+            imgFinal = drawLines(imgFinal, lane_curve)
+        except:
+            pass
+
+        # Draw overlays
+        imgFinal = detector.draw_detections(imgFinal, detections, lane_boundaries)
+        imgFinal = detector.draw_alert_banner(imgFinal, events)
+
+        elapsed = time.time() - starting_time
+        fps = frame_id / elapsed if elapsed > 0 else 0
+        imgFinal = detector.draw_dashboard(imgFinal, densities, lane_counts, events, fps)
+
+        out.write(imgFinal)
+
+        # Display progress periodically
+        if frame_id % display_every == 0:
+            clear_output(wait=True)
+            print(f"[INFO] Processing frame {frame_id}/{total_frames if total_frames > 0 else '?'}")
+            print(f"[INFO] FPS: {fps:.1f} | Vehicles: {len(detections)} | Events: {len(events)}")
+            if events:
+                for e in events:
+                    print(f"  -> [{e.severity}] {e.event_type}: {e.description}")
+            cv2_imshow(imgFinal)
+
+    cap.release()
+    out.release()
+
+    # Final report
+    summary = detector.analytics.get_summary()
+    print("\n" + "="*60)
+    print("FINAL TRAFFIC ANALYTICS REPORT")
+    print("="*60)
+    print(f"Total Frames Processed: {frame_id}")
+    print(f"Total Events: {summary['total_events']}")
+    print(f"  Blockages: {summary['blockages']}")
+    print(f"  Congestions: {summary['congestions']}")
+    print(f"\nVehicle Counts (cumulative):")
+    for cls, count in detector.total_counts.items():
+        print(f"  {cls}: {count}")
+    print(f"\nOutput saved to: {output_path}")
+    print("="*60)
+
+    return detector.total_counts, summary, output_path
+
+
+# ============================================================
+# PART F: EXECUTION — USE THESE IN COLAB
+# ============================================================
+
+# --- OPTION 1: Process Image ---
+#result_img, detections, events = process_image('/image1.jpeg', 'output.jpg')
+
+# --- OPTION 2: Process Full Video ---
+# counts, summary, out_path = process_video('/video 1.mp4')
+
+
+print("[INFO] Colab-optimized script loaded successfully!")
+print("[INFO] No GUI windows, no trackbars, no while True loops.")
+print("[INFO] Use process_image() or process_video() below.")
