@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOS Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <link rel="stylesheet" href="index.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Top Navigation (Hidden on Login) -->
+        <nav id="top-nav" class="hidden">
+            <div class="nav-left">
+                <div class="logo">
+                    <i data-lucide="traffic-cone"></i>
+                    <span>TOS</span>
+                </div>
+                <ul class="nav-links">
+                    <li><a href="#" data-target="panel-home" class="active">Home</a></li>
+                    <li><a href="#" data-target="panel-analytics">Analytics</a></li>
+                    <li><a href="#" data-target="panel-signals">Signals</a></li>
+                    <li><a href="#" data-target="panel-alerts">Incidents</a></li>
+                    <li><a href="#" data-target="panel-reports">Reports</a></li>
+                    <li><a href="#" data-target="panel-admin">Admin</a></li>
+                    <li><a href="#" data-target="panel-camera">Cameras</a></li>
+                </ul>
+            </div>
+            <div class="nav-right">
+                <button class="icon-btn"><i data-lucide="bell"></i><span class="badge">3</span></button>
+                <div class="user-profile">
+                    <img src="https://ui-avatars.com/api/?name=Ali+Khan&background=0D8ABC&color=fff" alt="User Avatar">
+                    <span>Ali Khan</span>
+                    <i data-lucide="chevron-down"></i>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            <!-- 1. Login Panel -->
+            <section id="panel-login" class="panel active">
+                <div class="login-wrapper">
+                    <div class="login-header">
+                        <i data-lucide="traffic-cone" class="login-logo-icon"></i>
+                        <div class="login-title-group">
+                            <span class="login-subtitle">TRAFFIC OPTIMIZATION SYSTEM</span>
+                            <span class="login-title">TOS</span>
+                        </div>
+                    </div>
+                    <div class="login-box">
+                        <h2>Login to TOS Dashboard</h2>
+                        <form id="login-form">
+                            <div class="form-group">
+                                <label>Username</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="user"></i>
+                                    <input type="text" placeholder="admin_user" value="admin_user">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <div class="input-with-icon">
+                                    <i data-lucide="lock"></i>
+                                    <input type="password" placeholder="••••••••••••" value="password">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary btn-block">LOGIN</button>
+                            <div class="login-footer">
+                                <a href="#">Forgot Password?</a>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" checked> Remember me
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Dashboard Home Panel -->
+            <section id="panel-home" class="panel hidden">
+                <div class="page-header">
+                    <h2>PID2 - Dashboard Home (City Map View)</h2>
+                </div>
+                <div class="dashboard-layout">
+                    <div class="sidebar">
+                        <div class="card">
+                            <h3>Live Traffic Overview</h3>
+                            <div class="stats-group">
+                                <p class="stat-row"><span>Vehicles Tracked</span> <strong>245,678</strong></p>
+                                <p class="stat-row"><span>Active Signals</span> <strong>842</strong></p>
+                                <p class="stat-row"><span>Avg. Travel Time</span> <strong>18 min</strong></p>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Congestion Levels</h3>
+                            <div class="progress-group">
+                                <div class="progress-row">
+                                    <span>Red</span>
+                                    <div class="progress-bar"><div class="fill bg-red" style="width: 15%"></div></div>
+                                    <span>15%</span>
+                                </div>
+                                <div class="progress-row">
+                                    <span>Yellow</span>
+                                    <div class="progress-bar"><div class="fill bg-yellow" style="width: 32%"></div></div>
+                                    <span>32%</span>
+                                </div>
+                                <div class="progress-row">
+                                    <span>Green</span>
+                                    <div class="progress-bar"><div class="fill bg-green" style="width: 53%"></div></div>
+                                    <span>53%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <h3>Top Intersections</h3>
+                            <ul class="intersection-list">
+                                <li><span class="dot bg-red"></span> Liberty Rd <span class="val">8.4k <small>vehicles</small></span></li>
+                                <li><span class="dot bg-yellow"></span> Kalma Chk <span class="val">7.1k <small>vehicles</small></span></li>
+                                <li><span class="dot bg-green"></span> Mall Rd <span class="val">5.9k <small>vehicles</small></span></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="main-map">
+                        <div id="map-container" style="position: relative; width: 100%; height: 100%;">
+                            <div id="world-map" style="position: absolute; inset: 0; z-index: 1;"></div>
+                            <div class="map-overlay" style="z-index: 10;">
+                                <!-- Map overlay elements -->
+                                <div class="map-search" style="position: absolute; top: 1rem; right: 1rem; z-index: 10;">
+                                    <i data-lucide="search"></i>
+                                    <input type="text" placeholder="Search">
+                                </div>
+                                <div class="map-legend" style="position: absolute; bottom: 1rem; right: 1rem; z-index: 10;">
+                                    <span class="dot bg-green"></span> Green: Low
+                                    <span class="dot bg-yellow"></span> Yellow: Medium
+                                    <span class="dot bg-red"></span> Red: High
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Other panels will be implemented incrementally -->
+            <!-- 3. Intersection Detail View Panel -->
+            <section id="panel-intersection" class="panel hidden">
+                <div class="page-header">
+                    <h2>Intersection Detail View (PID3: Main St & 4th Ave)</h2>
+                </div>
+                <div class="dashboard-layout">
+                    <!-- Left: CCTV Feed -->
+                    <div class="main-map" style="display: flex; flex-direction: column;">
+                        <div class="cctv-header">
+                            <div>
+                                <h3>Live CCTV Camera Feed: Intersection ID: 1045</h3>
+                                <p class="text-muted text-sm">Jan 18, 14:15:32 PST</p>
+                            </div>
+                            <span class="badge bg-red" style="position: static; padding: 0.25rem 0.75rem; border-radius: 4px;"><span class="pulse-dot"></span> REC</span>
+                        </div>
+                        <div class="cctv-player">
+                            <div class="cctv-placeholder">
+                                <img src="https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=800" alt="CCTV Feed" style="width:100%; height:100%; object-fit:cover; opacity: 0.8;">
+                            </div>
+                            <div class="cctv-controls">
+                                <button><i data-lucide="pause"></i> Pause</button>
+                                <button><i data-lucide="camera"></i> Snapshot</button>
+                                <button><i data-lucide="maximize"></i> Fullscreen</button>
+                                <div class="spacer"></div>
+                                <span class="text-sm">Zoom: 100%</span>
+                            </div>
+                        </div>
+                        <div class="cctv-footer">
+                            <p class="text-sm text-muted">Last Update: 14:15:30</p>
+                            <p class="text-sm text-muted">FPS: 30</p>
+                            <p class="text-sm text-muted">Source: Camera-1045</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Stats & Alerts -->
+                    <div class="sidebar" style="width: 400px;">
+                        <!-- Signal State -->
+                        <div class="card">
+                            <p class="text-sm text-muted mb-2">Current Signal State: <strong class="text-green">GREEN</strong></p>
+                            <div class="signal-state-display">
+                                <div class="traffic-light">
+                                    <div class="light light-off"></div>
+                                    <div class="light light-off"></div>
+                                    <div class="light bg-green"></div>
+                                </div>
+                                <div class="timer">
+                                    <span class="time-val">23s</span>
+                                    <span class="time-lbl">remaining</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Per-Lane Vehicle Counts -->
+                        <div class="card">
+                            <p class="text-sm text-muted mb-3">Per-Lane Vehicle Counts (NB Main St)</p>
+                            <div class="bar-chart">
+                                <div class="bar-row">
+                                    <span>Lane 1</span>
+                                    <div class="bar-track"><div class="bar-fill" style="width: 85%;"></div></div>
+                                    <span>45</span>
+                                </div>
+                                <div class="bar-row">
+                                    <span>Lane 2</span>
+                                    <div class="bar-track"><div class="bar-fill" style="width: 30%;"></div></div>
+                                    <span>12</span>
+                                </div>
+                                <div class="bar-row">
+                                    <span>Lane 3</span>
+                                    <div class="bar-track"><div class="bar-fill" style="width: 55%;"></div></div>
+                                    <span>28</span>
+                                </div>
+                                <p class="text-right text-sm text-muted mt-2">Total Northbound: 85</p>
+                            </div>
+                        </div>
+
+                        <!-- Recent Alert History -->
+                        <div class="card" style="flex: 1; overflow: hidden; display: flex; flex-direction: column;">
+                            <p class="text-sm text-muted mb-3">Recent Alert History</p>
+                            <div class="table-container" style="overflow-y: auto;">
+                                <table class="data-table small-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Alert Type</th>
+                                            <th>Status</th>
+                                            <th>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>14:14:10</td>
+                                            <td>Congestion</td>
+                                            <td><span class="status-badge bg-yellow">Resolved</span></td>
+                                            <td>Lane 1</td>
+                                        </tr>
+                                        <tr>
+                                            <td>14:11:45</td>
+                                            <td>Incident</td>
+                                            <td><span class="status-badge bg-red">Active</span></td>
+                                            <td>Blocking Lane 1</td>
+                                        </tr>
+                                        <tr>
+                                            <td>14:09:30</td>
+                                            <td>Malfunction</td>
+                                            <td><span class="status-badge bg-green">Resolved</span></td>
+                                            <td>(PID3)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="panel-signals" class="panel hidden">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>PID4 - Signal Override Panel</h2>
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <label class="text-sm text-muted">Intersection Selector</label>
+                        <select class="custom-select" style="background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 4px;">
+                            <option>Main St & 5th Ave</option>
+                            <option>Liberty Roundabout</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="dashboard-layout">
+                    <!-- Left: Signal Phase Diagram -->
+                    <div class="main-map" style="display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #0b111a; position: relative;">
+                        <h3 style="position: absolute; top: 1rem; left: 1rem; color: var(--text-muted); font-size: 1rem;">Signal Phase Diagram</h3>
+                        
+                        <!-- Simple intersection diagram -->
+                        <div class="intersection-diagram">
+                            <div class="road vertical"></div>
+                            <div class="road horizontal"></div>
+                            <div class="center-box"></div>
+                            
+                            <!-- Traffic lights -->
+                            <div class="dir-light light-north">
+                                <span>N</span>
+                                <div class="mini-light bg-red"></div>
+                                <div class="mini-light bg-yellow"></div>
+                                <div class="mini-light bg-green active"></div>
+                            </div>
+                            <div class="dir-light light-south">
+                                <span>S</span>
+                                <div class="mini-light bg-red"></div>
+                                <div class="mini-light bg-yellow"></div>
+                                <div class="mini-light bg-green active"></div>
+                            </div>
+                            <div class="dir-light light-east">
+                                <span>E</span>
+                                <div class="mini-light bg-red active"></div>
+                                <div class="mini-light bg-yellow"></div>
+                                <div class="mini-light bg-green"></div>
+                            </div>
+                            <div class="dir-light light-west">
+                                <span>W</span>
+                                <div class="mini-light bg-red active"></div>
+                                <div class="mini-light bg-yellow"></div>
+                                <div class="mini-light bg-green"></div>
+                            </div>
+                        </div>
+
+                        <!-- Status indicators -->
+                        <div class="phase-status-bar" style="position: absolute; bottom: 1rem; display: flex; gap: 2rem; background: rgba(30,41,59,0.8); padding: 0.75rem 1.5rem; border-radius: 8px;">
+                            <div class="phase-indicator">
+                                <span class="dot bg-green"></span>
+                                <div><small>North</small><br><strong>Green</strong><br><span class="text-muted text-sm">0:45</span></div>
+                            </div>
+                            <div class="phase-indicator">
+                                <span class="dot bg-green"></span>
+                                <div><small>South</small><br><strong>Green</strong><br><span class="text-muted text-sm">0:45</span></div>
+                            </div>
+                            <div class="phase-indicator">
+                                <span class="dot bg-red"></span>
+                                <div><small>East</small><br><strong>Red</strong><br><span class="text-muted text-sm">0:00</span></div>
+                            </div>
+                            <div class="phase-indicator">
+                                <span class="dot bg-red"></span>
+                                <div><small>West</small><br><strong>Red</strong><br><span class="text-muted text-sm">0:00</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Overlay Modal (Hidden by default, toggled via JS) -->
+                        <div id="override-modal" class="modal-overlay hidden">
+                            <div class="modal-content">
+                                <div class="modal-header bg-yellow text-black" style="padding: 1rem; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 0.5rem;">
+                                    <i data-lucide="alert-triangle"></i>
+                                    <strong>Signal Override Confirmation</strong>
+                                </div>
+                                <div class="modal-body" style="padding: 1.5rem; background: var(--bg-surface); border-radius: 0 0 8px 8px;">
+                                    <p class="mb-3">Are you sure you want to override the signal phase for Main St & 5th Ave?</p>
+                                    <p class="text-sm text-muted mb-3">Auto-release timer: 5 minutes</p>
+                                    <div style="display: flex; gap: 1rem;">
+                                        <button class="btn-secondary" id="btn-cancel-override" style="flex: 1; padding: 0.75rem;">Cancel</button>
+                                        <button class="btn-primary" id="btn-confirm-override" style="flex: 1; padding: 0.75rem; background-color: var(--status-yellow); color: black;">Confirm</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Manual Controls -->
+                    <div class="sidebar" style="width: 350px;">
+                        <div class="card" style="flex: 1; display: flex; flex-direction: column;">
+                            <h3 class="mb-3">Manual Override Controls</h3>
+                            
+                            <div class="control-group mb-3">
+                                <label class="text-sm text-muted mb-2" style="display: block;">North/South Green</label>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <input type="range" min="0" max="120" value="60" class="slider">
+                                    <span class="range-val" style="background: #0f172a; padding: 0.25rem 0.5rem; border-radius: 4px;">60</span>
+                                </div>
+                            </div>
+                            
+                            <div class="control-group mb-3">
+                                <label class="text-sm text-muted mb-2" style="display: block;">North/South Yellow</label>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <input type="range" min="0" max="120" value="5" class="slider">
+                                    <span class="range-val" style="background: #0f172a; padding: 0.25rem 0.5rem; border-radius: 4px;">5</span>
+                                </div>
+                            </div>
+                            
+                            <div class="control-group mb-3">
+                                <label class="text-sm text-muted mb-2" style="display: block;">East/West Green</label>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <input type="range" min="0" max="120" value="45" class="slider">
+                                    <span class="range-val" style="background: #0f172a; padding: 0.25rem 0.5rem; border-radius: 4px;">45</span>
+                                </div>
+                            </div>
+                            
+                            <div class="control-group mb-3">
+                                <label class="text-sm text-muted mb-2" style="display: block;">East/West Yellow</label>
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <input type="range" min="0" max="120" value="5" class="slider">
+                                    <span class="range-val" style="background: #0f172a; padding: 0.25rem 0.5rem; border-radius: 4px;">5</span>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: auto; padding-top: 2rem;">
+                                <button id="btn-override" class="btn-primary btn-block" style="background-color: var(--status-yellow); color: black; font-size: 1.1rem; padding: 1rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                                    <i data-lucide="power" style="width: 24px; height: 24px;"></i>
+                                    Override Signal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="panel-alerts" class="panel hidden">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>PID5 - Anomaly Alert Centre</h2>
+                </div>
+                <div style="padding: 1.5rem;">
+                    <!-- Filters and Date Range -->
+                    <div style="background: var(--bg-surface); padding: 1rem 1.5rem; border-radius: 8px; border: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <span class="text-sm text-muted">Filter:</span>
+                            <div class="button-group">
+                                <button class="btn-secondary active">All</button>
+                                <button class="btn-secondary">Active</button>
+                                <button class="btn-secondary">Resolved</button>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <span class="text-sm text-muted">Date range:</span>
+                            <div class="input-with-icon" style="width: 250px;">
+                                <i data-lucide="calendar"></i>
+                                <input type="text" value="Sep 2021 - J1, 2023" style="padding-left: 2rem;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary Cards -->
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <div class="card" style="border-top: 3px solid var(--text-main);">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--text-main);">5</div>
+                            <div class="text-sm text-muted">Active Alerts</div>
+                        </div>
+                        <div class="card" style="border-top: 3px solid var(--status-red);">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--status-red);">2</div>
+                            <div class="text-sm text-muted">High Severity</div>
+                        </div>
+                        <div class="card" style="border-top: 3px solid var(--text-main);">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--text-main);">12</div>
+                            <div class="text-sm text-muted">Today</div>
+                        </div>
+                        <div class="card" style="border-top: 3px solid var(--status-green);">
+                            <div style="font-size: 2rem; font-weight: 700; color: var(--text-main);">12</div>
+                            <div class="text-sm text-muted">Resolved</div>
+                        </div>
+                    </div>
+
+                    <!-- Alerts Table -->
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th><input type="checkbox"></th>
+                                    <th>Alert ID <i data-lucide="chevron-up" style="width: 12px; display: inline-block;"></i></th>
+                                    <th>Type</th>
+                                    <th>Intersection</th>
+                                    <th>Timestamp <i data-lucide="chevrons-up-down" style="width: 12px; display: inline-block;"></i></th>
+                                    <th>Severity</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 01</td>
+                                    <td>accident</td>
+                                    <td>Northwea Centre</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge bg-red">high</span></td>
+                                    <td><span class="status-badge bg-red">Active</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                        <button class="btn-text">Acknowledge</button>
+                                        <button class="btn-text">Assign</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 02</td>
+                                    <td>congestion</td>
+                                    <td>Southwest Rd Centre</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge bg-yellow">medium</span></td>
+                                    <td><span class="status-badge bg-red">Active</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                        <button class="btn-text">Acknowledge</button>
+                                        <button class="btn-text">Assign</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 03</td>
+                                    <td>congestion</td>
+                                    <td>Northwea Centre</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge bg-yellow">medium</span></td>
+                                    <td><span class="status-badge bg-green">Resolved</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                        <button class="btn-text">Acknowledge</button>
+                                        <button class="btn-text">Assign</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 04</td>
+                                    <td>breakdown</td>
+                                    <td>Northwea Centre</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge" style="background: #3b82f6;">low</span></td>
+                                    <td><span class="status-badge bg-green">Resolved</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                        <button class="btn-text">Acknowledge</button>
+                                        <button class="btn-text">Assign</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 05</td>
+                                    <td>accident</td>
+                                    <td>Northwest Rd Center</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge" style="background: #3b82f6;">low</span></td>
+                                    <td><span class="status-badge bg-green">Resolved</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                        <button class="btn-text">Acknowledge</button>
+                                        <button class="btn-text">Assign</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><input type="checkbox"></td>
+                                    <td>Alert 06</td>
+                                    <td>accident</td>
+                                    <td>Southwest Rd Center</td>
+                                    <td>2023-01-13 13:43:00</td>
+                                    <td><span class="status-badge bg-red">high</span></td>
+                                    <td><span class="status-badge bg-red">Active</span></td>
+                                    <td class="text-right">
+                                        <button class="btn-text">View</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="panel-analytics" class="panel hidden">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: none; padding-bottom: 0;">
+                    <h2>PID6 - Analytics and Reports Page</h2>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn-secondary" style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="file-spreadsheet" style="color: var(--status-green);"></i> Export CSV</button>
+                        <button class="btn-secondary" style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="file-text" style="color: var(--status-green);"></i> Export PDF</button>
+                    </div>
+                </div>
+                
+                <!-- Sub Navigation -->
+                <div style="padding: 0 1.5rem; border-bottom: 1px solid var(--border-color); margin-bottom: 1.5rem;">
+                    <ul class="nav-links" style="gap: 2rem;">
+                        <li><a href="#" style="padding: 1rem 0;">Dashboard</a></li>
+                        <li><a href="#" style="padding: 1rem 0;">Intersection Monitoring</a></li>
+                        <li><a href="#" style="padding: 1rem 0;">AI Controls</a></li>
+                        <li><a href="#" class="active" style="padding: 1rem 0;">Analytics & Reports</a></li>
+                        <li><a href="#" style="padding: 1rem 0;">Settings</a></li>
+                        <li><a href="#" style="padding: 1rem 0;">Support</a></li>
+                    </ul>
+                </div>
+
+                <div style="padding: 0 1.5rem;">
+                    <div style="display: flex; gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <!-- Selectors -->
+                        <div class="card" style="flex: 1;">
+                            <p class="text-sm text-muted mb-2">Date Range Picker</p>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <div class="input-with-icon" style="flex: 1;">
+                                    <i data-lucide="calendar"></i>
+                                    <input type="text" value="2024-05-15 to 2024-05-21" style="padding-left: 2.5rem;">
+                                </div>
+                                <select class="custom-select">
+                                    <option>Last 7 Days</option>
+                                    <option>Last Month</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="card" style="flex: 1;">
+                            <p class="text-sm text-muted mb-2">Intersection Selector</p>
+                            <div class="input-with-icon">
+                                <i data-lucide="search"></i>
+                                <input type="text" placeholder="Search..." value="Main St & 5th Ave" style="padding-left: 2.5rem;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KPIs -->
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 1.5rem;">
+                        <div class="card">
+                            <p class="text-sm text-muted mb-1">Total Vehicles Today</p>
+                            <div style="font-size: 2rem; font-weight: 700;">14,850 <i data-lucide="arrow-up" style="color: var(--status-green); width: 24px; display: inline-block; vertical-align: middle;"></i></div>
+                            <p class="text-sm text-green">+5.2% vs yesterday</p>
+                        </div>
+                        <div class="card">
+                            <p class="text-sm text-muted mb-1">Average Wait Time</p>
+                            <div style="font-size: 2rem; font-weight: 700;">48 seconds</div>
+                            <p class="text-sm text-green"><i data-lucide="arrow-down" style="width: 14px; display: inline-block; vertical-align: middle;"></i> -2s vs previous week</p>
+                        </div>
+                        <div class="card">
+                            <p class="text-sm text-muted mb-1">Peak Hour</p>
+                            <div style="font-size: 2rem; font-weight: 700;">17:00 - 18:00</div>
+                            <p class="text-sm text-muted">Highest Traffic Volume</p>
+                        </div>
+                    </div>
+
+                    <!-- Line Chart -->
+                    <div class="card" style="margin-bottom: 1.5rem;">
+                        <h3 class="text-sm text-muted mb-3">Hourly Vehicle Count Line Chart</h3>
+                        <div style="height: 300px; width: 100%;">
+                            <canvas id="vehicleChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Heat Map Grid Placeholder -->
+                    <div class="card" style="margin-bottom: 2rem;">
+                        <h3 class="text-sm text-muted mb-3">Peak Hour Heat Map Grid</h3>
+                        <div class="heatmap-container" style="display: flex;">
+                            <div class="y-axis" style="display: flex; flex-direction: column; justify-content: space-around; padding-right: 1rem; color: var(--text-muted); font-size: 0.75rem; writing-mode: vertical-rl; transform: rotate(180deg); align-items: center;">
+                                Day of the Week
+                            </div>
+                            <div style="flex: 1;">
+                                <div class="grid" style="display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px;">
+                                    <!-- Rendered via JS -->
+                                </div>
+                                <div class="x-axis" style="display: flex; justify-content: space-between; margin-top: 0.5rem; color: var(--text-muted); font-size: 0.75rem;">
+                                    <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span>
+                                </div>
+                                <div style="text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-top: 0.25rem;">Hour of the Day</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="panel-camera" class="panel hidden">
+                <div class="page-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>PID7 - Camera Management Page</h2>
+                    <button class="btn-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Add New Camera</button>
+                </div>
+                <div class="dashboard-layout">
+                    <!-- Left: Camera Table -->
+                    <div class="main-map" style="background-color: var(--bg-surface); padding: 1.5rem; overflow-y: auto;">
+                        <h3 class="text-sm text-muted mb-3">All registered CCTV cameras</h3>
+                        <div class="table-container">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Camera ID</th>
+                                        <th>Name</th>
+                                        <th>RTSP URL</th>
+                                        <th>Intersection</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>CAM001</td>
+                                        <td>Main St & 5th Ave North-West</td>
+                                        <td class="text-muted">rtsp://192.168.1.101/stream</td>
+                                        <td>Main St & 5th Ave</td>
+                                        <td><span class="status-badge" style="border: 1px solid var(--status-green); color: var(--status-green); background: transparent;">Active</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>CAM002</td>
+                                        <td>Main St & 5th Ave North-West</td>
+                                        <td class="text-muted">rtsp://192.168.1.101/stream</td>
+                                        <td>Main St & 5th Ave</td>
+                                        <td><span class="status-badge" style="border: 1px solid var(--status-green); color: var(--status-green); background: transparent;">Active</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>CAM003</td>
+                                        <td>Main St & 5th Ave North-West</td>
+                                        <td class="text-muted">rtsp://192.168.1.101/stream</td>
+                                        <td>Main St & 5th Ave</td>
+                                        <td><span class="status-badge" style="border: 1px solid var(--status-red); color: var(--status-red); background: transparent;">Inactive</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>CAM004</td>
+                                        <td>Main St & 5th Ave North-West</td>
+                                        <td class="text-muted">rtsp://192.168.1.101/stream</td>
+                                        <td>Main St & 5th Ave</td>
+                                        <td><span class="status-badge" style="border: 1px solid var(--status-red); color: var(--status-red); background: transparent;">Inactive</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td>CAM005</td>
+                                        <td>Main St & 5th Ave North-West</td>
+                                        <td class="text-muted">rtsp://192.168.1.101/stream</td>
+                                        <td>Main St & 5th Ave</td>
+                                        <td><span class="status-badge" style="border: 1px solid var(--status-red); color: var(--status-red); background: transparent;">Inactive</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Add Camera Form -->
+                    <div class="sidebar" style="width: 350px;">
+                        <div class="card" style="flex: 1;">
+                            <form>
+                                <div class="form-group">
+                                    <label>Camera Name</label>
+                                    <input type="text" class="custom-input" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.75rem; border-radius: 4px;">
+                                </div>
+                                <div class="form-group">
+                                    <label>RTSP URL</label>
+                                    <input type="text" class="custom-input" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.75rem; border-radius: 4px;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Select Intersection</label>
+                                    <select class="custom-select" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.75rem; border-radius: 4px;">
+                                        <option></option>
+                                    </select>
+                                </div>
+                                <div style="margin-top: 2rem;">
+                                    <button type="button" class="btn-secondary btn-block" style="padding: 0.75rem;">Test Connection</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="panel-admin" class="panel hidden">
+                <div class="page-header">
+                    <h2>PID8 - Admin User Management Page</h2>
+                </div>
+                <div class="dashboard-layout">
+                    <!-- Left: User Table -->
+                    <div class="main-map" style="background-color: var(--bg-surface); padding: 1.5rem; overflow-y: auto;">
+                        <button class="btn-primary mb-3" style="font-size: 0.85rem; padding: 0.5rem 1rem;">+ Add New User</button>
+                        <div class="table-container">
+                            <table class="data-table small-table">
+                                <thead>
+                                    <tr>
+                                        <th>User ID</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Last Login</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>UID001</td>
+                                        <td>Jane Doe</td>
+                                        <td>jane.doe@tos.io</td>
+                                        <td><span class="status-badge" style="background: #8b5cf6;">ADMIN</span></td>
+                                        <td>Today 1, 2020</td>
+                                        <td><span class="status-badge bg-green">Active</span></td>
+                                        <td>
+                                            <button class="icon-btn"><i data-lucide="edit-2"></i></button>
+                                            <button class="icon-btn"><i data-lucide="power"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>UID002</td>
+                                        <td>Jane Doe</td>
+                                        <td>jane.doe@tos.io</td>
+                                        <td><span class="status-badge bg-green">OPERATOR</span></td>
+                                        <td>June 15, 2020</td>
+                                        <td><span class="status-badge bg-green">Active</span></td>
+                                        <td>
+                                            <button class="icon-btn"><i data-lucide="edit-2"></i></button>
+                                            <button class="icon-btn"><i data-lucide="power"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>UID003</td>
+                                        <td>Larre Jane</td>
+                                        <td>larre@tos.io</td>
+                                        <td><span class="status-badge bg-green">OPERATOR</span></td>
+                                        <td>April 27, 2020</td>
+                                        <td><span class="status-badge bg-green">Active</span></td>
+                                        <td>
+                                            <button class="icon-btn"><i data-lucide="edit-2"></i></button>
+                                            <button class="icon-btn"><i data-lucide="power"></i></button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>UID006</td>
+                                        <td>Proox Pary</td>
+                                        <td>proox@tos.io</td>
+                                        <td><span class="status-badge bg-yellow">REPORTER</span></td>
+                                        <td>June 29, 2020</td>
+                                        <td><span class="status-badge bg-green">Active</span></td>
+                                        <td>
+                                            <button class="icon-btn"><i data-lucide="edit-2"></i></button>
+                                            <button class="icon-btn"><i data-lucide="power"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Right: Add User Form & Roles -->
+                    <div class="sidebar" style="width: 380px;">
+                        <div class="card" style="margin-bottom: 1.5rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                                <h3>Create New User</h3>
+                                <button class="icon-btn"><i data-lucide="x"></i></button>
+                            </div>
+                            <form>
+                                <div class="form-group">
+                                    <label>Name</label>
+                                    <input type="text" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 4px;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 4px;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Password</label>
+                                    <div class="input-with-icon" style="flex-direction: row-reverse;">
+                                        <i data-lucide="eye-off" style="left: auto; right: 10px; cursor: pointer;"></i>
+                                        <input type="password" style="padding-left: 0.5rem; padding-right: 2.5rem;">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Role</label>
+                                    <select class="custom-select" style="width: 100%; background: #0f172a; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem; border-radius: 4px;">
+                                        <option>Operator</option>
+                                        <option>Admin</option>
+                                        <option>Reporter</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="display: flex; align-items: center; justify-content: space-between;">
+                                    <label style="margin: 0;">Active</label>
+                                    <label class="switch" style="position: relative; display: inline-block; width: 34px; height: 20px;">
+                                        <input type="checkbox" checked style="opacity: 0; width: 0; height: 0;">
+                                        <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--status-green); transition: .4s; border-radius: 34px;">
+                                            <span style="position: absolute; content: ''; height: 16px; width: 16px; left: 16px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%;"></span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <div class="card">
+                            <h3 class="mb-3">Role-Based Access Control</h3>
+                            <div class="table-container">
+                                <table class="data-table small-table text-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Feature</th>
+                                            <th>Admin</th>
+                                            <th>Operator</th>
+                                            <th>Reporter</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Live Traffic View</td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Report Generation</td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                        </tr>
+                                        <tr>
+                                            <td>System Settings</td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td>User Management</td>
+                                            <td style="color: var(--status-green);"><i data-lucide="check" style="width: 16px;"></i></td>
+                                            <td></td>
+                                            <td></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</body>
+</html>
