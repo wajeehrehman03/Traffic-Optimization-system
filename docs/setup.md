@@ -30,6 +30,18 @@ python -m venv .venv
 .venv/Scripts/python -m pytest -q
 ```
 
+## Demo data (emulator)
+
+With the emulators running, in another terminal (PowerShell: `$env:FIRESTORE_EMULATOR_HOST="localhost:8080"`):
+
+```bash
+export FIRESTORE_EMULATOR_HOST=localhost:8080
+npm run seed -w @tos/api        # 6 demonstration intersections in Johar Town
+npm run simulate -w @tos/api    # simulated density every 5 s (writes only on change); SIM_HOUR=18 forces rush hour
+```
+
+The simulated feed stands in for the inference worker until VD-01 is connected; documents carry `source: "simulated"`.
+
 ## Firebase and Vercel
 
 - Firebase project: `tos-fyp` (Spark plan), Firestore in `asia-south1`. Rules and indexes live in `firebase/` and
