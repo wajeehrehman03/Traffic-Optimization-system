@@ -51,3 +51,19 @@ jobs:
           java-version: "25"
       - run: npm ci
       - run: npx -y firebase-tools@16 emulators:exec --only firestore --project demo-tos-rules "npm run test:rules -w @tos/firebase-rules"
+
+  integration:
+    name: Integration tests (emulators)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: npm ci
+      - run: npx -y firebase-tools@16 emulators:exec --only auth,firestore --project demo-tos-it "npm run test:integration -w @tos/api"
