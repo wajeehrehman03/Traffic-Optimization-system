@@ -1,0 +1,39 @@
+# Dependencies and builds
+node_modules/
+dist/
+build/
+.vercel/
+coverage/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and local configuration (use .env.example for variable names)
+.env
+.env.*
+!.env.example
+*service-account*.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Large local artefacts (downloaded at setup, never committed)
+*.pt
+*.onnx
+*_openvino_model/
+mobileclip*.ts
+media/
+*.mp4
+
+# SUMO outputs
+sim/output/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
