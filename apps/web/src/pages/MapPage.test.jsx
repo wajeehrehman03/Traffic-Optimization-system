@@ -23,6 +23,29 @@ test("buildMapItems keeps only intersections with a location", () => {
   expect(items[1].density).toBeNull();
 });
 
+const NOW = 1_000_000;
+const fresh = (density) => ({ density, updatedAt: NOW - 5_000 });
+
+test.each([
+  [0.2, "green"], [0.4, "amber"], [0.7, "amber"], [0.71, "red"],
+])("density %s is coloured %s (DM-01 thresholds)", (density, colour) => {
+  const [item] = buildMapItems([intersections[0]], { "INT-001": fresh(density) }, NOW);
+  expect(item.colour).toBe(colour);
+});
+
+test("data older than 30 s, or missing, is shown as stale", () => {
+  const items = buildMapItems(intersections, { "INT-001": { density: 0.9, updatedAt: NOW - 31_000 } }, NOW);
+  expect(items.map((i) => i.colour)).toEqual(["stale", "stale"]);
+  expect(items[0].label).toBe("No recent data");
+});
+
+test("accepts Firestore Timestamps and sorts the busiest intersection first", () => {
+  const ts = { toMillis: () => NOW - 1_000 };
+  const items = buildMapItems(intersections, { "INT-001": { density: 0.3, updatedAt: ts }, "INT-002": fresh(0.8) }, NOW);
+  expect(items.map((i) => [i.id, i.colour])).toEqual([["INT-002", "red"], ["INT-001", "green"]]);
+  expect(items[0].label).toBe("80% · Congested");
+});
+
 test("map page lists every intersection and places a marker for each (DM-01)", () => {
   render(<MapPage data={{ intersections, states: {}, error: null }} />);
   expect(screen.getByText("Intersections (2)")).toBeInTheDocument();
@@ -34,6 +57,12 @@ test("selecting an intersection in the list highlights its marker", () => {
   render(<MapPage data={{ intersections, states: {}, error: null }} />);
   fireEvent.click(screen.getByText("Doctors Hospital Chowk"));
   expect(screen.getByText("INT-002", { selector: "li" })).toHaveAttribute("data-selected", "true");
+});
+
+test("list shows live density labels and the legend", () => {
+  render(<MapPage now={NOW} data={{ intersections, states: { "INT-001": fresh(0.55) }, error: null }} />);
+  expect(screen.getByText("INT-001 · 55% · Moderate")).toBeInTheDocument();
+  expect(screen.getByLabelText("Legend")).toHaveTextContent("Congested");
 });
 
 test("shows an error when live data cannot be loaded", () => {
