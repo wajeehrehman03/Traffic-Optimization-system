@@ -10,11 +10,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^31.3.0",

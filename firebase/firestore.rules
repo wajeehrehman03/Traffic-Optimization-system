@@ -1,9 +1,33 @@
 rules_version = '2';
 
-// Locked down until the collection rules are added with DM-04 (task S1-4, KAN-31).
-// All writes will always go through the backend (Firebase Admin SDK); clients only read.
+// TOS Firestore Security Rules (Version 6.1, Section 5.5.5).
+// Clients may only READ what their role needs; every write goes through the backend (Firebase Admin SDK,
+// which bypasses these rules and enforces authorisation itself).
 service cloud.firestore {
-  match /databases/{database}/documents {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function role() { return request.auth.token.role; }
+    function profilePath() { return /databases/$(db)/documents/users/$(request.auth.uid); }
+    // Active account whose token was issued after the last revocation.
+    function current() {
+      let p = get(profilePath()).data;
+      return p.active == true && (p.get('revokeTime', null) == null ||
+        request.auth.token.auth_time > p.revokeTime.toMillis() / 1000);
+    }
+    function anyRole() {
+      return signedIn() && role() in ['ADMIN', 'OPERATOR', 'REPORTER'] && exists(profilePath()) && current();
+    }
+    function staff() { return anyRole() && role() in ['ADMIN', 'OPERATOR']; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+    match /intersections/{id}       { allow read: if anyRole(); }
+    match /currentTrafficState/{id} { allow read: if anyRole(); }
+    match /cameras/{id}             { allow read: if staff(); }
+    match /settings/{id}            { allow read: if anyRole(); }
+
+    // Everything else, and every client write, is denied.
     match /{document=**} {
       allow read, write: if false;
     }

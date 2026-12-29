@@ -5,7 +5,8 @@
   "workspaces": [
     "apps/web",
     "apps/api",
-    "packages/shared"
+    "packages/shared",
+    "firebase"
   ],
   "engines": {
     "node": "24.x"
@@ -16,6 +17,7 @@
     "build": "npm run build -w apps/web",
     "test": "npm test --workspaces --if-present",
     "emulators": "firebase emulators:start --only auth,firestore",
-    "rules:deploy": "firebase deploy --only firestore:rules,firestore:indexes"
+    "rules:deploy": "firebase deploy --only firestore:rules,firestore:indexes",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-tos-rules \"npm run test:rules -w firebase\""
   }
 }
