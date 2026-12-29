@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import MapPage from "./pages/MapPage.jsx";
 
 function Shell() {
   const { profile, signOut } = useAuth();
@@ -14,7 +15,7 @@ function Shell() {
           <button onClick={signOut} className="rounded-md border border-slate-700 px-3 py-1 hover:bg-slate-800">Sign out</button>
         </div>
       </header>
-      <main className="p-6 text-slate-400">City map coming next (DM-01).</main>
+      <main className="p-4"><MapPage /></main>
     </div>
   );
 }

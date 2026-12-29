@@ -3,6 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { AuthContext, loginErrorMessage } from "../auth/AuthContext.jsx";
 import { AppRoutes } from "../App.jsx";
 
+vi.mock("./MapPage.jsx", () => ({ default: () => <p>map</p> }));
+
 function renderWith(auth, path = "/login") {
   const value = { user: null, profile: null, loading: false, error: null, signIn: vi.fn(), signOut: vi.fn(),
     resetPassword: vi.fn(), getToken: vi.fn(), ...auth };

@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "node scripts/seed-intersections.js"
   },
   "dependencies": {
     "@tos/shared": "^0.1.0",
