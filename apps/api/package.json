@@ -12,7 +12,8 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "seed": "node scripts/seed-intersections.js",
-    "simulate": "node scripts/simulate-density.js"
+    "simulate": "node scripts/simulate-density.js",
+    "test:integration": "vitest run --config vitest.integration.config.js"
   },
   "dependencies": {
     "@tos/shared": "^0.1.0",
@@ -22,6 +23,7 @@
     "helmet": "^9.0.0"
   },
   "devDependencies": {
+    "firebase": "^13.5.1",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }
