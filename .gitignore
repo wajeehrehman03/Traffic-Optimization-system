@@ -37,3 +37,6 @@ sim/output/
 Thumbs.db
 .idea/
 .vscode/
+
+# Firebase local cache
+.firebase/
