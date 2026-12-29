@@ -1,0 +1,3 @@
+# Lightweight dependencies for CI tests (no model downloads).
+numpy>=2.0
+pytest>=8.0

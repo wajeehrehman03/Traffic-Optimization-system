@@ -1,0 +1,19 @@
+{
+  "name": "tos",
+  "private": true,
+  "description": "Traffic Optimization System (TOS) - UMT Final Year Project",
+  "workspaces": [
+    "apps/web",
+    "apps/api",
+    "packages/shared"
+  ],
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:api": "npm run dev -w apps/api",
+    "build": "npm run build -w apps/web",
+    "test": "npm test --workspaces --if-present"
+  }
+}
