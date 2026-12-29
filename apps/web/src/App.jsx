@@ -1,11 +1,38 @@
-// Placeholder shell; the login page (DM-04) and city map (DM-01) replace it in the next stories.
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./auth/AuthContext.jsx";
+import RequireAuth from "./auth/RequireAuth.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+
+function Shell() {
+  const { profile, signOut } = useAuth();
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <header className="flex items-center justify-between px-6 py-3 border-b border-slate-800">
+        <h1 className="font-semibold">Traffic Optimization System</h1>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="text-slate-300">{profile.displayName} <span className="text-slate-500">({profile.role})</span></span>
+          <button onClick={signOut} className="rounded-md border border-slate-700 px-3 py-1 hover:bg-slate-800">Sign out</button>
+        </div>
+      </header>
+      <main className="p-6 text-slate-400">City map coming next (DM-01).</main>
+    </div>
+  );
+}
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<RequireAuth><Shell /></RequireAuth>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-3xl font-semibold">Traffic Optimization System</h1>
-        <p className="mt-2 text-slate-400">Dashboard under development</p>
-      </div>
-    </main>
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
