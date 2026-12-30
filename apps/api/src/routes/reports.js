@@ -1,7 +1,10 @@
 // /api/reports/hourly - hourly traffic totals for one intersection and range (HR-01, Section 6.3 report queries).
-// Reads only hourlyAggregates (at most 744 documents = 31 days, in pages of 200), never raw snapshots.
+// /api/reports/heatmap - 7 x 24 weekday/hour mean vehicles from the same hourlyAggregates (HR-02).
+// /api/reports/daily - dailyAggregates built by the daily cron job (HR-02, HR-03 weekly / monthly).
+// Reads only aggregates (at most 744 hourly documents = 31 days, in pages of 200), never raw snapshots.
 import { Router } from "express";
 import { requireAuth, requireRole } from "../auth.js";
+import { heatmapGrid } from "../aggregates.js";
 
 export const MAX_RANGE_HOURS = 744;
 const INTERSECTION = /^INT-\d{3}$/;
@@ -53,6 +56,22 @@ export function reportsRouter({ auth, store }) {
     const totals = out.rows.reduce((t, row) => ({ vehicles: t.vehicles + row.vehicles, hours: t.hours + 1 }), { vehicles: 0, hours: 0 });
     return res.json({ intersectionId: out.range.intersectionId, from: new Date(out.range.fromMs).toISOString(),
       to: new Date(out.range.toMs).toISOString(), rows: out.rows, totals });
+  });
+
+  r.get("/heatmap", async (req, res) => {
+    const range = parseRange(req.query);
+    if (range.error) return res.status(400).json({ error: range.error });
+    const hours = await store.hourlyAggregates(range.intersectionId, range.fromMs, range.toMs);
+    return res.json({ intersectionId: range.intersectionId, from: new Date(range.fromMs).toISOString(),
+      to: new Date(range.toMs).toISOString(), hours: hours.length, ...heatmapGrid(hours) });
+  });
+
+  r.get("/daily", async (req, res) => {
+    const range = parseRange(req.query);
+    if (range.error) return res.status(400).json({ error: range.error });
+    const days = await store.dailyAggregates(range.intersectionId, range.fromMs, range.toMs);
+    return res.json({ intersectionId: range.intersectionId, rows: days.map((d) => ({ date: d.dateKey, vehicles: d.vehicles,
+      classCounts: d.classCounts, hourly: d.hourly, maxQueue: d.maxQueue, anomalies: d.anomalies, emergencies: d.emergencies })) });
   });
 
   r.get("/hourly.csv", async (req, res) => {
