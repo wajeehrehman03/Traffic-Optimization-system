@@ -4,6 +4,7 @@ import { IntersectionView } from "./IntersectionPage.jsx";
 
 vi.mock("../firebase.js", () => ({ db: {} }));
 vi.mock("../preview/CameraViews.jsx", () => ({ default: ({ intersectionId }) => <p>cameras of {intersectionId}</p> }));
+vi.mock("../signals/OverridePanel.jsx", () => ({ default: () => <p>override panel</p> }));
 
 const NOW = 2_000_000;
 const intersection = { id: "INT-001", name: "Akbar Chowk", location: { lat: 31.48, lng: 74.29 }, minGreenSec: 15, maxGreenSec: 50 };
@@ -22,12 +23,14 @@ test("shows congestion, signal state, counts and lanes together (DM-02)", () => 
   expect(screen.getByLabelText("Intersection summary")).toHaveTextContent("Cars9");
   expect(screen.getByText("cameras of INT-001")).toBeInTheDocument();
   expect(screen.getByText(/Green limits 15-50 s/)).toBeInTheDocument();
+  expect(screen.getByText("override panel")).toBeInTheDocument();
 });
 
 test("REPORTER sees the data but not the camera feed", () => {
   view({ intersection, state, canViewCameras: false });
   expect(screen.queryByText("cameras of INT-001")).toBeNull();
   expect(screen.getByText(/available to operators and administrators/)).toBeInTheDocument();
+  expect(screen.queryByText("override panel")).toBeNull();
 });
 
 test("loading, not found, no live data and error states", () => {

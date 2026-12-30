@@ -47,13 +47,18 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             if limits["id"] == intersection_id and holder.get("signals"):
                 from .signals import GreenLimits
                 holder["signals"].set_limits(GreenLimits(limits["minGreenSec"], limits["maxGreenSec"]))
+        for cmd in body.get("commands", []):
+            if holder.get("signals") and cmd["intersectionId"] == intersection_id:
+                holder["signals"].commands.put(cmd)
+            else:
+                uplink.submit(command_result={"id": cmd["id"], "status": "FAILED", "detail": "signal service not running"})
         if wanted != previewing:
             log.info("preview requested for %s", sorted(wanted) or "no cameras")
             previewing.clear()
             previewing.update(wanted)
 
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
-                    on_response=on_response).start()
+                    on_response=on_response, intersection_ids=[intersection_id]).start()
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
     signals = None
     if sumocfg:
@@ -61,6 +66,7 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
         from .signals import SumoSignalService
         plan = FixedTimePlan() if os.environ.get("SIGNAL_MODE", "adaptive") == "fixed" else AdaptivePlan()
         signals = SumoSignalService(sumocfg, intersection_id, on_change=lambda e: uplink.submit(signal=e), plan=plan).start()
+        signals.on_command_result = lambda result: uplink.submit(command_result=result)
         holder["signals"] = signals
     sampler = AdaptiveSampler(cfg.sample_fps)
 

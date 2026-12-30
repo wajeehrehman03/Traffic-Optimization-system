@@ -24,9 +24,11 @@ POLL_INTERVAL_S = float(os.environ.get("POLL_INTERVAL_S", "5"))
 
 class Uplink:
     def __init__(self, base_url: str, token: str, worker_id: str, snapshot_interval_s: float = 60,
-                 client: httpx.Client | None = None, sleep=time.sleep, on_response=None):
+                 client: httpx.Client | None = None, sleep=time.sleep, on_response=None,
+                 intersection_ids: list[str] | None = None):
         self.url = base_url.rstrip("/") + "/traffic/ingest"
         self.worker_id = worker_id
+        self.intersection_ids = intersection_ids or []   # commands are delivered for these (DM-03)
         self.boot_id = uuid.uuid4().hex[:12]  # sequence numbers restart with each run
         self.client = client or httpx.Client(timeout=10)
         self.headers = {"Authorization": f"Bearer {token}"}
@@ -38,6 +40,7 @@ class Uplink:
         self.pending_cameras: dict[str, dict] = {}
         self.pending_previews: dict[str, dict] = {}   # newest frame per camera only (never buffered)
         self.pending_signals: deque[dict] = deque(maxlen=500)   # every phase change must reach the audit log
+        self.pending_results: list[dict] = []                   # outcomes of commands received from the backend
         self.last_sent_at = 0.0
         self.snapshots: deque[dict] = deque(maxlen=max(1, int(BUFFER_SECONDS / max(snapshot_interval_s, 1))))
         self.want_config = True
@@ -51,7 +54,8 @@ class Uplink:
 
     # Producer side (inference thread) -------------------------------------------------------------------------
     def submit(self, state: dict | None = None, snapshot: dict | None = None, cameras: list[dict] | None = None,
-               want_config: bool = False, preview: dict | None = None, signal: dict | None = None) -> None:
+               want_config: bool = False, preview: dict | None = None, signal: dict | None = None,
+               command_result: dict | None = None) -> None:
         with self._lock:
             if state is not None:
                 self.pending_state = state
@@ -64,6 +68,8 @@ class Uplink:
                 self.pending_previews[preview["cameraId"]] = preview
             if signal is not None:
                 self.pending_signals.append(signal)
+            if command_result is not None:
+                self.pending_results.append(command_result)
             self.want_config = self.want_config or want_config
         self._wake.set()
 
@@ -71,7 +77,8 @@ class Uplink:
     def _next_payload(self, poll: bool = False) -> dict | None:
         with self._lock:
             idle = (self.pending_state is None and not self.snapshots and not self.pending_cameras
-                    and not self.pending_previews and not self.pending_signals and not self.want_config)
+                    and not self.pending_previews and not self.pending_signals and not self.pending_results
+                    and not self.want_config)
             if idle and not poll:
                 return None
             self.seq += 1
@@ -85,6 +92,8 @@ class Uplink:
                 "cameras": list(self.pending_cameras.values()),
                 "previews": list(self.pending_previews.values()),
                 "signals": list(self.pending_signals)[:20],
+                "commandResults": list(self.pending_results)[:20],
+                "intersectionIds": self.intersection_ids,
                 "wantConfig": self.want_config,
             }
 
@@ -98,6 +107,7 @@ class Uplink:
             for c in payload["cameras"]:
                 if self.pending_cameras.get(c["id"]) == c:
                     del self.pending_cameras[c["id"]]
+            self.pending_results = [r for r in self.pending_results if r not in payload["commandResults"]]
             sent = {(e["intersectionId"], e["seq"]) for e in payload["signals"]}
             self.pending_signals = deque((e for e in self.pending_signals if (e["intersectionId"], e["seq"]) not in sent),
                                          maxlen=self.pending_signals.maxlen)

@@ -85,4 +85,20 @@ describe("ingest -> Firestore", () => {
     expect(stale.body.signalsApplied).toBe(0);
     expect((await db.collection("signalEvents").get()).size).toBe(1);
   });
+
+  it("override command lifecycle: PENDING -> DELIVERED once -> APPLIED, expired commands never delivered (DM-03)", async () => {
+    const store = firestoreStore(db);
+    const now = Date.now();
+    const id = await store.createCommand({ intersectionId: "INT-001", type: "OVERRIDE", payload: { phase: "NS", durationSec: 300 },
+      status: "PENDING", createdBy: "op1", createdAtMs: now, validUntilMs: now + 60_000 });
+    const old = await store.createCommand({ intersectionId: "INT-001", type: "OVERRIDE", payload: { phase: "EW", durationSec: 60 },
+      status: "PENDING", createdBy: "op1", createdAtMs: now - 120_000, validUntilMs: now - 60_000 });
+    const first = await ingest({ workerId: "site-1", seq: 1, intersectionIds: ["INT-001"] });
+    expect(first.body.commands.map((c) => c.id)).toEqual([id]);
+    const again = await ingest({ workerId: "site-1", seq: 2, intersectionIds: ["INT-001"] });
+    expect(again.body.commands).toEqual([]);
+    await ingest({ workerId: "site-1", seq: 3, commandResults: [{ id, status: "APPLIED", detail: "NS held for 300 s" }] });
+    expect((await db.collection("signalCommands").doc(id).get()).data()).toMatchObject({ status: "APPLIED", detail: "NS held for 300 s" });
+    expect((await db.collection("signalCommands").doc(old).get()).data().status).toBe("EXPIRED");
+  });
 });

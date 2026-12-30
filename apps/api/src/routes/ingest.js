@@ -10,7 +10,8 @@ const LANE = /^[A-Z]\d{1,2}$/;
 const CAMERA_STATUS = ["ACTIVE", "OFFLINE", "UNCALIBRATED"];
 const PHASE = /^(NS|EW|NONE)$/;
 const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
-const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND"];
+const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND", "MODE_CHANGE"];
+const COMMAND_STATUS = ["APPLIED", "FAILED"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
@@ -62,6 +63,15 @@ export function validatePayload(b) {
         || (c.lastFrameAt != null && !isoDate(c.lastFrameAt))) return "invalid_cameras";
     }
   }
+  if (b.intersectionIds !== undefined && (!Array.isArray(b.intersectionIds) || b.intersectionIds.length > 10
+    || !b.intersectionIds.every((i) => INTERSECTION.test(i)))) return "invalid_envelope";
+  if (b.commandResults !== undefined) {
+    if (!Array.isArray(b.commandResults) || b.commandResults.length > 20) return "invalid_command_results";
+    for (const c of b.commandResults) {
+      if (!ID.test(c?.id || "") || !COMMAND_STATUS.includes(c.status)
+        || (c.detail !== undefined && (typeof c.detail !== "string" || c.detail.length > 200))) return "invalid_command_results";
+    }
+  }
   if (b.signals !== undefined) {
     if (!Array.isArray(b.signals) || b.signals.length > 20) return "invalid_signals";
     for (const e of b.signals) {
@@ -94,9 +104,12 @@ export function ingestRouter({ traffic, workerToken }) {
       previewsWritten: 0, signalsApplied: 0, commands: [] };
     // Signal changes first: they drive the live countdown (SC-02) and the audit log (SC-04).
     for (const e of b.signals || []) {
-      const applied = e.type === "EXTEND" ? await traffic.extendGreen(e) : await traffic.applySignal(e, meta);
+      const applied = e.type === "EXTEND" ? await traffic.extendGreen(e)
+        : e.type === "MODE_CHANGE" ? await traffic.applyModeChange(e, meta) : await traffic.applySignal(e, meta);
       if (!applied.duplicate) result.signalsApplied += 1;
     }
+    for (const c of b.commandResults || []) await traffic.recordCommandResult(c);
+    result.commands = await traffic.takeCommands(b.intersectionIds);
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;
     for (const s of b.snapshots || []) {
       if (!(await traffic.applySnapshot(s, meta)).duplicate) result.snapshotsApplied += 1;
