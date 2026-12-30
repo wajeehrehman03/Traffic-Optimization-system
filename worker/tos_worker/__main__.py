@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import signal
+import threading
 import time
 
 from .annotate import PREVIEW_INTERVAL_S, annotate, encode_jpeg
@@ -23,7 +25,7 @@ from .video import VideoSource
 
 log = logging.getLogger("tos_worker")
 CAMERA_OFFLINE_AFTER_S = 10.0
-CAMERA_HEARTBEAT_S = 60.0
+CAMERA_HEARTBEAT_S = float(os.environ.get("CAMERA_HEARTBEAT_S", "60"))
 WARMUP_FRAMES = 20   # first inferences compile the model; drops before this are reported separately
 
 
@@ -61,7 +63,8 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     sampler = AdaptiveSampler(cfg.sample_fps)
 
     stop = {"flag": False}
-    signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
+    if threading.current_thread() is threading.main_thread():   # the hosted service runs this on a worker thread
+        signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
     started = last_uplink = last_snapshot = time.time()
     last_preview = 0.0
     cam_status, cam_reported_at, frames, warmup_dropped = None, 0.0, 0, 0
