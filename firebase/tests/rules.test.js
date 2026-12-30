@@ -30,6 +30,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "hourlyAggregates/INT-001_2026123015"), { vehicles: 8 });
     await setDoc(doc(db, "trafficSnapshots/s1"), { vehicles: 4 });
     await setDoc(doc(db, "cameraPreviews/CAM-001-N"), { jpeg: "abc" });
+    await setDoc(doc(db, "signalEvents/e1"), { intersectionId: "INT-001", source: "ADAPTIVE" });
   });
 });
 
@@ -60,6 +61,14 @@ describe("intersections and cameras", () => {
   });
   it("a token without a valid role claim is refused", async () => {
     await assertFails(getDoc(doc(as("op1", "SUPERUSER"), "intersections/INT-001")));
+  });
+});
+
+describe("signal audit log (SC-04)", () => {
+  it("is readable by every active role and never writable by clients", async () => {
+    await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "signalEvents/e1")));
+    await assertFails(setDoc(doc(as("op1", "OPERATOR"), "signalEvents/e2"), { source: "MANUAL" }));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "signalEvents/e1")));
   });
 });
 

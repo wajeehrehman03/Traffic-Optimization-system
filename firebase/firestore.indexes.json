@@ -1,4 +1,38 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "signalEvents",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "ts", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "signalEvents",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "source", "order": "ASCENDING" },
+        { "fieldPath": "ts", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "trafficSnapshots",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "ts", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "hourlyAggregates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "hourStart", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": []
 }
