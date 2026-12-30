@@ -81,6 +81,13 @@ export function validatePayload(b) {
         || !EMERGENCY_LABELS.includes(e.label) || !num(e.confidence, 1) || !isoDate(e.detectedAt)) return "invalid_emergencies";
     }
   }
+  if (b.emergencyUpdates !== undefined) {
+    if (!Array.isArray(b.emergencyUpdates) || b.emergencyUpdates.length > 10) return "invalid_emergency_updates";
+    for (const u of b.emergencyUpdates) {
+      if (!ID.test(u?.eventId || "") || !["ACTIVE", "RELEASED"].includes(u.status) || !isoDate(u.at)
+        || (u.detail != null && (typeof u.detail !== "string" || u.detail.length > 200))) return "invalid_emergency_updates";
+    }
+  }
   if (b.signals !== undefined) {
     if (!Array.isArray(b.signals) || b.signals.length > 20) return "invalid_signals";
     for (const e of b.signals) {
@@ -120,6 +127,7 @@ export function ingestRouter({ traffic, workerToken }) {
     for (const e of b.emergencies || []) {
       if (!(await traffic.createEmergency(e, meta)).duplicate) result.emergenciesCreated += 1;
     }
+    for (const u of b.emergencyUpdates || []) await traffic.updateEmergencyStatus(u);
     for (const c of b.commandResults || []) await traffic.recordCommandResult(c);
     result.commands = await traffic.takeCommands(b.intersectionIds);
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;

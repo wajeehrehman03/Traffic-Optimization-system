@@ -153,6 +153,20 @@ export function firestoreTrafficStore(db) {
       }
     },
 
+    // Corridor status from the worker (Algorithm 7 step 6): ROUTE_CONFIRMED -> ACTIVE -> RELEASED only; a cancelled
+    // or rejected event is never overwritten.
+    async updateEmergencyStatus({ eventId, status, at, detail }) {
+      const ref = db.collection("emergencyEvents").doc(eventId);
+      const allowedFrom = { ACTIVE: ["ROUTE_CONFIRMED"], RELEASED: ["ROUTE_CONFIRMED", "ACTIVE"] }[status];
+      return db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (!cur.exists || !allowedFrom.includes(cur.data().status)) return false;
+        tx.update(ref, { status, [status === "ACTIVE" ? "activatedAt" : "releasedAt"]: Timestamp.fromDate(new Date(at)),
+          ...(detail ? { detail } : {}) });
+        return true;
+      });
+    },
+
     // Pending commands for the worker's intersections (DM-03): returned once and marked DELIVERED; commands not
     // picked up before validUntil are marked EXPIRED instead.
     async takeCommands(intersectionIds) {

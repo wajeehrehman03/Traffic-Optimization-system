@@ -18,6 +18,7 @@ from .calibration import homography_of, load_config
 from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
 from .emergency import EmergencyConfirmer
+from .corridor_service import DEFAULT_MAP, SumoNetworkService
 from .lanes import LaneTracker
 from .pacing import AdaptiveSampler
 from .summary import WindowAggregator, iso
@@ -31,7 +32,7 @@ WARMUP_FRAMES = 20   # first inferences compile the model; drops before this are
 
 
 def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s: float | None,
-        sumocfg: str | None = None) -> dict:
+        sumocfg: str | None = None, corridor_cfg: str | None = None) -> dict:
     if not cfg.worker_token:
         raise SystemExit("WORKER_TOKEN is not set")
     camera_id, intersection_id = camera_cfg["cameraId"], camera_cfg["intersectionId"]
@@ -53,7 +54,9 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
                 from .signals import GreenLimits
                 holder["signals"].set_limits(GreenLimits(limits["minGreenSec"], limits["maxGreenSec"]))
         for cmd in body.get("commands", []):
-            if holder.get("signals") and cmd["intersectionId"] == intersection_id:
+            if holder.get("network") and cmd["intersectionId"] in holder["network"].map:
+                holder["network"].commands.put(cmd)
+            elif holder.get("signals") and cmd["intersectionId"] == intersection_id:
                 holder["signals"].commands.put(cmd)
             else:
                 uplink.submit(command_result={"id": cmd["id"], "status": "FAILED", "detail": "signal service not running"})
@@ -63,10 +66,17 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             previewing.update(wanted)
 
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
-                    on_response=on_response, intersection_ids=[intersection_id]).start()
+                    on_response=on_response,
+                    intersection_ids=sorted(DEFAULT_MAP) if corridor_cfg else [intersection_id]).start()
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
     signals = None
-    if sumocfg:
+    if corridor_cfg:   # four-junction corridor: adaptive control, overrides and green corridors (EV-01)
+        signals = SumoNetworkService(corridor_cfg, on_change=lambda e: uplink.submit(signal=e),
+                                     on_status=lambda u: uplink.submit(emergency_update=u))
+        signals.on_command_result = lambda result: uplink.submit(command_result=result)
+        holder["network"] = signals
+        signals.start()
+    elif sumocfg:
         from .controller import AdaptivePlan, FixedTimePlan
         from .signals import SumoSignalService
         plan = FixedTimePlan() if os.environ.get("SIGNAL_MODE", "adaptive") == "fixed" else AdaptivePlan()
@@ -145,10 +155,11 @@ def main(argv=None) -> None:
     p.add_argument("--loop", action="store_true", help="restart a recorded clip at the end")
     p.add_argument("--duration", type=float, default=None, help="stop after N seconds")
     p.add_argument("--sumo", metavar="SUMOCFG", help="drive this SUMO junction's signals and report phase changes")
+    p.add_argument("--sumo-corridor", metavar="SUMOCFG", help="drive the four-junction corridor (INT-001..INT-004 = J1..J4)")
     p.add_argument("-v", "--verbose", action="store_true")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    print(run(WorkerConfig(), a.source, load_config(a.camera_config), a.loop, a.duration, a.sumo))
+    print(run(WorkerConfig(), a.source, load_config(a.camera_config), a.loop, a.duration, a.sumo, a.sumo_corridor))
 
 
 if __name__ == "__main__":

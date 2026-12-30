@@ -131,4 +131,15 @@ describe("ingest -> Firestore", () => {
     expect(delivered.body.commands).toEqual([{ id, intersectionId: "INT-001", type: "CORRIDOR", payload: { eventId: "ev1", route }, createdBy: "op1" }]);
     expect((await ingest({ workerId: "site-1", seq: 2, intersectionIds: ["INT-001"] })).body.commands).toEqual([]);
   });
+
+  it("corridor status moves ROUTE_CONFIRMED -> ACTIVE -> RELEASED and never overwrites a cancellation (EV-01)", async () => {
+    const at = "2026-12-30T10:00:00.000Z";
+    await db.collection("emergencyEvents").doc("evA").set({ status: "ROUTE_CONFIRMED" });
+    await db.collection("emergencyEvents").doc("evC").set({ status: "CANCELLED" });
+    await ingest({ workerId: "site-1", seq: 1, emergencyUpdates: [{ eventId: "evA", status: "ACTIVE", at }, { eventId: "evC", status: "RELEASED", at }] });
+    await ingest({ workerId: "site-1", seq: 2, emergencyUpdates: [{ eventId: "evA", status: "RELEASED", at }] });
+    expect((await db.collection("emergencyEvents").doc("evA").get()).data()).toMatchObject({ status: "RELEASED" });
+    expect((await db.collection("emergencyEvents").doc("evA").get()).data().activatedAt).toBeTruthy();
+    expect((await db.collection("emergencyEvents").doc("evC").get()).data().status).toBe("CANCELLED");
+  });
 });

@@ -42,6 +42,7 @@ class Uplink:
         self.pending_signals: deque[dict] = deque(maxlen=500)   # every phase change must reach the audit log
         self.pending_results: list[dict] = []                   # outcomes of commands received from the backend
         self.pending_emergencies: list[dict] = []               # confirmed emergency vehicles (EV-01)
+        self.pending_emergency_updates: list[dict] = []         # corridor status: ACTIVE / RELEASED
         self.last_sent_at = 0.0
         self.snapshots: deque[dict] = deque(maxlen=max(1, int(BUFFER_SECONDS / max(snapshot_interval_s, 1))))
         self.want_config = True
@@ -56,7 +57,8 @@ class Uplink:
     # Producer side (inference thread) -------------------------------------------------------------------------
     def submit(self, state: dict | None = None, snapshot: dict | None = None, cameras: list[dict] | None = None,
                want_config: bool = False, preview: dict | None = None, signal: dict | None = None,
-               command_result: dict | None = None, emergency: dict | None = None) -> None:
+               command_result: dict | None = None, emergency: dict | None = None,
+               emergency_update: dict | None = None) -> None:
         with self._lock:
             if state is not None:
                 self.pending_state = state
@@ -73,6 +75,8 @@ class Uplink:
                 self.pending_results.append(command_result)
             if emergency is not None:
                 self.pending_emergencies.append(emergency)
+            if emergency_update is not None:
+                self.pending_emergency_updates.append(emergency_update)
             self.want_config = self.want_config or want_config
         self._wake.set()
 
@@ -81,7 +85,7 @@ class Uplink:
         with self._lock:
             idle = (self.pending_state is None and not self.snapshots and not self.pending_cameras
                     and not self.pending_previews and not self.pending_signals and not self.pending_results
-                    and not self.pending_emergencies and not self.want_config)
+                    and not self.pending_emergencies and not self.pending_emergency_updates and not self.want_config)
             if idle and not poll:
                 return None
             self.seq += 1
@@ -97,6 +101,7 @@ class Uplink:
                 "signals": list(self.pending_signals)[:20],
                 "commandResults": list(self.pending_results)[:20],
                 "emergencies": list(self.pending_emergencies)[:10],
+                "emergencyUpdates": list(self.pending_emergency_updates)[:10],
                 "intersectionIds": self.intersection_ids,
                 "wantConfig": self.want_config,
             }
@@ -113,6 +118,8 @@ class Uplink:
                     del self.pending_cameras[c["id"]]
             self.pending_results = [r for r in self.pending_results if r not in payload["commandResults"]]
             self.pending_emergencies = [e for e in self.pending_emergencies if e not in payload["emergencies"]]
+            self.pending_emergency_updates = [u for u in self.pending_emergency_updates
+                                              if u not in payload["emergencyUpdates"]]
             sent = {(e["intersectionId"], e["seq"]) for e in payload["signals"]}
             self.pending_signals = deque((e for e in self.pending_signals if (e["intersectionId"], e["seq"]) not in sent),
                                          maxlen=self.pending_signals.maxlen)
@@ -157,7 +164,7 @@ class Uplink:
                 poll = False
                 with self._lock:
                     more = (bool(self.snapshots) or self.pending_state is not None or bool(self.pending_signals)
-                            or bool(self.pending_emergencies))
+                            or bool(self.pending_emergencies) or bool(self.pending_emergency_updates))
                 if not more:
                     break
 

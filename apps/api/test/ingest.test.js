@@ -19,6 +19,7 @@ function fakeTraffic() {
     async applyModeChange(e) { calls.modes = [...(calls.modes || []), e]; return { duplicate: false }; },
     async takeCommands(ids) { calls.took = ids; return ids?.includes("INT-001") ? [{ id: "c1", type: "OVERRIDE" }] : []; },
     async recordCommandResult(r) { calls.results = [...(calls.results || []), r]; return true; },
+    async updateEmergencyStatus(u) { calls.updates = [...(calls.updates || []), u]; return true; },
     async createEmergency(e) { calls.emergencies = [...(calls.emergencies || []), e]; return { duplicate: e.key === "dup" }; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
@@ -171,6 +172,12 @@ describe("emergency events (EV-01)", () => {
     const res = await ingest(envelope({ emergencies: [em(), em({ key: "dup" })] }));
     expect(res.status).toBe(200);
     expect(res.body.emergenciesCreated).toBe(1);
+  });
+  it("passes corridor status updates on", async () => {
+    await ingest(envelope({ emergencyUpdates: [{ eventId: "e1", status: "ACTIVE", at: "2026-12-30T10:00:00.000Z" }] }));
+    expect(traffic.calls.updates).toEqual([{ eventId: "e1", status: "ACTIVE", at: "2026-12-30T10:00:00.000Z" }]);
+    const bad = await ingest(envelope({ emergencyUpdates: [{ eventId: "e1", status: "CANCELLED", at: "2026-12-30T10:00:00.000Z" }] }));
+    expect(bad.body.error).toBe("invalid_emergency_updates");
   });
   it.each([[{ label: "taxi" }], [{ confidence: 1.4 }], [{ approach: "X" }], [{ cameraId: "C1" }], [{ detectedAt: "soon" }]])(
     "rejects malformed emergency %#", async (bad) => {
