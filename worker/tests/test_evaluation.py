@@ -75,3 +75,11 @@ def test_cli_reads_yolo_files_and_writes_report(tmp_path, capsys):
     assert report["classes"]["car"]["recall"] == 0.5 and report["classes"]["bus"]["recall"] == 1.0
     assert report["confusion"]["car"] == {"car": 1, "missed": 1}
     assert "| car | 2 |" in capsys.readouterr().out
+
+
+def test_min_size_filter_drops_small_boxes_on_both_sides():
+    from tos_worker.evaluation import filter_min_size
+    data = {"a": ([(0, (0.5, 0.5, 0.01, 0.01), 1), (0, (0.2, 0.2, 0.5, 0.5), 1)],
+                  [(0, (0.5, 0.5, 0.01, 0.01), 0.9), (0, (0.2, 0.2, 0.5, 0.5), 0.8)])}
+    out = filter_min_size(data, {"a": (640, 480)}, 1024)
+    assert len(out["a"][0]) == 1 and len(out["a"][1]) == 1      # 6 x 5 px boxes removed, 320 x 240 kept
