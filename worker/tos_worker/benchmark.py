@@ -184,6 +184,36 @@ def _run_parallel(caps, dets, trackers, aggs, step, warmup, frames, timer):
     return sum(s[2] for s in spans), end - start
 
 
+def capacity(video: str, model: str, device: str, imgsz: int, batch: int, frames: int, warmup: int, half: bool) -> dict:
+    """Detector capacity (F_gpu): frames decoded beforehand, fed in batches; excludes video decoding and tracking,
+    which run on the CPU and are measured by the normal pipeline benchmark."""
+    import cv2
+
+    from .detector import YoloeDetector
+
+    det = YoloeDetector(model, device, imgsz, half=half)
+    cap = cv2.VideoCapture(video)
+    pool = []
+    while len(pool) < 64:
+        ok, img = cap.read()
+        if not ok:
+            break
+        pool.append(img)
+    cap.release()
+    run = lambda k: det.model.predict([pool[(k * batch + i) % len(pool)] for i in range(batch)], imgsz=imgsz,
+                                     conf=det.conf, device=det.device, half=det.half, verbose=False)
+    for k in range(max(1, warmup // batch)):
+        run(k)
+    calls = max(1, frames // batch)
+    t0 = time.perf_counter()
+    for k in range(calls):
+        run(k)
+    elapsed = time.perf_counter() - t0
+    return {"model": Path(model).name, "device": device, "half": half, "imgsz": imgsz, "batch": batch,
+            "frames": calls * batch, "capacity_fps": round(calls * batch / elapsed, 1),
+            "ms_per_batch": round(elapsed / calls * 1000, 1), "hardware": hardware()}
+
+
 def markdown_row(r: dict) -> str:
     st = r["stages"]
     mode = f"{r['streams']}{' parallel' if r.get('parallel') else ''}"
@@ -209,8 +239,17 @@ def main(argv=None) -> None:
     p.add_argument("--lanes", help="camera config JSON (default: one lane covering the frame)")
     p.add_argument("--parallel", action="store_true", help="one thread per stream")
     p.add_argument("--half", action="store_true", help="FP16 inference (NVIDIA GPU, .pt models)")
+    p.add_argument("--capacity", type=int, metavar="BATCH", help="measure detector capacity with this batch size")
     p.add_argument("--out", help="append the JSON result to this file (one result per line)")
     a = p.parse_args(argv)
+    if a.capacity:
+        c = capacity(a.video, a.model, a.device, a.imgsz, a.capacity, a.frames, a.warmup, a.half)
+        if a.out:
+            with open(a.out, "a", encoding="utf-8") as f:
+                f.write(json.dumps(c) + "\n")
+        print(f"capacity | {c['model']} | {c['device']}{' FP16' if c['half'] else ''} | {c['imgsz']} px | batch {c['batch']} | "
+              f"{c['capacity_fps']} frames/s | {c['ms_per_batch']} ms per batch")
+        return
     r = run(a.video, a.model, a.device, a.imgsz, a.streams, a.frames, a.warmup, a.sample_fps, a.lanes, a.parallel, a.half)
     if a.out:
         with open(a.out, "a", encoding="utf-8") as f:
