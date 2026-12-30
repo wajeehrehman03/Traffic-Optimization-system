@@ -72,3 +72,11 @@ def test_to_detections_without_tracks_or_boxes():
     assert to_detections(_result([[0, 0, 1, 1]], [0.5], [0], None), names)[0].track_id is None
     assert to_detections(SimpleNamespace(boxes=None), names) == []
     assert np.isclose(to_detections(_result([[0, 0, 1, 1]], [0.5], [0], [3]), names)[0].conf, 0.5)
+
+
+def test_prompt_variants_are_reported_under_the_canonical_class():
+    from tos_worker.prompts import alias_map
+    names = {0: "tuk tuk", 1: "car"}
+    dets = to_detections(_result([[0, 0, 1, 1], [0, 0, 2, 2]], [0.9, 0.8], [0, 1], [1, 2]), names,
+                         aliases=alias_map("variants"))
+    assert [d.cls for d in dets] == ["auto rickshaw", "car"]

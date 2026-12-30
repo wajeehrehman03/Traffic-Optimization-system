@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .config import VEHICLE_PROMPTS, EMERGENCY_PROMPTS
+from .prompts import alias_map, canonical, prompt_list
 
 
 @dataclass(frozen=True)
@@ -24,8 +24,9 @@ class Detection:
         return ((x1 + x2) / 2.0, y2)
 
 
-def to_detections(result, names: dict[int, str], min_conf: float = 0.0) -> list[Detection]:
-    """Convert an Ultralytics result into plain Detection objects."""
+def to_detections(result, names: dict[int, str], min_conf: float = 0.0,
+                  aliases: dict[str, str] | None = None) -> list[Detection]:
+    """Convert an Ultralytics result into plain Detection objects (prompt variants mapped to canonical classes)."""
     boxes = result.boxes
     if boxes is None or len(boxes) == 0:
         return []
@@ -34,7 +35,7 @@ def to_detections(result, names: dict[int, str], min_conf: float = 0.0) -> list[
     classes = boxes.cls.int().tolist()
     ids = boxes.id.int().tolist() if boxes.id is not None else [None] * len(xyxy)
     return [
-        Detection(tid, names[c], float(cf), tuple(float(v) for v in b))
+        Detection(tid, canonical(names[c], aliases), float(cf), tuple(float(v) for v in b))
         for b, cf, c, tid in zip(xyxy, confs, classes, ids)
         if cf >= min_conf
     ]
@@ -44,12 +45,14 @@ class YoloeDetector:
     """Loads YOLOE once and runs detection + tracking on each sampled frame."""
 
     def __init__(self, model_path: str, device: str = "intel:gpu", imgsz: int = 480, conf: float = 0.25,
-                 prompts: tuple[str, ...] = VEHICLE_PROMPTS + EMERGENCY_PROMPTS):
+                 prompt_set: str = "default"):
         from ultralytics import YOLO, YOLOE  # heavy import kept local so tests run without it
 
+        self.aliases = alias_map(prompt_set)
         if model_path.endswith(".pt"):
+            prompts = prompt_list(prompt_set)
             self.model = YOLOE(model_path)
-            self.model.set_classes(list(prompts), self.model.get_text_pe(list(prompts)))
+            self.model.set_classes(prompts, self.model.get_text_pe(prompts))
             self.device = "cpu"
         else:
             self.model = YOLO(model_path, task="segment")
@@ -61,4 +64,4 @@ class YoloeDetector:
     def track(self, frame) -> list[Detection]:
         result = self.model.track(frame, persist=True, tracker="bytetrack.yaml", imgsz=self.imgsz, conf=self.conf,
                                   device=self.device, verbose=False)[0]
-        return to_detections(result, self.names)
+        return to_detections(result, self.names, aliases=self.aliases)
