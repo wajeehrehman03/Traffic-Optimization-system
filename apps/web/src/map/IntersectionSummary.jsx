@@ -4,13 +4,13 @@ import SignalPanel from "../signals/SignalPanel.jsx";
 const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
 
 // Live breakdown for the selected intersection: vehicles by type (VD-02) and per-lane metrics (VD-01).
-export default function IntersectionSummary({ item }) {
+export default function IntersectionSummary({ item, showName = true, now }) {
   if (!item) return <p className="text-sm text-slate-500">Select an intersection to see vehicle types and lanes.</p>;
   const lanes = Object.entries(item.lanes || {}).sort(([a], [b]) => a.localeCompare(b));
   return (
     <section aria-label="Intersection summary" className="space-y-3">
-      <h3 className="font-semibold text-slate-100">{item.name}</h3>
-      <SignalPanel signal={item.signal} />
+      {showName && <h3 className="font-semibold text-slate-100">{item.name}</h3>}
+      <SignalPanel signal={item.signal} now={now} />
       <div>
         <h4 className="text-xs uppercase tracking-wide text-slate-500 mb-1">Vehicles in view</h4>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import CityMap from "../map/CityMap.jsx";
 import IntersectionSummary from "../map/IntersectionSummary.jsx";
 import CameraViews from "../preview/CameraViews.jsx";
@@ -43,6 +44,7 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
         <div className="mb-4 rounded-md border border-slate-800 p-3">
           <IntersectionSummary item={items.find((i) => i.id === selectedId)} />
           {canViewCameras && selectedId && <div className="mt-3"><CameraViews intersectionId={selectedId} /></div>}
+          {selectedId && <Link to={`/intersections/${selectedId}`} className="mt-3 inline-block text-sm text-sky-400">Open detail view &rarr;</Link>}
         </div>
         <ul className="space-y-2">
           {items.map((i) => (

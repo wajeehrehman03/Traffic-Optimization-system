@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import MapPage from "./MapPage.jsx";
+
+const render = (ui) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 import { buildMapItems } from "../map/mapModel.js";
 
 // Leaflet needs a real browser; render markers as a plain list instead.
@@ -76,6 +79,12 @@ test("selected intersection shows vehicles by type and per-lane metrics (VD-02)"
   expect(summary).toHaveTextContent("Motorcycles0");
   expect(summary).toHaveTextContent("N152");
   expect(summary).toHaveTextContent("62%");
+});
+
+test("selected intersection links to its detail view", () => {
+  render(<MapPage data={{ intersections, states: {}, error: null }} />);
+  fireEvent.click(screen.getByText("Akbar Chowk"));
+  expect(screen.getByText(/Open detail view/)).toHaveAttribute("href", "/intersections/INT-001");
 });
 
 test("shows an error when live data cannot be loaded", () => {
