@@ -41,11 +41,16 @@ def to_detections(result, names: dict[int, str], min_conf: float = 0.0,
     ]
 
 
+def apply_class_thresholds(detections: list[Detection], thresholds: dict[str, float]) -> list[Detection]:
+    """Keeps a detection only if its confidence reaches the threshold of its class (S2-5)."""
+    return [d for d in detections if d.conf >= thresholds.get(d.cls, 1.01)]
+
+
 class YoloeDetector:
     """Loads YOLOE once and runs detection + tracking on each sampled frame."""
 
     def __init__(self, model_path: str, device: str = "intel:gpu", imgsz: int = 480, conf: float = 0.25,
-                 prompt_set: str = "default"):
+                 prompt_set: str = "default", class_thresholds: dict[str, float] | None = None):
         from ultralytics import YOLO, YOLOE  # heavy import kept local so tests run without it
 
         self.aliases = alias_map(prompt_set)
@@ -58,10 +63,13 @@ class YoloeDetector:
             self.model = YOLO(model_path, task="segment")
             self.device = device
         self.imgsz = imgsz
-        self.conf = conf
+        self.class_thresholds = class_thresholds
+        # The model runs at the lowest class threshold; stricter classes are filtered afterwards.
+        self.conf = min(class_thresholds.values()) if class_thresholds else conf
         self.names = self.model.names
 
     def track(self, frame) -> list[Detection]:
         result = self.model.track(frame, persist=True, tracker="bytetrack.yaml", imgsz=self.imgsz, conf=self.conf,
                                   device=self.device, verbose=False)[0]
-        return to_detections(result, self.names, aliases=self.aliases)
+        dets = to_detections(result, self.names, aliases=self.aliases)
+        return apply_class_thresholds(dets, self.class_thresholds) if self.class_thresholds else dets

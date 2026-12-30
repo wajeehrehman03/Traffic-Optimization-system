@@ -65,6 +65,19 @@ test("list shows live density labels and the legend", () => {
   expect(screen.getByLabelText("Legend")).toHaveTextContent("Congested");
 });
 
+test("selected intersection shows vehicles by type and per-lane metrics (VD-02)", () => {
+  const state = { ...fresh(0.55), classCounts: { car: 7, bus: 1, autoRickshaw: 2 },
+    lanes: { N1: { count: 5, queue: 2, density: 0.62, colour: "amber" }, E1: { count: 3, queue: 0, density: 0.3, colour: "green" } } };
+  render(<MapPage now={NOW} data={{ intersections, states: { "INT-001": state }, error: null }} />);
+  fireEvent.click(screen.getByText("Akbar Chowk"));
+  const summary = screen.getByLabelText("Intersection summary");
+  expect(summary).toHaveTextContent("Cars7");
+  expect(summary).toHaveTextContent("Auto rickshaws2");
+  expect(summary).toHaveTextContent("Motorcycles0");
+  expect(summary).toHaveTextContent("N152");
+  expect(summary).toHaveTextContent("62%");
+});
+
 test("shows an error when live data cannot be loaded", () => {
   render(<MapPage data={{ intersections: [], states: {}, error: "permission-denied" }} />);
   expect(screen.getByRole("alert")).toHaveTextContent("permission-denied");

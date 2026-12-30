@@ -12,7 +12,7 @@ import signal
 import time
 
 from .calibration import homography_of, load_config
-from .config import WorkerConfig
+from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
 from .lanes import LaneTracker
 from .summary import WindowAggregator, iso
@@ -28,8 +28,9 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     if not cfg.worker_token:
         raise SystemExit("WORKER_TOKEN is not set")
     camera_id, intersection_id = camera_cfg["cameraId"], camera_cfg["intersectionId"]
-    detector = YoloeDetector(cfg.model_path, cfg.device, cfg.imgsz)
-    lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg))
+    detector = YoloeDetector(cfg.model_path, cfg.device, cfg.imgsz, prompt_set=cfg.prompt_set,
+                             class_thresholds=cfg.class_thresholds)
+    lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg), weights=CLASS_WEIGHTS)
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
                     on_response=lambda body: log.debug("uplink response %s", body)).start()

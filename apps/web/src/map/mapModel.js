@@ -32,6 +32,9 @@ export function buildMapItems(intersections, states, now = Date.now()) {
         fill: COLOURS[colour].fill,
         label: stale ? COLOURS.stale.text : `${Math.round(s.density * 100)}% · ${COLOURS[colour].text}`,
         updatedAt: updated,
+        lanes: s?.lanes || {},
+        classCounts: s?.classCounts || {},
+        source: s?.source || null,
       };
     })
     .sort((a, b) => (b.density ?? -1) - (a.density ?? -1));

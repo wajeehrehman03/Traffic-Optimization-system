@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import CityMap from "../map/CityMap.jsx";
+import IntersectionSummary from "../map/IntersectionSummary.jsx";
 import { buildMapItems, COLOURS } from "../map/mapModel.js";
 import { useTrafficData } from "../map/useTrafficData.js";
 
@@ -38,6 +39,9 @@ export default function MapPage({ data, now: fixedNow }) {
         <h2 className="font-semibold mb-2">Intersections ({items.length})</h2>
         <Legend />
         {error && <p role="alert" className="text-sm text-red-400 mb-2">Could not load live data ({error}).</p>}
+        <div className="mb-4 rounded-md border border-slate-800 p-3">
+          <IntersectionSummary item={items.find((i) => i.id === selectedId)} />
+        </div>
         <ul className="space-y-2">
           {items.map((i) => (
             <li key={i.id}>
