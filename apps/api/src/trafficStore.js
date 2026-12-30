@@ -136,6 +136,23 @@ export function firestoreTrafficStore(db) {
       }
     },
 
+    // Confirmed emergency vehicle (EV-01, Algorithm 3): stored once as PENDING_ROUTE; the dashboard asks an operator
+    // for the route. Nothing else happens until a route is confirmed.
+    async createEmergency(e, { workerId, bootId }) {
+      const ref = db.collection("emergencyEvents").doc(`${workerId}_${bootId}_${e.key}`);
+      const at = new Date(e.detectedAt).getTime();
+      try {
+        await ref.create({ cameraId: e.cameraId, intersectionId: e.intersectionId, approach: e.approach,
+          laneId: e.laneId || null, label: e.label, confidence: e.confidence, status: "PENDING_ROUTE",
+          route: null, confirmedBy: null, createdAt: Timestamp.fromMillis(at), routeConfirmedAt: null,
+          activatedAt: null, releasedAt: null, workerId, expireAt: Timestamp.fromMillis(at + 730 * DAY_MS) });
+        return { duplicate: false, id: ref.id };
+      } catch (err) {
+        if (err.code === 6) return { duplicate: true, id: ref.id };   // ALREADY_EXISTS: retried uplink
+        throw err;
+      }
+    },
+
     // Pending commands for the worker's intersections (DM-03): returned once and marked DELIVERED; commands not
     // picked up before validUntil are marked EXPIRED instead.
     async takeCommands(intersectionIds) {

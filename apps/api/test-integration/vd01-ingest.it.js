@@ -101,4 +101,15 @@ describe("ingest -> Firestore", () => {
     expect((await db.collection("signalCommands").doc(id).get()).data()).toMatchObject({ status: "APPLIED", detail: "NS held for 300 s" });
     expect((await db.collection("signalCommands").doc(old).get()).data().status).toBe("EXPIRED");
   });
+
+  it("a confirmed emergency becomes one PENDING_ROUTE event, even when the uplink is retried (EV-01)", async () => {
+    const e = { key: "CAM-001-N-17", cameraId: "CAM-001-N", intersectionId: "INT-001", approach: "N", laneId: "N1",
+      label: "ambulance", confidence: 0.72, detectedAt: "2026-12-30T10:00:00.000Z" };
+    const first = await ingest({ workerId: "site-1", bootId: "b1", seq: 1, emergencies: [e] });
+    const retry = await ingest({ workerId: "site-1", bootId: "b1", seq: 2, emergencies: [e] });
+    expect([first.body.emergenciesCreated, retry.body.emergenciesCreated]).toEqual([1, 0]);
+    const docs = await db.collection("emergencyEvents").get();
+    expect(docs.size).toBe(1);
+    expect(docs.docs[0].data()).toMatchObject({ status: "PENDING_ROUTE", label: "ambulance", route: null, confirmedBy: null });
+  });
 });

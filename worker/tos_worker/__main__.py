@@ -17,6 +17,7 @@ from .annotate import PREVIEW_INTERVAL_S, annotate, encode_jpeg
 from .calibration import homography_of, load_config
 from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
+from .emergency import EmergencyConfirmer
 from .lanes import LaneTracker
 from .pacing import AdaptiveSampler
 from .summary import WindowAggregator, iso
@@ -39,12 +40,14 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg), weights=CLASS_WEIGHTS)
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
     previewing: set[str] = set()
+    confirmer = EmergencyConfirmer()
     holder: dict = {"settings": {"emergencyThreshold": 0.5, "emergencyFrames": 3}}
 
     def on_response(body: dict) -> None:
         wanted = set(body.get("previewCameras", []))
         if body.get("settings"):
             holder["settings"].update(body["settings"])   # used by emergency detection (EV-01)
+            confirmer.configure(body["settings"].get("emergencyThreshold"), body["settings"].get("emergencyFrames"))
         for limits in body.get("intersections", []):
             if limits["id"] == intersection_id and holder.get("signals"):
                 from .signals import GreenLimits
@@ -95,6 +98,14 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             detections = detector.track(frame.image)
             lanes.update(detections, frame.ts)
             agg.add(lanes.metrics(frame.ts), detections)
+            for det, conf in confirmer.update(detections):   # Algorithm 3: N consecutive frames per track
+                lane = lanes.lane_of(det)
+                uplink.submit(emergency={"key": f"{camera_id}-{det.track_id}", "cameraId": camera_id,
+                                         "intersectionId": intersection_id,
+                                         "approach": camera_cfg.get("approach", camera_id[-1]),
+                                         "laneId": lane.id if lane else None, "label": det.cls,
+                                         "confidence": conf, "detectedAt": iso(frame.ts)})
+                log.info("emergency vehicle confirmed: %s (track %s, %.2f)", det.cls, det.track_id, conf)
             frames += 1
             if frames == WARMUP_FRAMES:
                 warmup_dropped = video.buffer.dropped

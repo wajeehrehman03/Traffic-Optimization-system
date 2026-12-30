@@ -31,6 +31,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "trafficSnapshots/s1"), { vehicles: 4 });
     await setDoc(doc(db, "cameraPreviews/CAM-001-N"), { jpeg: "abc" });
     await setDoc(doc(db, "signalEvents/e1"), { intersectionId: "INT-001", source: "ADAPTIVE" });
+    await setDoc(doc(db, "emergencyEvents/x1"), { status: "PENDING_ROUTE" });
   });
 });
 
@@ -69,6 +70,13 @@ describe("signal audit log (SC-04)", () => {
     await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "signalEvents/e1")));
     await assertFails(setDoc(doc(as("op1", "OPERATOR"), "signalEvents/e2"), { source: "MANUAL" }));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "signalEvents/e1")));
+  });
+});
+
+describe("emergency events (EV-01)", () => {
+  it("are readable by every role and never writable by clients", async () => {
+    await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "emergencyEvents/x1")));
+    await assertFails(setDoc(doc(as("op1", "OPERATOR"), "emergencyEvents/x1"), { status: "ROUTE_CONFIRMED" }));
   });
 });
 
