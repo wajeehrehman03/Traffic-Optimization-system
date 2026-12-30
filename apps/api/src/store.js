@@ -47,6 +47,14 @@ export function firestoreStore(db) {
         expireAt: Timestamp.fromMillis(createdAtMs + 30 * 24 * 3600 * 1000) });
       return ref.id;
     },
+    async getSettings() {
+      const snap = await db.collection("settings").doc("system").get();
+      return snap.exists ? snap.data() : {};
+    },
+    async updateSettings(change, uid) {
+      await db.collection("settings").doc("system").set({ ...change, updatedBy: uid,
+        updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
         ...entry,

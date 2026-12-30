@@ -39,10 +39,12 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg), weights=CLASS_WEIGHTS)
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
     previewing: set[str] = set()
-    holder: dict = {}
+    holder: dict = {"settings": {"emergencyThreshold": 0.5, "emergencyFrames": 3}}
 
     def on_response(body: dict) -> None:
         wanted = set(body.get("previewCameras", []))
+        if body.get("settings"):
+            holder["settings"].update(body["settings"])   # used by emergency detection (EV-01)
         for limits in body.get("intersections", []):
             if limits["id"] == intersection_id and holder.get("signals"):
                 from .signals import GreenLimits

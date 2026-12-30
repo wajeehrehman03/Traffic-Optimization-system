@@ -129,6 +129,7 @@ export function ingestRouter({ traffic, workerToken }) {
     if (b.wantConfig) {
       result.cameras = await traffic.listCameras();
       result.intersections = await traffic.listIntersectionLimits();
+      result.settings = await traffic.getSettings();
     }
     return res.json(result);
   });

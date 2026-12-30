@@ -189,6 +189,12 @@ export function firestoreTrafficStore(db) {
       return snap.docs.map((d) => ({ id: d.id, minGreenSec: d.data().minGreenSec ?? 10, maxGreenSec: d.data().maxGreenSec ?? 60 }));
     },
 
+    async getSettings() {
+      const snap = await db.collection("settings").doc("system").get();
+      const s = snap.exists ? snap.data() : {};
+      return { emergencyThreshold: s.emergencyThreshold ?? 0.5, emergencyFrames: s.emergencyFrames ?? 3 };
+    },
+
     async listCameras() {
       const snap = await db.collection("cameras").get();
       return snap.docs.map((d) => {
