@@ -32,6 +32,6 @@ export function svgToPng(svg, scale = 2) {
 export function rangeFor(preset, now = Date.now()) {
   const hour = 3_600_000;
   const end = Math.ceil(now / hour) * hour;
-  const hours = { "24h": 24, "7d": 168, "30d": 720 }[preset];
+  const hours = { "24h": 24, "7d": 168, "28d": 672, "30d": 720 }[preset];
   return { from: new Date(end - hours * hour).toISOString(), to: new Date(end).toISOString() };
 }
