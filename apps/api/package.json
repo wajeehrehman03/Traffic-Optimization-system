@@ -12,6 +12,7 @@
     "start": "node src/server.js",
     "test": "vitest run",
     "seed": "node scripts/seed-intersections.js",
+    "seed:history": "node scripts/seed-history.js",
     "simulate": "node scripts/simulate-density.js",
     "test:integration": "vitest run --config vitest.integration.config.js"
   },

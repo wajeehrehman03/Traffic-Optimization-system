@@ -55,6 +55,20 @@ export function firestoreStore(db) {
       await db.collection("settings").doc("system").set({ ...change, updatedBy: uid,
         updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     },
+    // hourlyAggregates for one intersection and [fromMs, toMs), cursor pages of 200 (composite index
+    // intersectionId ASC, hourStart ASC).
+    async hourlyAggregates(intersectionId, fromMs, toMs) {
+      const rows = [];
+      let q = db.collection("hourlyAggregates").where("intersectionId", "==", intersectionId)
+        .where("hourStart", ">=", Timestamp.fromMillis(fromMs)).where("hourStart", "<", Timestamp.fromMillis(toMs))
+        .orderBy("hourStart").limit(200);
+      for (;;) {
+        const snap = await q.get();
+        for (const d of snap.docs) rows.push({ ...d.data(), hourStartMs: d.data().hourStart.toMillis() });
+        if (snap.size < 200) return rows;
+        q = q.startAfter(snap.docs[snap.docs.length - 1]);
+      }
+    },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
         ...entry,
