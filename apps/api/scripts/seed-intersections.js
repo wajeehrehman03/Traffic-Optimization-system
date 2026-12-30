@@ -15,6 +15,21 @@ const INTERSECTIONS = [
 
 const APPROACHES = ["N", "E", "S", "W"];
 
+// Links between neighbouring junctions: `phase` is the green needed here to drive towards `to`.
+const LINKS = {
+  "INT-001": [{ to: "INT-002", lengthM: 300, phase: "EW" }],
+  "INT-002": [{ to: "INT-001", lengthM: 300, phase: "EW" }, { to: "INT-003", lengthM: 300, phase: "EW" }],
+  "INT-003": [{ to: "INT-002", lengthM: 300, phase: "EW" }, { to: "INT-004", lengthM: 300, phase: "EW" },
+    { to: "INT-005", lengthM: 450, phase: "NS" }],
+  "INT-004": [{ to: "INT-003", lengthM: 300, phase: "EW" }, { to: "INT-006", lengthM: 500, phase: "NS" }],
+  "INT-005": [{ to: "INT-003", lengthM: 450, phase: "NS" }],
+  "INT-006": [{ to: "INT-004", lengthM: 500, phase: "NS" }],
+};
+const CORRIDORS = {
+  "INT-001": [{ name: "Eastbound main road to Expo Centre (hospital route)", route: ["INT-001", "INT-002", "INT-003", "INT-004"] }],
+  "INT-004": [{ name: "Westbound main road to Akbar Chowk", route: ["INT-004", "INT-003", "INT-002", "INT-001"] }],
+};
+
 const db = adminDb();
 const batch = db.batch();
 for (const i of INTERSECTIONS) {
@@ -22,6 +37,8 @@ for (const i of INTERSECTIONS) {
     name: i.name,
     location: { lat: i.lat, lng: i.lng },
     approaches: APPROACHES,
+    links: LINKS[i.id] || [],
+    corridors: CORRIDORS[i.id] || [],
     active: true,
     minGreenSec: 10,
     maxGreenSec: 60,

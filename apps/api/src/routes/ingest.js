@@ -12,6 +12,7 @@ const PHASE = /^(NS|EW|NONE)$/;
 const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
 const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND", "MODE_CHANGE"];
 const COMMAND_STATUS = ["APPLIED", "FAILED"];
+const EMERGENCY_LABELS = ["ambulance", "fire engine", "police vehicle"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
@@ -72,6 +73,21 @@ export function validatePayload(b) {
         || (c.detail !== undefined && (typeof c.detail !== "string" || c.detail.length > 200))) return "invalid_command_results";
     }
   }
+  if (b.emergencies !== undefined) {
+    if (!Array.isArray(b.emergencies) || b.emergencies.length > 10) return "invalid_emergencies";
+    for (const e of b.emergencies) {
+      if (!ID.test(e?.key || "") || !CAMERA.test(e.cameraId || "") || !INTERSECTION.test(e.intersectionId || "")
+        || !/^[NESW]$/.test(e.approach || "") || (e.laneId != null && !LANE.test(e.laneId))
+        || !EMERGENCY_LABELS.includes(e.label) || !num(e.confidence, 1) || !isoDate(e.detectedAt)) return "invalid_emergencies";
+    }
+  }
+  if (b.emergencyUpdates !== undefined) {
+    if (!Array.isArray(b.emergencyUpdates) || b.emergencyUpdates.length > 10) return "invalid_emergency_updates";
+    for (const u of b.emergencyUpdates) {
+      if (!ID.test(u?.eventId || "") || !["ACTIVE", "RELEASED"].includes(u.status) || !isoDate(u.at)
+        || (u.detail != null && (typeof u.detail !== "string" || u.detail.length > 200))) return "invalid_emergency_updates";
+    }
+  }
   if (b.signals !== undefined) {
     if (!Array.isArray(b.signals) || b.signals.length > 20) return "invalid_signals";
     for (const e of b.signals) {
@@ -101,13 +117,17 @@ export function ingestRouter({ traffic, workerToken }) {
     const meta = { workerId: b.workerId, bootId: b.bootId || "default" };
 
     const result = { ok: true, seq: b.seq, stateDuplicate: false, snapshotsApplied: 0, unknownCameras: [],
-      previewsWritten: 0, signalsApplied: 0, commands: [] };
+      previewsWritten: 0, signalsApplied: 0, emergenciesCreated: 0, commands: [] };
     // Signal changes first: they drive the live countdown (SC-02) and the audit log (SC-04).
     for (const e of b.signals || []) {
       const applied = e.type === "EXTEND" ? await traffic.extendGreen(e)
         : e.type === "MODE_CHANGE" ? await traffic.applyModeChange(e, meta) : await traffic.applySignal(e, meta);
       if (!applied.duplicate) result.signalsApplied += 1;
     }
+    for (const e of b.emergencies || []) {
+      if (!(await traffic.createEmergency(e, meta)).duplicate) result.emergenciesCreated += 1;
+    }
+    for (const u of b.emergencyUpdates || []) await traffic.updateEmergencyStatus(u);
     for (const c of b.commandResults || []) await traffic.recordCommandResult(c);
     result.commands = await traffic.takeCommands(b.intersectionIds);
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;

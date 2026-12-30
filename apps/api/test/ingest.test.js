@@ -19,6 +19,8 @@ function fakeTraffic() {
     async applyModeChange(e) { calls.modes = [...(calls.modes || []), e]; return { duplicate: false }; },
     async takeCommands(ids) { calls.took = ids; return ids?.includes("INT-001") ? [{ id: "c1", type: "OVERRIDE" }] : []; },
     async recordCommandResult(r) { calls.results = [...(calls.results || []), r]; return true; },
+    async updateEmergencyStatus(u) { calls.updates = [...(calls.updates || []), u]; return true; },
+    async createEmergency(e) { calls.emergencies = [...(calls.emergencies || []), e]; return { duplicate: e.key === "dup" }; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
 }
@@ -160,6 +162,28 @@ describe("signal commands (DM-03)", () => {
       const res = await ingest(envelope(extra));
       expect(res.status).toBe(400);
       expect(res.body.error).toBe(error);
+    });
+});
+
+describe("emergency events (EV-01)", () => {
+  const em = (extra = {}) => ({ key: "CAM-001-N-17", cameraId: "CAM-001-N", intersectionId: "INT-001", approach: "N",
+    laneId: "N1", label: "ambulance", confidence: 0.72, detectedAt: "2026-12-30T10:00:00.000Z", ...extra });
+  it("creates each confirmed emergency once", async () => {
+    const res = await ingest(envelope({ emergencies: [em(), em({ key: "dup" })] }));
+    expect(res.status).toBe(200);
+    expect(res.body.emergenciesCreated).toBe(1);
+  });
+  it("passes corridor status updates on", async () => {
+    await ingest(envelope({ emergencyUpdates: [{ eventId: "e1", status: "ACTIVE", at: "2026-12-30T10:00:00.000Z" }] }));
+    expect(traffic.calls.updates).toEqual([{ eventId: "e1", status: "ACTIVE", at: "2026-12-30T10:00:00.000Z" }]);
+    const bad = await ingest(envelope({ emergencyUpdates: [{ eventId: "e1", status: "CANCELLED", at: "2026-12-30T10:00:00.000Z" }] }));
+    expect(bad.body.error).toBe("invalid_emergency_updates");
+  });
+  it.each([[{ label: "taxi" }], [{ confidence: 1.4 }], [{ approach: "X" }], [{ cameraId: "C1" }], [{ detectedAt: "soon" }]])(
+    "rejects malformed emergency %#", async (bad) => {
+      const res = await ingest(envelope({ emergencies: [em(bad)] }));
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe("invalid_emergencies");
     });
 });
 

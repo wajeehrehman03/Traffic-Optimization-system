@@ -101,4 +101,45 @@ describe("ingest -> Firestore", () => {
     expect((await db.collection("signalCommands").doc(id).get()).data()).toMatchObject({ status: "APPLIED", detail: "NS held for 300 s" });
     expect((await db.collection("signalCommands").doc(old).get()).data().status).toBe("EXPIRED");
   });
+
+  it("a confirmed emergency becomes one PENDING_ROUTE event, even when the uplink is retried (EV-01)", async () => {
+    const e = { key: "CAM-001-N-17", cameraId: "CAM-001-N", intersectionId: "INT-001", approach: "N", laneId: "N1",
+      label: "ambulance", confidence: 0.72, detectedAt: "2026-12-30T10:00:00.000Z" };
+    const first = await ingest({ workerId: "site-1", bootId: "b1", seq: 1, emergencies: [e] });
+    const retry = await ingest({ workerId: "site-1", bootId: "b1", seq: 2, emergencies: [e] });
+    expect([first.body.emergenciesCreated, retry.body.emergenciesCreated]).toEqual([1, 0]);
+    const docs = await db.collection("emergencyEvents").get();
+    expect(docs.size).toBe(1);
+    expect(docs.docs[0].data()).toMatchObject({ status: "PENDING_ROUTE", label: "ambulance", route: null, confirmedBy: null });
+  });
+
+  it("confirming a route writes the route and exactly one CORRIDOR command, delivered to the worker once (EV-01)", async () => {
+    const store = firestoreStore(db);
+    await db.collection("intersections").doc("INT-001").set({ name: "A", links: [{ to: "INT-002", phase: "EW" }] });
+    await db.collection("intersections").doc("INT-002").set({ name: "B", links: [{ to: "INT-001", phase: "EW" }] });
+    await db.collection("emergencyEvents").doc("ev1").set({ intersectionId: "INT-001", approach: "W", status: "PENDING_ROUTE" });
+    const now = Date.now();
+    const route = [{ intersectionId: "INT-001", phase: "EW" }, { intersectionId: "INT-002", phase: "EW" }];
+    const command = { intersectionId: "INT-001", type: "CORRIDOR", status: "PENDING", createdBy: "op1",
+      payload: { eventId: "ev1", route }, createdAtMs: now, validUntilMs: now + 60_000 };
+    const id = await store.confirmEmergencyRoute("ev1", { route, uid: "op1", nowMs: now, command });
+    expect(id).toBeTruthy();
+    expect(await store.confirmEmergencyRoute("ev1", { route, uid: "op2", nowMs: now, command })).toBeNull();
+    const ev = (await db.collection("emergencyEvents").doc("ev1").get()).data();
+    expect(ev).toMatchObject({ status: "ROUTE_CONFIRMED", confirmedBy: "op1", commandId: id, route });
+    const delivered = await ingest({ workerId: "site-1", seq: 1, intersectionIds: ["INT-001", "INT-002"] });
+    expect(delivered.body.commands).toEqual([{ id, intersectionId: "INT-001", type: "CORRIDOR", payload: { eventId: "ev1", route }, createdBy: "op1" }]);
+    expect((await ingest({ workerId: "site-1", seq: 2, intersectionIds: ["INT-001"] })).body.commands).toEqual([]);
+  });
+
+  it("corridor status moves ROUTE_CONFIRMED -> ACTIVE -> RELEASED and never overwrites a cancellation (EV-01)", async () => {
+    const at = "2026-12-30T10:00:00.000Z";
+    await db.collection("emergencyEvents").doc("evA").set({ status: "ROUTE_CONFIRMED" });
+    await db.collection("emergencyEvents").doc("evC").set({ status: "CANCELLED" });
+    await ingest({ workerId: "site-1", seq: 1, emergencyUpdates: [{ eventId: "evA", status: "ACTIVE", at }, { eventId: "evC", status: "RELEASED", at }] });
+    await ingest({ workerId: "site-1", seq: 2, emergencyUpdates: [{ eventId: "evA", status: "RELEASED", at }] });
+    expect((await db.collection("emergencyEvents").doc("evA").get()).data()).toMatchObject({ status: "RELEASED" });
+    expect((await db.collection("emergencyEvents").doc("evA").get()).data().activatedAt).toBeTruthy();
+    expect((await db.collection("emergencyEvents").doc("evC").get()).data().status).toBe("CANCELLED");
+  });
 });

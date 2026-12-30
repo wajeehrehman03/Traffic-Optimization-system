@@ -24,6 +24,7 @@ PHASES = ("NS", "EW")
 YELLOW_S = 3
 ALL_RED_S = 2
 DEFAULT_GREEN_S = 30
+EMERGENCY_HOLD_MAX_S = 90      # Algorithm 7: a corridor junction is released after at most 90 s
 APPROACH_PHASE = {"N": "NS", "S": "NS", "E": "EW", "W": "EW"}
 DETECTION_ZONE_M = 60          # camera view of an approach near the stop line
 METRES_PER_VEHICLE = 7.5
@@ -58,7 +59,7 @@ class JunctionClock:
         self.seq = 0
         self.changes = 0
         self.greens: list[tuple[str, int]] = []   # (phase, actual green seconds) - for TID15 checks
-        self.override: dict | None = None         # active manual override (DM-03)
+        self.override: dict | None = None         # active hold: manual override (DM-03) or green corridor (EV-01)
 
     def start(self, now: float, measures=None) -> None:
         self._begin_green(PHASES[0], None, now, measures)
@@ -71,8 +72,9 @@ class JunctionClock:
         extra = {}
         if self.override:
             phase = self.override["phase"]
-            green = max(1, round(self.override["release_at"] - now))
-            source, reason = "MANUAL", self.override["reason"]
+            until = self.override["release_at"]
+            green = max(1, round(until - now)) if until is not None else EMERGENCY_HOLD_MAX_S
+            source, reason = self.override["source"], self.override["reason"]
             extra = {"actorUid": self.override["actor"], "commandId": self.override["command_id"]}
         else:
             green, source, reason = self.plan.start_green(phase, self.limits, measures)
@@ -86,6 +88,23 @@ class JunctionClock:
                    newPhase=self.phase, source=source, reason=reason, greenSec=green, yellowSec=YELLOW_S,
                    allRedSec=ALL_RED_S, **extra)
 
+    def start_hold(self, phase: str, now: float, source: str, reason: str, until: float | None = None,
+                   actor: str | None = None, command_id: str | None = None) -> None:
+        """Holds `phase` green (until `until`, or until end_hold for corridors). If another phase is green it ends
+        through the normal yellow and all-red first - clearance is never skipped."""
+        self.override = {"phase": phase, "release_at": until, "actor": actor, "command_id": command_id,
+                         "reason": reason, "source": source}
+        if self.stage == "GREEN" and self.phase == phase:
+            self.allocated = self.elapsed + (round(until - now) if until is not None else EMERGENCY_HOLD_MAX_S)
+            self._mode_change(now, source, reason, self.allocated, actorUid=actor, commandId=command_id)
+        elif self.stage == "GREEN":
+            self.greens.append((self.phase, self.elapsed))
+            self.stage, self.elapsed = "YELLOW", 0
+
+    def end_hold(self, now: float, reason: str) -> None:
+        if self.override:
+            self._release(now, reason)
+
     def apply_command(self, cmd: dict, now: float) -> tuple[str, str]:
         """OVERRIDE: hold the requested phase for the duration (ending the other green through clearance first).
         RELEASE: hand control back to the plan now. Returns (APPLIED | FAILED, detail)."""
@@ -93,18 +112,13 @@ class JunctionClock:
         if cmd["type"] == "OVERRIDE":
             if p.get("phase") not in PHASES:
                 return "FAILED", "unknown phase"
-            self.override = {"phase": p["phase"], "release_at": now + int(p["durationSec"]), "actor": cmd.get("createdBy"),
-                             "command_id": cmd.get("id"), "reason": f"manual override: {p.get('reason', '')}".strip()}
-            if self.stage == "GREEN" and self.phase == p["phase"]:
-                self.allocated = self.elapsed + int(p["durationSec"])
-                self._mode_change(now, "MANUAL", self.override["reason"], self.allocated,
-                                  actorUid=self.override["actor"], commandId=self.override["command_id"])
-            elif self.stage == "GREEN":
-                self.greens.append((self.phase, self.elapsed))
-                self.stage, self.elapsed = "YELLOW", 0           # safe clearance first, never skipped
+            if self.override and self.override["source"] == "EMERGENCY":
+                return "FAILED", "green corridor active"            # emergency priority wins
+            self.start_hold(p["phase"], now, "MANUAL", f"manual override: {p.get('reason', '')}".strip(),
+                            until=now + int(p["durationSec"]), actor=cmd.get("createdBy"), command_id=cmd.get("id"))
             return "APPLIED", f"{p['phase']} held for {p['durationSec']} s"
         if cmd["type"] == "RELEASE":
-            if not self.override:
+            if not self.override or self.override["source"] != "MANUAL":
                 return "FAILED", "no active override"
             self._release(now, "manual override released by operator")
             return "APPLIED", "released"
@@ -119,7 +133,7 @@ class JunctionClock:
     def tick(self, now: float, measures=None) -> None:
         """Advance one simulation second."""
         self.elapsed += 1
-        if self.override and now >= self.override["release_at"]:
+        if self.override and self.override["release_at"] is not None and now >= self.override["release_at"]:
             self._release(now, "manual override timer ended")
         if self.stage == "GREEN" and self.override:
             if self.phase != self.override["phase"]:              # override arrived during this green

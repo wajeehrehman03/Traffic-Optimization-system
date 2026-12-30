@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vTypeDistribution id="mix">
+        <vType id="car" probability="0.5" length="4.5" maxSpeed="13.89" vClass="passenger" sigma="0.5"/>
+        <vType id="motorcycle" probability="0.28" length="2.2" maxSpeed="13.89" vClass="motorcycle" sigma="0.5"/>
+        <vType id="autoRickshaw" probability="0.12" length="2.8" maxSpeed="11.0" vClass="passenger" sigma="0.5"/>
+        <vType id="bus" probability="0.05" length="12.0" maxSpeed="12.5" vClass="bus" sigma="0.5"/>
+        <vType id="truck" probability="0.05" length="10.0" maxSpeed="12.5" vClass="truck" sigma="0.5"/>
+    </vTypeDistribution>
+    <route id="EB" edges="W_J1 J1_J2 J2_J3 J3_J4 J4_E"/>
+    <route id="WB" edges="E_J4 J4_J3 J3_J2 J2_J1 J1_W"/>
+    <route id="SB1" edges="N1_J1 J1_S1"/>
+    <route id="NB1" edges="S1_J1 J1_N1"/>
+    <route id="SB2" edges="N2_J2 J2_S2"/>
+    <route id="NB2" edges="S2_J2 J2_N2"/>
+    <route id="SB3" edges="N3_J3 J3_S3"/>
+    <route id="NB3" edges="S3_J3 J3_N3"/>
+    <route id="SB4" edges="N4_J4 J4_S4"/>
+    <route id="NB4" edges="S4_J4 J4_N4"/>
+    <flow id="EB" type="mix" begin="0" end="86400" period="exp(0.111944)" route="EB" departLane="best" departSpeed="max"/>
+    <flow id="WB" type="mix" begin="0" end="86400" period="exp(0.101111)" route="WB" departLane="best" departSpeed="max"/>
+    <flow id="SB1" type="mix" begin="0" end="86400" period="exp(0.021667)" route="SB1" departLane="best" departSpeed="max"/>
+    <flow id="NB1" type="mix" begin="0" end="86400" period="exp(0.023472)" route="NB1" departLane="best" departSpeed="max"/>
+    <flow id="SB2" type="mix" begin="0" end="86400" period="exp(0.025278)" route="SB2" departLane="best" departSpeed="max"/>
+    <flow id="NB2" type="mix" begin="0" end="86400" period="exp(0.021667)" route="NB2" departLane="best" departSpeed="max"/>
+    <flow id="SB3" type="mix" begin="0" end="86400" period="exp(0.023472)" route="SB3" departLane="best" departSpeed="max"/>
+    <flow id="NB3" type="mix" begin="0" end="86400" period="exp(0.025278)" route="NB3" departLane="best" departSpeed="max"/>
+    <flow id="SB4" type="mix" begin="0" end="86400" period="exp(0.021667)" route="SB4" departLane="best" departSpeed="max"/>
+    <flow id="NB4" type="mix" begin="0" end="86400" period="exp(0.022569)" route="NB4" departLane="best" departSpeed="max"/>
+</routes>
