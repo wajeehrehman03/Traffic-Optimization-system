@@ -12,6 +12,7 @@ function fakeTraffic() {
     async updateCameraStatus(c) { calls.cameras.push(c); return c.id !== "CAM-404-N"; },
     async listCameras() { return [{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "h/p" }]; },
     async previewCameras() { return ["CAM-001-N"]; },
+    async getSettings() { return { emergencyThreshold: 0.6, emergencyFrames: 3 }; },
     async listIntersectionLimits() { return [{ id: "INT-001", minGreenSec: 15, maxGreenSec: 45 }]; },
     async applySignal(e) { calls.signals = [...(calls.signals || []), e]; return { duplicate: e.seq === 7 }; },
     async extendGreen(e) { calls.extends = [...(calls.extends || []), e]; return { duplicate: false }; },
@@ -59,6 +60,7 @@ describe("POST /api/traffic/ingest", () => {
     expect(res.body).toMatchObject({ ok: true, seq: 5, stateDuplicate: false, snapshotsApplied: 1, unknownCameras: ["CAM-404-N"] });
     expect(res.body.cameras[0].id).toBe("CAM-001-N");
     expect(res.body.intersections).toEqual([{ id: "INT-001", minGreenSec: 15, maxGreenSec: 45 }]);
+    expect(res.body.settings).toEqual({ emergencyThreshold: 0.6, emergencyFrames: 3 });
     expect(traffic.calls.state[0][1]).toEqual({ workerId: "site-1", bootId: "abc123" });
     expect(traffic.calls.snapshots).toHaveLength(2);
   });
