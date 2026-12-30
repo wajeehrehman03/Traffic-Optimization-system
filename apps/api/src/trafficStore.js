@@ -80,6 +80,19 @@ export function firestoreTrafficStore(db) {
       }
     },
 
+    // Cameras with an open preview request (previewRequestedUntil in the future).
+    async previewCameras() {
+      const snap = await db.collection("cameras").where("previewRequestedUntil", ">", Timestamp.now()).get();
+      return snap.docs.map((d) => d.id);
+    },
+
+    async writePreview({ cameraId, jpeg, capturedAt, vehicles }) {
+      await db.collection("cameraPreviews").doc(cameraId).set({
+        jpeg, vehicles: vehicles || 0, capturedAt: Timestamp.fromDate(new Date(capturedAt)),
+        receivedAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + DAY_MS),
+      });
+    },
+
     async listCameras() {
       const snap = await db.collection("cameras").get();
       return snap.docs.map((d) => {

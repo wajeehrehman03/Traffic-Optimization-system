@@ -11,6 +11,8 @@ function fakeTraffic() {
     async applySnapshot(s, meta) { calls.snapshots.push([s, meta]); return { duplicate: s.seq === 1 }; },
     async updateCameraStatus(c) { calls.cameras.push(c); return c.id !== "CAM-404-N"; },
     async listCameras() { return [{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "h/p" }]; },
+    async previewCameras() { return ["CAM-001-N"]; },
+    async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
 }
 
@@ -79,6 +81,23 @@ describe("POST /api/traffic/ingest", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe(error);
     expect(traffic.calls.state).toHaveLength(0);
+  });
+});
+
+describe("annotated previews (VD-04)", () => {
+  const frame = (cameraId) => ({ cameraId, jpeg: "QUJD", capturedAt: "2026-12-30T10:00:00.000Z", vehicles: 3 });
+  it("writes previews only for watched cameras and tells the worker which cameras are watched", async () => {
+    const res = await ingest(envelope({ previews: [frame("CAM-001-N"), frame("CAM-001-E")] }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ previewsWritten: 1, previewCameras: ["CAM-001-N"] });
+    expect(traffic.calls.previews.map((p) => p.cameraId)).toEqual(["CAM-001-N"]);
+  });
+  it.each([
+    [{ jpeg: "not base64!" }], [{ jpeg: "A".repeat(300_004) }], [{ capturedAt: "now" }], [{ cameraId: "CAM-1" }],
+  ])("rejects malformed preview %#", async (bad) => {
+    const res = await ingest(envelope({ previews: [{ ...frame("CAM-001-N"), ...bad }] }));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid_previews");
   });
 });
 
