@@ -54,6 +54,14 @@
       "collectionGroup": "anomalyAlerts",
       "queryScope": "COLLECTION",
       "fields": [
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "detectedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "anomalyAlerts",
+      "queryScope": "COLLECTION",
+      "fields": [
         { "fieldPath": "intersectionId", "order": "ASCENDING" },
         { "fieldPath": "type", "order": "ASCENDING" },
         { "fieldPath": "detectedAt", "order": "DESCENDING" }

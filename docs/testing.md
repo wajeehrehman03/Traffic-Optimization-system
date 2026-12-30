@@ -37,6 +37,7 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID22 | EV-02 | `apps/api/test-integration/ev02-tid22.it.js`, `apps/web/src/emergency/EmergencyList.test.jsx` | Automated: 30 dashboard updates, max 730 ms (<= 1 s) |
 | TID23 | AD-01 | `python -m tos_worker.anomaly_sim evaluate`; results in `docs/results/tid21-tid24-emergency-anomaly.md` | Executed, Fail: 50/50 incidents detected; breakdown 17 s, dropout 20 s, congestion 60 s median (target 30 s); precision 0.38 |
 | TID24 | AD-02 | `apps/api/test-integration/ad02-tid24.it.js`, `apps/api/test/anomalies.test.js` | Automated: 10/10 transitions persisted with who/when, listener <= 147 ms |
+| TID25 | AD-03 | `apps/api/test-integration/ad03-tid25.it.js`, `apps/api/test/anomalies.test.js`, `apps/web/src/reports/AnomalyHistory.test.jsx` | Automated: date range / intersection / type search over 60 alerts, paging returns each match once, CSV equals the query result |
 
 Emulator note: for a wrong password the Auth emulator returns `auth/wrong-password`, while production with email
 enumeration protection returns `auth/invalid-credential`. The login page shows "Invalid credentials" for both.
