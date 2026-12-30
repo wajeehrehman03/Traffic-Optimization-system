@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import threading
 import time
+import uuid
 from collections import deque
 
 import httpx
@@ -23,6 +24,7 @@ class Uplink:
                  client: httpx.Client | None = None, sleep=time.sleep, on_response=None):
         self.url = base_url.rstrip("/") + "/traffic/ingest"
         self.worker_id = worker_id
+        self.boot_id = uuid.uuid4().hex[:12]  # sequence numbers restart with each run
         self.client = client or httpx.Client(timeout=10)
         self.headers = {"Authorization": f"Bearer {token}"}
         self.sleep = sleep
@@ -64,6 +66,7 @@ class Uplink:
             self._inflight_state = self.pending_state
             return {
                 "workerId": self.worker_id,
+                "bootId": self.boot_id,
                 "seq": self.seq,
                 "state": {**self.pending_state, "seq": self.seq} if self.pending_state else None,
                 "snapshots": list(self.snapshots)[:12],   # oldest first, bounded request size

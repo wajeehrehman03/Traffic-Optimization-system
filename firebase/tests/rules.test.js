@@ -27,6 +27,8 @@ beforeEach(async () => {
     await setDoc(doc(db, "intersections/INT-001"), { name: "Main Blvd / Canal Rd" });
     await setDoc(doc(db, "cameras/CAM-001-N"), { intersectionId: "INT-001", rtspHost: "10.0.5.21/stream1" });
     await setDoc(doc(db, "auditLogs/a1"), { action: "TEST" });
+    await setDoc(doc(db, "hourlyAggregates/INT-001_2026123015"), { vehicles: 8 });
+    await setDoc(doc(db, "trafficSnapshots/s1"), { vehicles: 4 });
   });
 });
 
@@ -57,6 +59,13 @@ describe("intersections and cameras", () => {
   });
   it("a token without a valid role claim is refused", async () => {
     await assertFails(getDoc(doc(as("op1", "SUPERUSER"), "intersections/INT-001")));
+  });
+});
+
+describe("traffic history", () => {
+  it("hourly aggregates are readable by any active role; snapshots are API-only", async () => {
+    await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "hourlyAggregates/INT-001_2026123015")));
+    await assertFails(getDoc(doc(as("op1", "OPERATOR"), "trafficSnapshots/s1")));
   });
 });
 

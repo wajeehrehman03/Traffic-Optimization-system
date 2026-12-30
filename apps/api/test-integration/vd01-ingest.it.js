@@ -1,0 +1,60 @@
+// Ingest writes against the Firestore emulator (S2-6): state merge, duplicates, snapshot + hourly aggregate, cameras.
+import { beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.js";
+import { firestoreTrafficStore } from "../src/trafficStore.js";
+import { auth, db, resetEmulators } from "./emulator.js";
+import { firestoreStore } from "../src/store.js";
+
+const TOKEN = "emulator-worker-token";
+const app = createApp({ deps: { auth, store: firestoreStore(db), traffic: firestoreTrafficStore(db), workerToken: TOKEN } });
+const ingest = (body) => request(app).post("/api/traffic/ingest").set("Authorization", `Bearer ${TOKEN}`).send(body);
+const lane = (density, count = 2, queue = 0) => ({ count, weighted: count, density, queue, colour: "green", meanSpeed: null, metric: false });
+const snap = (seq, minute, vehicles, car) => ({
+  intersectionId: "INT-001", seq, windowEnd: `2026-12-30T10:${String(minute).padStart(2, "0")}:00.000Z`,
+  lanes: { N1: { count: vehicles, avgDensity: 0.4, maxQueue: seq }, E1: { count: 0, avgDensity: 0.2, maxQueue: 0 } },
+  classCounts: { car, bus: vehicles - car }, vehicles,
+});
+
+beforeEach(async () => {
+  await resetEmulators();
+  await db.collection("cameras").doc("CAM-001-N").set({ intersectionId: "INT-001", approach: "N", rtspHost: "h/p", status: "PENDING", calibration: { status: "UNCALIBRATED" } });
+});
+
+describe("ingest -> Firestore", () => {
+  it("merges the live state with overall density and colour, and ignores stale sequence numbers", async () => {
+    await ingest({ workerId: "site-1", bootId: "b1", seq: 2, state: { intersectionId: "INT-001", seq: 2, lanes: { N1: lane(0.8), E1: lane(0.6) } } });
+    let doc = (await db.collection("currentTrafficState").doc("INT-001").get()).data();
+    expect(doc).toMatchObject({ density: 0.7, colour: "amber", seq: 2, source: "worker" });
+
+    const stale = await ingest({ workerId: "site-1", bootId: "b1", seq: 1, state: { intersectionId: "INT-001", seq: 1, lanes: { N1: lane(0.1) } } });
+    expect(stale.body.stateDuplicate).toBe(true);
+    doc = (await db.collection("currentTrafficState").doc("INT-001").get()).data();
+    expect(doc.density).toBe(0.7);
+
+    const restarted = await ingest({ workerId: "site-1", bootId: "b2", seq: 1, state: { intersectionId: "INT-001", seq: 1, lanes: { N1: lane(0.1) } } });
+    expect(restarted.body.stateDuplicate).toBe(false);   // new worker run: sequence numbers restart
+  });
+
+  it("writes each snapshot once and accumulates the local-hour aggregate", async () => {
+    const first = await ingest({ workerId: "site-1", bootId: "b1", seq: 1, snapshots: [snap(1, 1, 5, 3), snap(2, 2, 3, 3)] });
+    expect(first.body.snapshotsApplied).toBe(2);
+    const retry = await ingest({ workerId: "site-1", bootId: "b1", seq: 2, snapshots: [snap(2, 2, 3, 3)] });
+    expect(retry.body.snapshotsApplied).toBe(0);
+
+    expect((await db.collection("trafficSnapshots").get()).size).toBe(2);
+    const hour = (await db.collection("hourlyAggregates").doc("INT-001_2026123015").get()).data();  // 10:xx UTC = 15:xx PKT
+    expect(hour).toMatchObject({ vehicles: 8, samples: 2, maxQueue: 2, hour: 15, classCounts: { car: 6, bus: 2 } });
+    expect(hour.sumDensity).toBeCloseTo(0.6, 6);
+  });
+
+  it("updates camera status and heartbeat, and returns registered cameras on request", async () => {
+    const res = await ingest({ workerId: "site-1", seq: 1, wantConfig: true,
+      cameras: [{ id: "CAM-001-N", status: "ACTIVE", lastFrameAt: "2026-12-30T10:00:00.000Z" }, { id: "CAM-009-S", status: "ACTIVE" }] });
+    expect(res.body.unknownCameras).toEqual(["CAM-009-S"]);
+    expect(res.body.cameras).toEqual([{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "h/p", calibration: "UNCALIBRATED" }]);
+    const cam = (await db.collection("cameras").doc("CAM-001-N").get()).data();
+    expect(cam.status).toBe("ACTIVE");
+    expect(cam.lastHeartbeat.toDate().toISOString()).toBe("2026-12-30T10:00:00.000Z");
+  });
+});
