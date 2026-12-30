@@ -79,6 +79,10 @@ class VideoSource:
         self._thread.start()
         return self
 
+    def set_sample_fps(self, fps: float) -> None:
+        """Changes the sampling rate while running (adaptive sampling, VD-03)."""
+        self.sample_fps = fps
+
     def stop(self) -> None:
         self._stop.set()
         self.buffer.close()
@@ -90,7 +94,6 @@ class VideoSource:
 
         cap = cv2.VideoCapture(self.uri)
         self.source_fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-        step = sample_step(self.source_fps, self.sample_fps)
         index = 0
         started = time.monotonic()
         try:
@@ -106,7 +109,7 @@ class VideoSource:
                     delay = started + index / self.source_fps - time.monotonic()
                     if delay > 0:
                         time.sleep(delay)
-                if index % step:
+                if index % sample_step(self.source_fps, self.sample_fps):
                     continue
                 self.last_frame_at = time.time()
                 self.buffer.put(Frame(index, self.last_frame_at, image))
