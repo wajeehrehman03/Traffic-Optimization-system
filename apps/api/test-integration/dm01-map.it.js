@@ -62,8 +62,3 @@ describe("TID12 - map colour coding follows density", () => {
     expect(item.colour).toBe("red");
   });
 });
-
-describe("TID3 / TID4 - camera registration (VD-01)", () => {
-  it.todo("TID3: registers a camera with a valid RTSP URL (201, PENDING then ACTIVE) - enabled with VD-01");
-  it.todo("TID4: rejects a malformed RTSP URL with 400 'Invalid RTSP address' - enabled with VD-01");
-});
