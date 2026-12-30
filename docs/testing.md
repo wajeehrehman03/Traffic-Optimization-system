@@ -27,6 +27,7 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID12 | DM-01 | `apps/api/test-integration/dm01-map.it.js`, `apps/web/src/pages/MapPage.test.jsx` | Automated (12 intersections, listener delivery <= 3 s) |
 | TID13 | DM-02 | `apps/api/test-integration/sc-tid13-tid14-tid16.it.js`, `apps/web/src/pages/IntersectionPage.test.jsx` | Automated: detail data for 20 intersections through the rules, each < 2 s |
 | TID14 | SC-02 | `apps/api/test-integration/sc-tid13-tid14-tid16.it.js`; end-to-end with SUMO in `docs/results/sc02-signal-delay.md` | Automated (50 changes <= 1 s) + measured with SUMO/TraCI |
+| TID15 | SC-03 | `python -m tos_worker.evaluate_controllers`; results in `docs/results/sc01-controller-comparison.md`; unit tests in `worker/tests/test_controller.py` | Executed (90 SUMO runs): 0 greens < 10 s; conflicting demand never held past 60 s beyond one 1 s control step |
 | TID16 | SC-04 | `apps/api/test-integration/sc-tid13-tid14-tid16.it.js` | Automated: 30 adaptive + 10 manual + 5 emergency changes -> 45 records. Manual/emergency events are synthetic until DM-03 / EV-01 produce them |
 
 Emulator note: for a wrong password the Auth emulator returns `auth/wrong-password`, while production with email
