@@ -57,4 +57,18 @@ describe("ingest -> Firestore", () => {
     expect(cam.status).toBe("ACTIVE");
     expect(cam.lastHeartbeat.toDate().toISOString()).toBe("2026-12-30T10:00:00.000Z");
   });
+
+  it("records a phase change in signalEvents and sets the live signal state once (SC-02/SC-04)", async () => {
+    const ev = { intersectionId: "INT-001", seq: 1, ts: "2026-12-30T10:00:00.000Z", oldPhase: "NS", newPhase: "EW",
+      source: "FIXED_FALLBACK", reason: "fixed-time plan", greenSec: 30, yellowSec: 3, allRedSec: 2 };
+    await ingest({ workerId: "site-1", bootId: "b1", seq: 1, signals: [ev] });
+    const retry = await ingest({ workerId: "site-1", bootId: "b1", seq: 2, signals: [ev] });
+    expect(retry.body.signalsApplied).toBe(0);
+    const events = await db.collection("signalEvents").get();
+    expect(events.size).toBe(1);
+    expect(events.docs[0].data()).toMatchObject({ intersectionId: "INT-001", source: "FIXED_FALLBACK", oldPhase: "NS", newPhase: "EW" });
+    const live = (await db.collection("currentTrafficState").doc("INT-001").get()).data();
+    expect(live.signal).toMatchObject({ phase: "EW", mode: "FIXED_FALLBACK", yellowSec: 3, allRedSec: 2 });
+    expect(live.signal.greenEndsAt.toMillis() - live.signal.greenStart.toMillis()).toBe(30_000);
+  });
 });

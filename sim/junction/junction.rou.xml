@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Demand per hour; north-south is the busier axis. -->
+<routes>
+    <vType id="car" length="4.5" maxSpeed="13.89" accel="2.6" decel="4.5" sigma="0.5"/>
+    <flow id="NS" type="car" from="N_in" to="S_out" begin="0" end="86400" vehsPerHour="500"/>
+    <flow id="SN" type="car" from="S_in" to="N_out" begin="0" end="86400" vehsPerHour="450"/>
+    <flow id="EW" type="car" from="E_in" to="W_out" begin="0" end="86400" vehsPerHour="300"/>
+    <flow id="WE" type="car" from="W_in" to="E_out" begin="0" end="86400" vehsPerHour="250"/>
+    <flow id="NE" type="car" from="N_in" to="E_out" begin="0" end="86400" vehsPerHour="80"/>
+    <flow id="EN" type="car" from="E_in" to="N_out" begin="0" end="86400" vehsPerHour="60"/>
+</routes>

@@ -12,6 +12,7 @@ function fakeTraffic() {
     async updateCameraStatus(c) { calls.cameras.push(c); return c.id !== "CAM-404-N"; },
     async listCameras() { return [{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "h/p" }]; },
     async previewCameras() { return ["CAM-001-N"]; },
+    async applySignal(e) { calls.signals = [...(calls.signals || []), e]; return { duplicate: e.seq === 7 }; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
 }
@@ -98,6 +99,25 @@ describe("annotated previews (VD-04)", () => {
     const res = await ingest(envelope({ previews: [{ ...frame("CAM-001-N"), ...bad }] }));
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_previews");
+  });
+});
+
+describe("signal events (SC-02, SC-04)", () => {
+  const ev = (seq, extra = {}) => ({ intersectionId: "INT-001", seq, ts: "2026-12-30T10:00:00.000Z", oldPhase: "NS",
+    newPhase: "EW", source: "FIXED_FALLBACK", reason: "fixed-time plan", greenSec: 30, yellowSec: 3, allRedSec: 2, ...extra });
+  it("applies each phase change once", async () => {
+    const res = await ingest(envelope({ signals: [ev(6), ev(7)] }));
+    expect(res.status).toBe(200);
+    expect(res.body.signalsApplied).toBe(1);
+    expect(traffic.calls.signals.map((e) => e.seq)).toEqual([6, 7]);
+  });
+  it.each([
+    [{ newPhase: "NONE" }], [{ newPhase: "XY" }], [{ source: "MAGIC" }], [{ greenSec: 900 }], [{ ts: "later" }],
+    [{ reason: "x".repeat(201) }], [{ seq: 0 }],
+  ])("rejects malformed signal event %#", async (bad) => {
+    const res = await ingest(envelope({ signals: [ev(1, bad)] }));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid_signals");
   });
 });
 
