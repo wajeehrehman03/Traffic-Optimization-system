@@ -112,4 +112,23 @@ describe("ingest -> Firestore", () => {
     expect(docs.size).toBe(1);
     expect(docs.docs[0].data()).toMatchObject({ status: "PENDING_ROUTE", label: "ambulance", route: null, confirmedBy: null });
   });
+
+  it("confirming a route writes the route and exactly one CORRIDOR command, delivered to the worker once (EV-01)", async () => {
+    const store = firestoreStore(db);
+    await db.collection("intersections").doc("INT-001").set({ name: "A", links: [{ to: "INT-002", phase: "EW" }] });
+    await db.collection("intersections").doc("INT-002").set({ name: "B", links: [{ to: "INT-001", phase: "EW" }] });
+    await db.collection("emergencyEvents").doc("ev1").set({ intersectionId: "INT-001", approach: "W", status: "PENDING_ROUTE" });
+    const now = Date.now();
+    const route = [{ intersectionId: "INT-001", phase: "EW" }, { intersectionId: "INT-002", phase: "EW" }];
+    const command = { intersectionId: "INT-001", type: "CORRIDOR", status: "PENDING", createdBy: "op1",
+      payload: { eventId: "ev1", route }, createdAtMs: now, validUntilMs: now + 60_000 };
+    const id = await store.confirmEmergencyRoute("ev1", { route, uid: "op1", nowMs: now, command });
+    expect(id).toBeTruthy();
+    expect(await store.confirmEmergencyRoute("ev1", { route, uid: "op2", nowMs: now, command })).toBeNull();
+    const ev = (await db.collection("emergencyEvents").doc("ev1").get()).data();
+    expect(ev).toMatchObject({ status: "ROUTE_CONFIRMED", confirmedBy: "op1", commandId: id, route });
+    const delivered = await ingest({ workerId: "site-1", seq: 1, intersectionIds: ["INT-001", "INT-002"] });
+    expect(delivered.body.commands).toEqual([{ id, intersectionId: "INT-001", type: "CORRIDOR", payload: { eventId: "ev1", route }, createdBy: "op1" }]);
+    expect((await ingest({ workerId: "site-1", seq: 2, intersectionIds: ["INT-001"] })).body.commands).toEqual([]);
+  });
 });

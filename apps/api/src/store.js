@@ -69,6 +69,41 @@ export function firestoreStore(db) {
         q = q.startAfter(snap.docs[snap.docs.length - 1]);
       }
     },
+    async getEmergency(id) {
+      const snap = await db.collection("emergencyEvents").doc(id).get();
+      return snap.exists ? { id, ...snap.data() } : null;
+    },
+    async getIntersectionsByIds(ids) {
+      const unique = [...new Set(ids)].filter((x) => /^INT-\d{3}$/.test(x));
+      const snaps = await Promise.all(unique.map((id) => db.collection("intersections").doc(id).get()));
+      return Object.fromEntries(snaps.filter((s) => s.exists).map((s) => [s.id, s.data()]));
+    },
+    // Algorithm 12 step 4: route confirmation and CORRIDOR command in one transaction; null if no longer pending.
+    async confirmEmergencyRoute(id, { route, uid, nowMs, command }) {
+      const ref = db.collection("emergencyEvents").doc(id);
+      const cmdRef = db.collection("signalCommands").doc();
+      return db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (!cur.exists || cur.data().status !== "PENDING_ROUTE") return null;
+        const { createdAtMs, validUntilMs, ...c } = command;
+        tx.update(ref, { status: "ROUTE_CONFIRMED", route, confirmedBy: uid, routeConfirmedAt: Timestamp.fromMillis(nowMs),
+          commandId: cmdRef.id });
+        tx.create(cmdRef, { ...c, createdAt: Timestamp.fromMillis(createdAtMs), validUntil: Timestamp.fromMillis(validUntilMs),
+          deliveredAt: null, appliedAt: null, expireAt: Timestamp.fromMillis(createdAtMs + 30 * 24 * 3600 * 1000) });
+        return cmdRef.id;
+      });
+    },
+    // Moves an event to `to` if it is currently in one of `from`; null if missing, false if in another state.
+    async setEmergencyStatus(id, from, to, extra = {}) {
+      const ref = db.collection("emergencyEvents").doc(id);
+      return db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (!cur.exists) return null;
+        if (!from.includes(cur.data().status)) return false;
+        tx.update(ref, { status: to, ...extra, [`${to.toLowerCase()}At`]: FieldValue.serverTimestamp() });
+        return true;
+      });
+    },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
         ...entry,

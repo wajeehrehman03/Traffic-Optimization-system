@@ -8,6 +8,7 @@ import { adminIntersectionsRouter } from "./routes/intersections.js";
 import { signalsRouter } from "./routes/signals.js";
 import { adminSettingsRouter } from "./routes/settings.js";
 import { reportsRouter } from "./routes/reports.js";
+import { emergencyRouter } from "./routes/emergency.js";
 
 // Builds the Express application. Dependencies (Firebase Auth, Firestore store) are injected so tests can use
 // fakes; when omitted they are created lazily from the Firebase Admin SDK.
@@ -33,6 +34,7 @@ export function createApp({ corsOrigins = process.env.CORS_ORIGINS, deps } = {})
   app.use("/api/signals", signalsRouter(lazy));
   app.use("/api/admin/settings", adminSettingsRouter(lazy));
   app.use("/api/reports", reportsRouter(lazy));
+  app.use("/api/emergency", emergencyRouter(lazy));
   app.use("/api/traffic", ingestRouter({ ...lazy, workerToken: deps?.workerToken ?? process.env.WORKER_TOKEN }));
 
   app.use("/api", (_req, res) => {
