@@ -18,13 +18,15 @@ def cmd(type_, phase=None, duration=60, cid="c1"):
 
 def test_override_of_the_other_phase_runs_clearance_then_holds_it():
     c, events = clock_with()
-    for t in range(1, 6):
+    for t in range(1, 5):
         c.tick(t)
     assert c.phase == "NS"
-    assert c.apply_command(cmd("OVERRIDE", "EW", 60), 5)[0] == "APPLIED"
-    assert c.stage == "YELLOW"                                     # ends NS green safely, no direct jump
-    for t in range(6, 6 + YELLOW_S + ALL_RED_S):
+    assert c.apply_command(cmd("OVERRIDE", "EW", 60), 5)[0] == "APPLIED"   # services apply commands, then tick
+    stages = []
+    for t in range(5, 6 + YELLOW_S + ALL_RED_S):
         c.tick(t)
+        stages.append(c.stage)
+    assert stages == ["YELLOW"] * YELLOW_S + ["ALL_RED"] * ALL_RED_S + ["GREEN"]   # full clearance, no direct jump
     assert (c.phase, c.stage) == ("EW", "GREEN")
     start = events[-1]
     assert start["source"] == "MANUAL" and start["actorUid"] == "op1" and start["commandId"] == "c1"

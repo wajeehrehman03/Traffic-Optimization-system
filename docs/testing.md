@@ -33,6 +33,10 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID18 | DM-03 | `worker/tests/test_override.py`, `apps/web/src/signals/OverridePanel.test.jsx`, emulator command lifecycle in `vd01-ingest.it.js` | Automated + SUMO check: release exactly 120.000 s after start |
 | TID19 | EV-03 | `apps/api/test-integration/ev03-settings.it.js`, `apps/api/test/settings.test.js` | Automated: applied within 1 s, audited |
 | TID20 | HR-01 | `apps/api/test-integration/hr01-hourly.it.js`, `apps/web/src/reports/HourlyChart.test.jsx` | Automated: 7-day hourly totals equal the snapshot sums; PNG export still to be checked in a real browser |
+| TID21 | EV-01 | `python -m tos_worker.ev01_eval`; route -> command in `vd01-ingest.it.js`; results in `docs/results/tid21-tid24-emergency-anomaly.md` | Partly executed: first green 1.4 s mean / 4 s max, trip 15.6% shorter, full clearance after fixing D-01 (yellow was 2 s on pre-emption). Detection P/R not measured (no labelled emergency clips) |
+| TID22 | EV-02 | `apps/api/test-integration/ev02-tid22.it.js`, `apps/web/src/emergency/EmergencyList.test.jsx` | Automated: 30 dashboard updates, max 730 ms (<= 1 s) |
+| TID23 | AD-01 | `python -m tos_worker.anomaly_sim evaluate`; results in `docs/results/tid21-tid24-emergency-anomaly.md` | Executed, Fail: 50/50 incidents detected; breakdown 17 s, dropout 20 s, congestion 60 s median (target 30 s); precision 0.38 |
+| TID24 | AD-02 | `apps/api/test-integration/ad02-tid24.it.js`, `apps/api/test/anomalies.test.js` | Automated: 10/10 transitions persisted with who/when, listener <= 147 ms |
 
 Emulator note: for a wrong password the Auth emulator returns `auth/wrong-password`, while production with email
 enumeration protection returns `auth/invalid-credential`. The login page shows "Invalid credentials" for both.

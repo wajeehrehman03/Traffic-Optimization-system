@@ -91,15 +91,13 @@ class JunctionClock:
     def start_hold(self, phase: str, now: float, source: str, reason: str, until: float | None = None,
                    actor: str | None = None, command_id: str | None = None) -> None:
         """Holds `phase` green (until `until`, or until end_hold for corridors). If another phase is green it ends
-        through the normal yellow and all-red first - clearance is never skipped."""
+        through the normal yellow and all-red first - clearance is never skipped. The switch to yellow is left to the
+        next tick(): starting yellow here, before this second's tick, shortened the yellow to 2 s (found in TID21)."""
         self.override = {"phase": phase, "release_at": until, "actor": actor, "command_id": command_id,
                          "reason": reason, "source": source}
         if self.stage == "GREEN" and self.phase == phase:
             self.allocated = self.elapsed + (round(until - now) if until is not None else EMERGENCY_HOLD_MAX_S)
             self._mode_change(now, source, reason, self.allocated, actorUid=actor, commandId=command_id)
-        elif self.stage == "GREEN":
-            self.greens.append((self.phase, self.elapsed))
-            self.stage, self.elapsed = "YELLOW", 0
 
     def end_hold(self, now: float, reason: str) -> None:
         if self.override:

@@ -1,4 +1,4 @@
-"""Anomaly detection on the SUMO reference corridor (S5-8 calibration, TID23 evaluation).
+"""Anomaly detection on the SUMO reference corridor (S5-8 calibration, TID23 evaluation: 50 injected incidents).
 
 Each signalised junction gets an AnomalyDetector fed every second with SUMO measurements of its approach lanes
 (60 m detection zone, like a camera view): density, queue, mean speed, whether the lane had green, and breakdown
@@ -9,6 +9,7 @@ controller. Incidents can be injected:
   dropout    a junction's camera delivers no frames for `duration` s
 
     python -m tos_worker.anomaly_sim calibrate --demands 0.5 0.65 0.8 --seeds 1-5 --out calibration.json
+    python -m tos_worker.anomaly_sim evaluate --demands 0.5 0.8 --seeds 1-5 --duration 7200 --out evaluation.json
 """
 from __future__ import annotations
 
@@ -96,12 +97,17 @@ def run(demand: float, seed: int, duration_s: int = 3600, warmup_s: int = 600, i
             for j in JUNCTIONS:
                 conn.trafficlight.setRedYellowGreenState(j, clocks[j].light_state(phases[j]))
             conn.simulationStep()
+            retry = []
             while pending and pending[0]["start"] <= t:
                 inc = pending.pop(0)
                 started = _start_incident(conn, inc, rng, t)
                 if started:
                     active.append(started)
                     log.append(started)
+                elif inc.get("tries", 0) < 60:              # no suitable vehicle yet: try again next second
+                    retry.append({**inc, "start": t + 1, "tries": inc.get("tries", 0) + 1})
+            if retry:
+                pending = sorted(pending + retry, key=lambda i: i["start"])
             for inc in list(active):
                 if t >= inc["start"] + inc["duration"]:
                     _end_incident(conn, inc)
@@ -204,9 +210,97 @@ def calibrate(demands, seeds, duration, warmup, workers) -> dict:
             "otherFalseAlerts": others, "otherFalsePerLaneHour": {k: round(v / lane_hours, 3) for k, v in others.items()}}
 
 
+# ------------------------------------------------------------------------------------------- evaluation (TID23)
+INCIDENT_DURATION_S = {"breakdown": 240, "surge": 300, "dropout": 60}
+EXPECTED = {"breakdown": {"BREAKDOWN", "ACCIDENT", "CONGESTION"}, "surge": {"CONGESTION"}, "dropout": {"DATA_QUALITY"}}
+PRIMARY_RULE = {"breakdown": "stationary_vehicle", "surge": "robust_z", "dropout": "no_frames"}
+MATCH_AFTER_END_S = 130            # alerts this long after an incident ends still belong to it (queues dissolving)
+
+
+def schedule(seed: int, warmup_s: int, duration_s: int, per_run: int = 5) -> list[dict]:
+    """Five incidents per run, evenly spaced after the warm-up, alternating types (2 breakdowns, 2 surges, 1 dropout)."""
+    rng = random.Random(1000 + seed)
+    kinds = ["breakdown", "surge", "dropout", "breakdown", "surge"][:per_run]
+    rng.shuffle(kinds)
+    gap = duration_s // per_run
+    return [{"type": k, "junction": rng.choice(JUNCTIONS), "start": warmup_s + 300 + i * gap, "duration": INCIDENT_DURATION_S[k]}
+            for i, k in enumerate(kinds)]
+
+
+def match(incidents: list[dict], alerts: list[dict], warmup_s: int) -> dict:
+    """Assigns alerts to incidents (same junction, same lane where the incident has one, expected type, inside the
+    incident window). Returns per-incident detection and latency per rule, and the unmatched (false) alerts."""
+    alerts = [a for a in alerts if a["at"] > warmup_s]
+    used, rows = set(), []
+    for inc in incidents:
+        end = inc["start"] + inc["duration"] + MATCH_AFTER_END_S
+        mine = [a for a in alerts if a["junction"] == inc["junction"] and a["type"] in EXPECTED[inc["type"]]
+                and inc["start"] <= a["at"] <= end and (inc["type"] == "dropout" or a["lane"] == inc["lane"])]
+        used |= {a["key"] for a in mine}
+        first = {}
+        for a in mine:
+            first.setdefault(a["rule"], a["at"] - inc["start"])
+        rows.append({"type": inc["type"], "junction": inc["junction"], "lane": inc.get("lane"), "start": inc["start"],
+                     "detected": bool(mine), "latency": first, "primaryLatency": first.get(PRIMARY_RULE[inc["type"]])})
+    # a dropout must never be reported as congestion on that junction
+    dropout_congestion = sum(1 for inc in incidents if inc["type"] == "dropout" for a in alerts
+                             if a["junction"] == inc["junction"] and a["type"] == "CONGESTION"
+                             and inc["start"] <= a["at"] <= inc["start"] + inc["duration"] + MATCH_AFTER_END_S)
+    false = [a for a in alerts if a["key"] not in used]
+    return {"incidents": rows, "falseAlerts": false, "matchedAlerts": len(used), "dropoutCongestion": dropout_congestion}
+
+
+def _evaluation_run(args):
+    demand, seed, duration, warmup = args
+    r = run(demand, seed, duration, warmup, incidents=schedule(seed, warmup, duration))
+    m = match(r["incidents"], r["alerts"], warmup)
+    return {"demand": demand, "seed": seed, "lanes": r["lanes"], "duration": duration, "warmup": warmup,
+            "injected": len(r["incidents"]), "alerts": r["alerts"], **m}
+
+
+def summarise(runs: list[dict]) -> dict:
+    rows = [i for r in runs for i in r["incidents"]]
+    lane_hours = sum(r["lanes"] * r["duration"] / 3600 for r in runs)
+    tp = sum(r["matchedAlerts"] for r in runs)
+    fp = sum(len(r["falseAlerts"]) for r in runs)
+    detected = sum(i["detected"] for i in rows)
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    recall = detected / len(rows) if rows else 0.0
+    per_type = {}
+    for kind in INCIDENT_DURATION_S:
+        mine = [i for i in rows if i["type"] == kind]
+        rules = sorted({rule for i in mine for rule in i["latency"]})
+        per_type[kind] = {
+            "injected": len(mine), "detected": sum(i["detected"] for i in mine),
+            "primaryRule": PRIMARY_RULE[kind],
+            "primaryWithin30s": sum(1 for i in mine if i["primaryLatency"] is not None and i["primaryLatency"] <= 30),
+            "latencyByRule": {rule: _stats([i["latency"][rule] for i in mine if rule in i["latency"]]) for rule in rules}}
+    false_by_rule = {}
+    for r in runs:
+        for a in r["falseAlerts"]:
+            false_by_rule[a["rule"]] = false_by_rule.get(a["rule"], 0) + 1
+    return {"runs": len(runs), "laneHours": round(lane_hours, 1), "incidents": len(rows), "detected": detected,
+            "recall": round(recall, 3), "precision": round(precision, 3),
+            "f1": round(2 * precision * recall / (precision + recall), 3) if precision + recall else 0.0,
+            "matchedAlerts": tp, "falseAlerts": fp, "falsePerLaneHour": round(fp / lane_hours, 3) if lane_hours else 0.0,
+            "falseByRule": false_by_rule, "dropoutReportedAsCongestion": sum(r["dropoutCongestion"] for r in runs),
+            "perType": per_type}
+
+
+def _stats(xs: list[float]) -> dict:
+    return {"n": len(xs), "mean": round(statistics.mean(xs), 1), "median": statistics.median(xs), "max": max(xs)} if xs else {"n": 0}
+
+
+def evaluate(demands, seeds, duration, warmup, workers) -> dict:
+    jobs = [(d, s, duration, warmup) for d in demands for s in seeds]
+    with ProcessPoolExecutor(workers) as pool:
+        runs = list(pool.map(_evaluation_run, jobs))
+    return {"summary": summarise(runs), "runs": runs}
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(prog="python -m tos_worker.anomaly_sim")
-    p.add_argument("cmd", choices=["calibrate"])
+    p.add_argument("cmd", choices=["calibrate", "evaluate"])
     p.add_argument("--demands", nargs="+", type=float, default=[0.5, 0.65, 0.8])
     p.add_argument("--seeds", default="1-5")
     p.add_argument("--duration", type=int, default=3600)
@@ -216,6 +310,12 @@ def main(argv=None) -> None:
     a = p.parse_args(argv)
     lo, _, hi = a.seeds.partition("-")
     seeds = list(range(int(lo), int(hi or lo) + 1))
+    if a.cmd == "evaluate":
+        res = evaluate(a.demands, seeds, a.duration, a.warmup, a.workers)
+        if a.out:
+            Path(a.out).write_text(json.dumps(res, indent=1), encoding="utf-8")
+        print(json.dumps(res["summary"], indent=1))
+        return
     res = calibrate(a.demands, seeds, a.duration, a.warmup, a.workers)
     if a.out:
         Path(a.out).write_text(json.dumps(res, indent=1), encoding="utf-8")

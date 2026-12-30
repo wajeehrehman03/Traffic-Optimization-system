@@ -50,3 +50,17 @@ def test_sumo_light_string_per_link():
     assert clock.light_state(links) == "yyrr"
     clock.stage = "ALL_RED"
     assert clock.light_state(links) == "rrrr"
+
+
+def test_hold_against_the_current_green_keeps_the_full_yellow_and_all_red():
+    """Regression (TID21): a hold arriving before the second's tick shortened the yellow to 2 s."""
+    clock = JunctionClock("INT-001", FixedTimePlan(), GreenLimits())
+    clock.start(0)
+    stages = []
+    for t in range(1, 40):
+        if t == 15:
+            clock.start_hold("EW", t, "EMERGENCY", "corridor")      # same order as the services: hold, then tick
+        clock.tick(t)
+        stages.append((clock.stage, clock.phase))
+    seq = stages[14:]                                               # stages[i] is the state after tick t = i + 1
+    assert seq[:6] == [("YELLOW", "NS")] * 3 + [("ALL_RED", "NS")] * 2 + [("GREEN", "EW")]

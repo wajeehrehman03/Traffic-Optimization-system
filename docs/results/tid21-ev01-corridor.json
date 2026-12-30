@@ -1,0 +1,157 @@
+{
+ "summary": {
+  "trials": 10,
+  "completed": 10,
+  "meanWithS": 124.2,
+  "meanWithoutS": 147.1,
+  "meanReductionPct": 15.6,
+  "firstGreenAfterCommandS": {
+   "mean": 1.4,
+   "max": 4.0
+  },
+  "timeouts": 0,
+  "clearanceOk": true
+ },
+ "pairs": [
+  {
+   "startStep": 300,
+   "direction": "W->E",
+   "withS": 134.0,
+   "withoutS": 160.0,
+   "timeToGreenS": {
+    "INT-001": 1.0,
+    "INT-002": 10.0,
+    "INT-003": 39.0,
+    "INT-004": 68.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 540,
+   "direction": "E->W",
+   "withS": 135.0,
+   "withoutS": 149.0,
+   "timeToGreenS": {
+    "INT-004": 1.0,
+    "INT-003": 11.0,
+    "INT-002": 33.0,
+    "INT-001": 61.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 780,
+   "direction": "W->E",
+   "withS": 137.0,
+   "withoutS": 153.0,
+   "timeToGreenS": {
+    "INT-001": 1.0,
+    "INT-002": 9.0,
+    "INT-003": 37.0,
+    "INT-004": 68.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 1020,
+   "direction": "E->W",
+   "withS": 107.0,
+   "withoutS": 154.0,
+   "timeToGreenS": {
+    "INT-004": 1.0,
+    "INT-003": 9.0,
+    "INT-002": 32.0,
+    "INT-001": 52.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 1260,
+   "direction": "W->E",
+   "withS": 115.0,
+   "withoutS": 147.0,
+   "timeToGreenS": {
+    "INT-001": 4.0,
+    "INT-002": 9.0,
+    "INT-003": 30.0,
+    "INT-004": 55.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 1500,
+   "direction": "E->W",
+   "withS": 118.0,
+   "withoutS": 137.0,
+   "timeToGreenS": {
+    "INT-004": 1.0,
+    "INT-003": 9.0,
+    "INT-002": 30.0,
+    "INT-001": 53.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 1740,
+   "direction": "W->E",
+   "withS": 134.0,
+   "withoutS": 157.0,
+   "timeToGreenS": {
+    "INT-001": 1.0,
+    "INT-002": 9.0,
+    "INT-003": 31.0,
+    "INT-004": 63.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 1980,
+   "direction": "E->W",
+   "withS": 140.0,
+   "withoutS": 150.0,
+   "timeToGreenS": {
+    "INT-004": 2.0,
+    "INT-003": 13.0,
+    "INT-002": 47.0,
+    "INT-001": 71.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 2220,
+   "direction": "W->E",
+   "withS": 111.0,
+   "withoutS": 128.0,
+   "timeToGreenS": {
+    "INT-001": 1.0,
+    "INT-002": 9.0,
+    "INT-003": 32.0,
+    "INT-004": 54.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  },
+  {
+   "startStep": 2460,
+   "direction": "E->W",
+   "withS": 111.0,
+   "withoutS": 136.0,
+   "timeToGreenS": {
+    "INT-004": 1.0,
+    "INT-003": 9.0,
+    "INT-002": 32.0,
+    "INT-001": 56.0
+   },
+   "timeouts": [],
+   "clearanceOk": true
+  }
+ ]
+}
