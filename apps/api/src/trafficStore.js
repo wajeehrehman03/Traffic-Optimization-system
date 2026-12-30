@@ -1,0 +1,92 @@
+// Firestore writes for worker uplinks (Version 6.1, Section 5.5.3): currentTrafficState, trafficSnapshots,
+// hourlyAggregates and camera status. All writes are idempotent so retried uplinks never double count.
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
+import { densityColour } from "@tos/shared";
+
+const DAY_MS = 24 * 3600 * 1000;
+const KARACHI_OFFSET_MS = 5 * 3600 * 1000; // Asia/Karachi is UTC+5 all year (no daylight saving)
+
+// hourlyAggregates key and fields for a timestamp, in local (Asia/Karachi) time.
+export function localHour(ms) {
+  const d = new Date(ms + KARACHI_OFFSET_MS);
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}`;
+  const hourStartMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours()) - KARACHI_OFFSET_MS;
+  return { key, hourStartMs, weekday: d.getUTCDay(), hour: d.getUTCHours() };
+}
+
+export function meanDensity(lanes) {
+  const values = Object.values(lanes).map((l) => l.density ?? l.avgDensity ?? 0);
+  return values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 1000) / 1000 : 0;
+}
+
+export function firestoreTrafficStore(db) {
+  return {
+    // Merges the live state unless it is older than what is stored for the same worker run.
+    async applyState(state, { workerId, bootId }) {
+      const ref = db.collection("currentTrafficState").doc(state.intersectionId);
+      return db.runTransaction(async (tx) => {
+        const cur = (await tx.get(ref)).data();
+        if (cur && cur.workerId === workerId && cur.bootId === bootId && cur.seq >= state.seq) return { duplicate: true };
+        const density = meanDensity(state.lanes);
+        tx.set(ref, {
+          intersectionId: state.intersectionId, lanes: state.lanes, classCounts: state.classCounts || {},
+          density, colour: densityColour(density), seq: state.seq, workerId, bootId, source: "worker",
+          capturedAt: state.capturedAt ? Timestamp.fromDate(new Date(state.capturedAt)) : null,
+          updatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return { duplicate: false };
+      });
+    },
+
+    // Creates the snapshot and adds it to the hour's totals in one transaction (no-op if already applied).
+    async applySnapshot(snap, { workerId, bootId }) {
+      const ts = new Date(snap.windowEnd).getTime();
+      const hour = localHour(ts);
+      const snapRef = db.collection("trafficSnapshots").doc(`${workerId}_${bootId}_${snap.seq}`);
+      const hourRef = db.collection("hourlyAggregates").doc(`${snap.intersectionId}_${hour.key}`);
+      return db.runTransaction(async (tx) => {
+        const [existing, hourDoc] = await Promise.all([tx.get(snapRef), tx.get(hourRef)]);
+        if (existing.exists) return { duplicate: true };
+        const maxQueue = Math.max(0, ...Object.values(snap.lanes).map((l) => l.maxQueue || 0));
+        tx.create(snapRef, {
+          intersectionId: snap.intersectionId, ts: Timestamp.fromMillis(ts), lanes: snap.lanes,
+          classCounts: snap.classCounts || {}, vehicles: snap.vehicles || 0, workerId,
+          expireAt: Timestamp.fromMillis(ts + 30 * DAY_MS),
+        });
+        const classInc = Object.fromEntries(Object.entries(snap.classCounts || {}).map(([k, v]) => [k, FieldValue.increment(v)]));
+        tx.set(hourRef, {
+          intersectionId: snap.intersectionId, hourStart: Timestamp.fromMillis(hour.hourStartMs),
+          weekday: hour.weekday, hour: hour.hour,
+          vehicles: FieldValue.increment(snap.vehicles || 0), classCounts: classInc,
+          sumDensity: FieldValue.increment(meanDensity(snap.lanes)), samples: FieldValue.increment(1),
+          maxQueue: Math.max(maxQueue, hourDoc.data()?.maxQueue || 0),
+          expireAt: Timestamp.fromMillis(hour.hourStartMs + 730 * DAY_MS),
+        }, { merge: true });
+        return { duplicate: false };
+      });
+    },
+
+    // Updates status and heartbeat of a registered camera; unknown cameras are ignored.
+    async updateCameraStatus({ id, status, lastFrameAt }) {
+      try {
+        await db.collection("cameras").doc(id).update({
+          status, lastHeartbeat: lastFrameAt ? Timestamp.fromDate(new Date(lastFrameAt)) : null,
+        });
+        return true;
+      } catch (err) {
+        if (err.code === 5) return false; // NOT_FOUND
+        throw err;
+      }
+    },
+
+    async listCameras() {
+      const snap = await db.collection("cameras").get();
+      return snap.docs.map((d) => {
+        const c = d.data();
+        return { id: d.id, intersectionId: c.intersectionId, approach: c.approach, scheme: c.scheme,
+          rtspHost: c.rtspHost, calibration: c.calibration?.status || "UNCALIBRATED" };
+      });
+    },
+  };
+}

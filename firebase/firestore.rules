@@ -26,6 +26,8 @@ service cloud.firestore {
     match /currentTrafficState/{id} { allow read: if anyRole(); }
     match /cameras/{id}             { allow read: if staff(); }
     match /settings/{id}            { allow read: if anyRole(); }
+    match /hourlyAggregates/{id}    { allow read: if anyRole(); }
+    // trafficSnapshots: no client access (served by the API).
 
     // Everything else, and every client write, is denied.
     match /{document=**} {

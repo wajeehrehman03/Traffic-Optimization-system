@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { createApp } from "../src/app.js";
+import { localHour, meanDensity } from "../src/trafficStore.js";
+
+function fakeTraffic() {
+  const calls = { state: [], snapshots: [], cameras: [] };
+  return {
+    calls,
+    async applyState(s, meta) { calls.state.push([s, meta]); return { duplicate: s.seq === 99 }; },
+    async applySnapshot(s, meta) { calls.snapshots.push([s, meta]); return { duplicate: s.seq === 1 }; },
+    async updateCameraStatus(c) { calls.cameras.push(c); return c.id !== "CAM-404-N"; },
+    async listCameras() { return [{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "h/p" }]; },
+  };
+}
+
+const lane = { count: 3, weighted: 3, density: 0.5, queue: 1, colour: "amber", meanSpeed: null, metric: false };
+const envelope = (extra = {}) => ({ workerId: "site-1", bootId: "abc123", seq: 5, ...extra });
+const state = { intersectionId: "INT-001", seq: 5, lanes: { N1: lane }, classCounts: { car: 3 }, capturedAt: "2026-12-30T10:00:00.000Z" };
+const snap = (seq) => ({ intersectionId: "INT-001", seq, windowEnd: "2026-12-30T10:01:00.000Z",
+  lanes: { N1: { count: 4, avgDensity: 0.4, maxQueue: 2 } }, classCounts: { car: 4 }, vehicles: 4 });
+
+let traffic, app;
+beforeEach(() => {
+  traffic = fakeTraffic();
+  app = createApp({ deps: { auth: {}, store: {}, traffic, workerToken: "worker-secret" } });
+});
+const ingest = (body, token = "worker-secret") =>
+  request(app).post("/api/traffic/ingest").set("Authorization", `Bearer ${token}`).send(body);
+
+describe("worker authentication", () => {
+  it("rejects a missing or wrong worker token", async () => {
+    expect((await request(app).post("/api/traffic/ingest").send(envelope())).status).toBe(401);
+    expect((await ingest(envelope(), "worker-secreT")).status).toBe(401);
+    expect((await ingest(envelope(), "x")).status).toBe(401);
+  });
+  it("refuses Firebase user tokens: ingest is for the worker only", async () => {
+    expect((await ingest(envelope(), "admin1:ADMIN")).status).toBe(401);
+  });
+  it("returns 503 when the API has no worker token configured", async () => {
+    const bare = createApp({ deps: { auth: {}, store: {}, traffic, workerToken: "" } });
+    expect((await request(bare).post("/api/traffic/ingest").set("Authorization", "Bearer x").send(envelope())).status).toBe(503);
+  });
+});
+
+describe("POST /api/traffic/ingest", () => {
+  it("applies state, snapshots and camera status and returns configuration on request", async () => {
+    const res = await ingest(envelope({ state, snapshots: [snap(1), snap(2)], wantConfig: true,
+      cameras: [{ id: "CAM-001-N", status: "ACTIVE", lastFrameAt: "2026-12-30T10:00:00.000Z" }, { id: "CAM-404-N", status: "ACTIVE" }] }));
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ ok: true, seq: 5, stateDuplicate: false, snapshotsApplied: 1, unknownCameras: ["CAM-404-N"] });
+    expect(res.body.cameras[0].id).toBe("CAM-001-N");
+    expect(traffic.calls.state[0][1]).toEqual({ workerId: "site-1", bootId: "abc123" });
+    expect(traffic.calls.snapshots).toHaveLength(2);
+  });
+
+  it("reports duplicate state without failing (retried uplink)", async () => {
+    const res = await ingest(envelope({ seq: 99, state: { ...state, seq: 99 } }));
+    expect(res.body.stateDuplicate).toBe(true);
+  });
+
+  it("accepts a heartbeat-only message", async () => {
+    const res = await ingest(envelope({ cameras: [{ id: "CAM-001-N", status: "OFFLINE", lastFrameAt: null }] }));
+    expect(res.status).toBe(200);
+    expect(traffic.calls.state).toHaveLength(0);
+  });
+
+  it.each([
+    [{ workerId: "bad id!" }, "invalid_envelope"],
+    [{ seq: 0 }, "invalid_envelope"],
+    [{ state: { ...state, intersectionId: "X" } }, "invalid_state"],
+    [{ state: { ...state, lanes: { N1: { ...lane, density: 1.5 } } } }, "invalid_state"],
+    [{ state: { ...state, lanes: {} } }, "invalid_state"],
+    [{ snapshots: Array.from({ length: 13 }, (_, i) => snap(i + 1)) }, "invalid_snapshots"],
+    [{ snapshots: [{ ...snap(1), windowEnd: "yesterday" }] }, "invalid_snapshots"],
+    [{ cameras: [{ id: "CAM-001-N", status: "BROKEN" }] }, "invalid_cameras"],
+  ])("rejects malformed payload %#", async (extra, error) => {
+    const res = await ingest(envelope(extra));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe(error);
+    expect(traffic.calls.state).toHaveLength(0);
+  });
+});
+
+describe("helpers", () => {
+  it("uses Asia/Karachi local hours for hourly aggregate keys", () => {
+    const h = localHour(Date.parse("2026-12-30T19:30:00Z"));   // 00:30 on 31 Dec in Lahore
+    expect(h).toMatchObject({ key: "2026123100", hour: 0, weekday: 4 });
+    expect(new Date(h.hourStartMs).toISOString()).toBe("2026-12-30T19:00:00.000Z");
+  });
+  it("averages lane densities", () => {
+    expect(meanDensity({ N1: { density: 0.2 }, E1: { density: 0.6 } })).toBe(0.4);
+    expect(meanDensity({ N1: { avgDensity: 0.3 } })).toBe(0.3);
+    expect(meanDensity({})).toBe(0);
+  });
+});

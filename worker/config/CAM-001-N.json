@@ -1,0 +1,111 @@
+{
+  "cameraId": "CAM-001-N",
+  "intersectionId": "INT-001",
+  "note": "Demo configuration for the public 4401 clip. Lane polygons were read off a gridded reference frame; no site measurements exist, so the camera is UNCALIBRATED and uses image-relative positions.",
+  "lanes": [
+    {
+      "id": "N1",
+      "phase": "NS",
+      "polygon": [
+        [
+          250,
+          190
+        ],
+        [
+          1090,
+          180
+        ],
+        [
+          1120,
+          255
+        ],
+        [
+          220,
+          270
+        ]
+      ],
+      "capacity": 6
+    },
+    {
+      "id": "W1",
+      "phase": "EW",
+      "polygon": [
+        [
+          0,
+          225
+        ],
+        [
+          250,
+          220
+        ],
+        [
+          230,
+          300
+        ],
+        [
+          0,
+          330
+        ]
+      ],
+      "capacity": 4
+    },
+    {
+      "id": "E1",
+      "phase": "EW",
+      "polygon": [
+        [
+          1090,
+          170
+        ],
+        [
+          1280,
+          160
+        ],
+        [
+          1280,
+          300
+        ],
+        [
+          1120,
+          290
+        ]
+      ],
+      "capacity": 4
+    },
+    {
+      "id": "C1",
+      "phase": "NS",
+      "polygon": [
+        [
+          330,
+          330
+        ],
+        [
+          1000,
+          300
+        ],
+        [
+          1010,
+          470
+        ],
+        [
+          330,
+          480
+        ]
+      ],
+      "capacity": 8,
+      "stopLine": [
+        [
+          330,
+          330
+        ],
+        [
+          1000,
+          300
+        ]
+      ]
+    }
+  ],
+  "H": null,
+  "status": "UNCALIBRATED"
+}
