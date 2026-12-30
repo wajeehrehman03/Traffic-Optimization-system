@@ -49,3 +49,25 @@ The simulated feed stands in for the inference worker until VD-01 is connected; 
   for demonstrations.
 - Vercel: `apps/web` (Vite build, SPA fallback) and `apps/api` (Express, region `bom1`) are separate Vercel
   projects. Secrets are set as Vercel environment variables, never committed; see the `.env.example` files.
+
+## Running the inference worker locally against production (S6-5)
+
+The worker runs on a machine at the camera site (for the demonstration: this laptop) and talks to the deployed
+API over outgoing HTTPS only. `worker/scripts/run-local.ps1` (Windows) or `run-local.sh` (Linux) starts
+`python -m tos_worker.service`: the detection pipeline, restarted automatically after an error, and a status page
+on `http://localhost:7860/`.
+
+```powershell
+.\worker\scripts\run-local.ps1 -Python <venv>\Scripts\python.exe `
+  -Source <clip or RTSP address> -Model <folder>\yoloe-11s-seg_openvino_model -DryRun   # check settings first
+```
+
+- The worker token is read from `%USERPROFILE%\tos-secrets\worker_token.txt` (or `WORKER_TOKEN`). It must equal
+  the `WORKER_TOKEN` of the tos-api Vercel project. It is never printed or committed.
+- Defaults: API `https://tos-api.vercel.app/api`, camera `worker/config/CAM-001-N.json`, SUMO junction
+  `sim/junction`, Intel iGPU (`intel:gpu`; use `-Device cpu` without one), 5 frames/s, uplink every 5 s.
+- To start the worker automatically at logon on Windows, create a scheduled task that runs the same command
+  (Task Scheduler, "At log on", "Run only when user is logged on").
+
+Measured on 31 Dec 2026: the laptop (Intel Iris Xe, OpenVINO) ran the demo clip and sent an uplink every 2-6 s
+to the production API, every request answered 200 OK.
