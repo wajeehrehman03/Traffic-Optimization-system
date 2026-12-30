@@ -37,9 +37,14 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg), weights=CLASS_WEIGHTS)
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
     previewing: set[str] = set()
+    holder: dict = {}
 
     def on_response(body: dict) -> None:
         wanted = set(body.get("previewCameras", []))
+        for limits in body.get("intersections", []):
+            if limits["id"] == intersection_id and holder.get("signals"):
+                from .signals import GreenLimits
+                holder["signals"].set_limits(GreenLimits(limits["minGreenSec"], limits["maxGreenSec"]))
         if wanted != previewing:
             log.info("preview requested for %s", sorted(wanted) or "no cameras")
             previewing.clear()
@@ -52,6 +57,7 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     if sumocfg:
         from .signals import SumoSignalService
         signals = SumoSignalService(sumocfg, intersection_id, on_change=lambda e: uplink.submit(signal=e)).start()
+        holder["signals"] = signals
     sampler = AdaptiveSampler(cfg.sample_fps)
 
     stop = {"flag": False}
@@ -65,7 +71,7 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             now = time.time()
             status = "ACTIVE" if video.last_frame_at and now - video.last_frame_at < CAMERA_OFFLINE_AFTER_S else "OFFLINE"
             if status != cam_status or now - cam_reported_at >= CAMERA_HEARTBEAT_S:
-                uplink.submit(cameras=[{"id": camera_id, "status": status,
+                uplink.submit(want_config=True, cameras=[{"id": camera_id, "status": status,
                                         "lastFrameAt": iso(video.last_frame_at) if video.last_frame_at else None}])
                 cam_status, cam_reported_at = status, now
             if frame is None:

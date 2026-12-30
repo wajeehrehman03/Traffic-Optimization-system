@@ -115,6 +115,12 @@ export function firestoreTrafficStore(db) {
       });
     },
 
+    // Green-time limits per intersection for the worker's controller (SC-03); defaults 10 / 60 s.
+    async listIntersectionLimits() {
+      const snap = await db.collection("intersections").get();
+      return snap.docs.map((d) => ({ id: d.id, minGreenSec: d.data().minGreenSec ?? 10, maxGreenSec: d.data().maxGreenSec ?? 60 }));
+    },
+
     async listCameras() {
       const snap = await db.collection("cameras").get();
       return snap.docs.map((d) => {

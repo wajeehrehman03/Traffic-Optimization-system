@@ -23,6 +23,8 @@ for (const i of INTERSECTIONS) {
     location: { lat: i.lat, lng: i.lng },
     approaches: APPROACHES,
     active: true,
+    minGreenSec: 10,
+    maxGreenSec: 60,
     updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
 }

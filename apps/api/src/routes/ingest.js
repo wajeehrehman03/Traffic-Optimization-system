@@ -110,7 +110,10 @@ export function ingestRouter({ traffic, workerToken }) {
       }
     }
     result.previewCameras = watched;
-    if (b.wantConfig) result.cameras = await traffic.listCameras();
+    if (b.wantConfig) {
+      result.cameras = await traffic.listCameras();
+      result.intersections = await traffic.listIntersectionLimits();
+    }
     return res.json(result);
   });
   return r;

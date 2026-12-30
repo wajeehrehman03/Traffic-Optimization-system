@@ -23,6 +23,9 @@ export function firestoreStore(db) {
       const snap = await db.collection("intersections").doc(id).get();
       return snap.exists ? { id, ...snap.data() } : null;
     },
+    async updateIntersection(id, data) {
+      await db.collection("intersections").doc(id).set({ ...data, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    },
     async getCamera(id) {
       const snap = await db.collection("cameras").doc(id).get();
       return snap.exists ? { id, ...snap.data() } : null;
