@@ -71,4 +71,18 @@ describe("ingest -> Firestore", () => {
     expect(live.signal).toMatchObject({ phase: "EW", mode: "FIXED_FALLBACK", yellowSec: 3, allRedSec: 2 });
     expect(live.signal.greenEndsAt.toMillis() - live.signal.greenStart.toMillis()).toBe(30_000);
   });
+
+  it("an adaptive extension moves greenEndsAt of the same green only (SC-01)", async () => {
+    const start = { intersectionId: "INT-001", seq: 1, ts: "2026-12-30T10:00:00.000Z", oldPhase: "EW", newPhase: "NS",
+      source: "ADAPTIVE", reason: "queue 3 -> 16 s green", greenSec: 16, yellowSec: 3, allRedSec: 2 };
+    await ingest({ workerId: "site-1", bootId: "b9", seq: 1, signals: [start] });
+    await ingest({ workerId: "site-1", bootId: "b9", seq: 2,
+      signals: [{ ...start, seq: 2, type: "EXTEND", oldPhase: "NS", greenSec: 21 }] });
+    const sig = (await db.collection("currentTrafficState").doc("INT-001").get()).data().signal;
+    expect(sig.greenEndsAt.toMillis() - sig.greenStart.toMillis()).toBe(21_000);
+    const stale = await ingest({ workerId: "site-1", bootId: "b9", seq: 3,
+      signals: [{ ...start, seq: 3, type: "EXTEND", ts: "2026-12-30T09:59:00.000Z", oldPhase: "NS", greenSec: 40 }] });
+    expect(stale.body.signalsApplied).toBe(0);
+    expect((await db.collection("signalEvents").get()).size).toBe(1);
+  });
 });

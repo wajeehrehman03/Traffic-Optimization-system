@@ -57,8 +57,10 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
     signals = None
     if sumocfg:
+        from .controller import AdaptivePlan, FixedTimePlan
         from .signals import SumoSignalService
-        signals = SumoSignalService(sumocfg, intersection_id, on_change=lambda e: uplink.submit(signal=e)).start()
+        plan = FixedTimePlan() if os.environ.get("SIGNAL_MODE", "adaptive") == "fixed" else AdaptivePlan()
+        signals = SumoSignalService(sumocfg, intersection_id, on_change=lambda e: uplink.submit(signal=e), plan=plan).start()
         holder["signals"] = signals
     sampler = AdaptiveSampler(cfg.sample_fps)
 

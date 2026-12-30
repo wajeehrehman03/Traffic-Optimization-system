@@ -14,6 +14,7 @@ function fakeTraffic() {
     async previewCameras() { return ["CAM-001-N"]; },
     async listIntersectionLimits() { return [{ id: "INT-001", minGreenSec: 15, maxGreenSec: 45 }]; },
     async applySignal(e) { calls.signals = [...(calls.signals || []), e]; return { duplicate: e.seq === 7 }; },
+    async extendGreen(e) { calls.extends = [...(calls.extends || []), e]; return { duplicate: false }; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
 }
@@ -115,11 +116,23 @@ describe("signal events (SC-02, SC-04)", () => {
   });
   it.each([
     [{ newPhase: "NONE" }], [{ newPhase: "XY" }], [{ source: "MAGIC" }], [{ greenSec: 900 }], [{ ts: "later" }],
-    [{ reason: "x".repeat(201) }], [{ seq: 0 }],
+    [{ reason: "x".repeat(201) }], [{ seq: 0 }], [{ type: "SKIP" }],
   ])("rejects malformed signal event %#", async (bad) => {
     const res = await ingest(envelope({ signals: [ev(1, bad)] }));
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid_signals");
+  });
+});
+
+describe("adaptive extensions (SC-01)", () => {
+  it("routes EXTEND events to the countdown update, not to the audit log", async () => {
+    const ext = { intersectionId: "INT-001", seq: 9, ts: "2026-12-30T10:00:00.000Z", oldPhase: "NS", newPhase: "NS",
+      source: "ADAPTIVE", reason: "current phase still has the higher priority", greenSec: 25, yellowSec: 3,
+      allRedSec: 2, type: "EXTEND" };
+    const res = await ingest(envelope({ signals: [ext] }));
+    expect(res.status).toBe(200);
+    expect(traffic.calls.extends).toHaveLength(1);
+    expect(traffic.calls.signals).toBeUndefined();
   });
 });
 

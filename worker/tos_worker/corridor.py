@@ -114,3 +114,83 @@ def main(argv=None) -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def simulate(plan_factory, demand: float, seed: int, warmup_s: int = 300, duration_s: int = 3600,
+             limits=None, work_dir: Path | None = None) -> dict:
+    """Runs the corridor with one plan per junction and returns TID15/TID17 metrics for the measured hour.
+
+    Metrics cover vehicles that depart after the warm-up and arrive before the end: mean waiting time (s), mean
+    travel time (s), throughput (vehicles/h), fuel (g per vehicle, SUMO HBEFA model), mean queued vehicles at the
+    junctions (sampled every second), every green duration, and the longest hold past max green while another phase
+    was waiting.
+    """
+    import tempfile
+    import xml.etree.ElementTree as ET
+
+    import traci
+
+    from .signals import GreenLimits, JunctionClock, link_phases, measure
+
+    limits = limits or GreenLimits()
+    end = warmup_s + duration_s
+    tmp = Path(work_dir or tempfile.mkdtemp(prefix="tos-corridor-"))
+    routes, tripinfo = tmp / f"routes_{demand}_{seed}.rou.xml", tmp / f"trips_{demand}_{seed}.xml"
+    routes.write_text(routes_xml(demand, end), encoding="utf-8")
+    net = SIM_DIR / "corridor.net.xml"
+    if not net.exists():
+        build()
+    label = f"corr-{os.getpid()}-{seed}-{demand}"
+    traci.start([sumo_bin("sumo"), "-n", str(net), "-r", str(routes), "--seed", str(seed), "--end", str(end),
+                 "--tripinfo-output", str(tripinfo), "--device.emissions.probability", "1", "--no-step-log", "true",
+                 "--no-warnings", "true", "--time-to-teleport", "300"], label=label)
+    conn = traci.getConnection(label)
+    clocks, phases = {}, {}
+    hold_run = {j: 0 for j in JUNCTIONS}      # consecutive seconds held past max green while another phase waits
+    max_hold = 0
+    queue_samples = []
+    try:
+        for j in JUNCTIONS:
+            plan = plan_factory(j)
+            clocks[j] = JunctionClock(j, plan, limits)
+            phases[j] = link_phases(conn, j)
+            clocks[j].start(0, measure(conn, j, PCU) if plan.needs_measures else None)
+        for step in range(1, end + 1):
+            for j in JUNCTIONS:
+                conn.trafficlight.setRedYellowGreenState(j, clocks[j].light_state(phases[j]))
+            conn.simulationStep()
+            queued = 0
+            for j in JUNCTIONS:
+                needs = clocks[j].plan.needs_measures
+                m = measure(conn, j, PCU) if (needs or step > warmup_s) else None
+                if m and step > warmup_s:
+                    queued += sum(v["queued"] for v in m.values())
+                    c = clocks[j]
+                    other = [p for p in m if p != c.phase][0]
+                    if c.stage == "GREEN" and c.elapsed >= limits.max_green_s and m[other]["D"] > 0:
+                        hold_run[j] += 1
+                        max_hold = max(max_hold, hold_run[j])
+                    else:
+                        hold_run[j] = 0
+                clocks[j].tick(step, m if needs else None)
+            if step > warmup_s:
+                queue_samples.append(queued)
+    finally:
+        conn.close()
+
+    trips = [t for t in ET.parse(tripinfo).getroot().iter("tripinfo") if float(t.get("depart")) >= warmup_s]
+    n = len(trips) or 1
+    fuel = [float(e.get("fuel_abs", 0)) for t in trips for e in t.iter("emissions")]
+    greens = [(j, p, g) for j, c in clocks.items() for p, g in c.greens]
+    return {
+        "demand": demand, "seed": seed, "vehicles": len(trips),
+        "meanWaitS": round(sum(float(t.get("waitingTime")) for t in trips) / n, 2),
+        "meanTravelS": round(sum(float(t.get("duration")) for t in trips) / n, 2),
+        "throughputVph": round(len(trips) * 3600 / duration_s, 1),
+        "fuelGPerVeh": round(sum(fuel) / 1000 / n, 2) if fuel else None,   # SUMO reports mg
+        "meanQueued": round(sum(queue_samples) / max(len(queue_samples), 1), 2),
+        "greens": greens,
+        "minGreenS": min((g for *_, g in greens), default=None),
+        # TID15: longest time a green was held past max green while another phase waited (1 s = one control step)
+        "maxConflictHoldS": max_hold,
+    }
