@@ -134,6 +134,45 @@ class LaneTracker:
             }
         return out
 
+    def stationary_seconds(self, track_id: int, now: float, limit: float) -> float:
+        """How long the track has stayed within `limit` (pixels or metres) of its latest position."""
+        pts = list(self.history.get(track_id, ()))
+        if not pts:
+            return 0.0
+        _, x, y = pts[-1]
+        since = pts[-1][0]
+        for ts, px, py in reversed(pts):
+            if np.hypot(px - x, py - y) > limit:
+                break
+            since = ts
+        return now - since
+
+    def breakdown_tracks(self, now: float, stop_lines: dict[str, list]) -> list[dict]:
+        """Inputs for the breakdown rule (Algorithm 8) for lanes with a stop line: stationary time, distance to the stop
+        line and gap to the vehicle ahead, in image pixels (uncalibrated) or metres (calibrated)."""
+        out = []
+        for lane in self.lanes:
+            line = stop_lines.get(lane.id)
+            if not line:
+                continue
+            a, b = np.asarray(line[0], float), np.asarray(line[1], float)
+            ab = b - a
+
+            def to_line(p):
+                p = np.asarray(p, float)
+                t = np.clip(np.dot(p - a, ab) / max(np.dot(ab, ab), 1e-9), 0, 1)
+                return float(np.linalg.norm(p - (a + t * ab)))
+
+            dets = [(d, to_line(d.ground_point)) for d in self.current[lane.id] if d.track_id is not None]
+            for d, dist in dets:
+                ahead = [o for o, od in dets if od < dist and o is not d]
+                gap = min((float(np.hypot(o.ground_point[0] - d.ground_point[0], o.ground_point[1] - d.ground_point[1]))
+                           for o in ahead), default=float("inf"))
+                limit = STATIONARY_METRES if self.metric else STATIONARY_LANE_FRACTION * lane.length_px
+                out.append({"laneId": lane.id, "stationaryS": self.stationary_seconds(d.track_id, now, limit),
+                            "toStopLine": dist, "gapAhead": gap, "metric": self.metric})
+        return out
+
     def drain_seen(self) -> dict[str, int]:
         """Unique vehicles per lane since the last call (each track ID counted once per lane)."""
         counts = {lane.id: len(lane.seen) for lane in self.lanes}

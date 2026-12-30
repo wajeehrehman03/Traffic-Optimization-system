@@ -19,6 +19,7 @@ function fakeTraffic() {
     async applyModeChange(e) { calls.modes = [...(calls.modes || []), e]; return { duplicate: false }; },
     async takeCommands(ids) { calls.took = ids; return ids?.includes("INT-001") ? [{ id: "c1", type: "OVERRIDE" }] : []; },
     async recordCommandResult(r) { calls.results = [...(calls.results || []), r]; return true; },
+    async upsertAnomaly(a) { calls.anomalies = [...(calls.anomalies || []), a]; return { written: a.key !== "same" }; },
     async updateEmergencyStatus(u) { calls.updates = [...(calls.updates || []), u]; return true; },
     async createEmergency(e) { calls.emergencies = [...(calls.emergencies || []), e]; return { duplicate: e.key === "dup" }; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
@@ -185,6 +186,22 @@ describe("emergency events (EV-01)", () => {
       expect(res.status).toBe(400);
       expect(res.body.error).toBe("invalid_emergencies");
     });
+});
+
+describe("anomaly alerts (AD-01)", () => {
+  const an = (extra = {}) => ({ key: "CAM-001-N-1-1", intersectionId: "INT-001", laneId: "N1", cameraId: "CAM-001-N",
+    type: "CONGESTION", rule: "robust_z", severity: "MEDIUM", detectedAt: "2026-12-30T10:00:00.000Z", details: { z: 4.2 }, ...extra });
+  it("stores new or upgraded alerts", async () => {
+    const res = await ingest(envelope({ anomalies: [an(), an({ key: "same" })] }));
+    expect(res.status).toBe(200);
+    expect(res.body.anomaliesWritten).toBe(1);
+  });
+  it.each([[{ type: "PARTY" }], [{ severity: "EXTREME" }], [{ laneId: "lane one" }], [{ detectedAt: "now" }],
+    [{ details: { blob: "x".repeat(600) } }]])("rejects malformed anomaly %#", async (bad) => {
+    const res = await ingest(envelope({ anomalies: [an(bad)] }));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe("invalid_anomalies");
+  });
 });
 
 describe("helpers", () => {

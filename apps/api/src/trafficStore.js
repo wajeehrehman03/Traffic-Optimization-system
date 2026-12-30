@@ -153,6 +153,30 @@ export function firestoreTrafficStore(db) {
       }
     },
 
+    // Anomaly alert (AD-01): created ACTIVE once per worker alert key; a later message with a higher severity
+    // upgrades it in place (unless an operator already resolved it). Intersection name denormalised for lists.
+    async upsertAnomaly(a, { workerId, bootId }) {
+      const ref = db.collection("anomalyAlerts").doc(`${workerId}_${bootId}_${a.key}`);
+      const rank = { LOW: 0, MEDIUM: 1, HIGH: 2 };
+      return db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (cur.exists) {
+          const c = cur.data();
+          if (c.status === "RESOLVED" || rank[a.severity] <= rank[c.severity]) return { written: false };
+          tx.update(ref, { severity: a.severity, rule: a.rule, details: { ...(c.details || {}), ...(a.details || {}) },
+            upgradedAt: FieldValue.serverTimestamp() });
+          return { written: true };
+        }
+        const inter = await tx.get(db.collection("intersections").doc(a.intersectionId));
+        const at = new Date(a.detectedAt).getTime();
+        tx.create(ref, { intersectionId: a.intersectionId, intersectionName: inter.exists ? inter.data().name : a.intersectionId,
+          laneId: a.laneId || null, cameraId: a.cameraId || null, type: a.type, rule: a.rule, severity: a.severity,
+          status: "ACTIVE", details: a.details || {}, detectedAt: Timestamp.fromMillis(at), acknowledgedAt: null,
+          acknowledgedBy: null, resolvedAt: null, resolvedBy: null, workerId, expireAt: Timestamp.fromMillis(at + 730 * DAY_MS) });
+        return { written: true };
+      });
+    },
+
     // Corridor status from the worker (Algorithm 7 step 6): ROUTE_CONFIRMED -> ACTIVE -> RELEASED only; a cancelled
     // or rejected event is never overwritten.
     async updateEmergencyStatus({ eventId, status, at, detail }) {

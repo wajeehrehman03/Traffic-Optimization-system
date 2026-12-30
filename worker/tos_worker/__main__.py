@@ -17,6 +17,7 @@ from .annotate import PREVIEW_INTERVAL_S, annotate, encode_jpeg
 from .calibration import homography_of, load_config
 from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
+from .anomaly import AnomalyDetector
 from .emergency import EmergencyConfirmer
 from .corridor_service import DEFAULT_MAP, SumoNetworkService
 from .lanes import LaneTracker
@@ -42,6 +43,10 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
     previewing: set[str] = set()
     confirmer = EmergencyConfirmer()
+    anomalies = AnomalyDetector(intersection_id, camera_id, {l.id: {"capacity": l.capacity or 8, "lengthPx": l.length_px}
+                                                             for l in lanes.lanes})
+    stop_lines = {l["id"]: l["stopLine"] for l in camera_cfg["lanes"] if l.get("stopLine")}
+    last_second, frame_this_second, latest = int(time.time()), False, {}
     holder: dict = {"settings": {"emergencyThreshold": 0.5, "emergencyFrames": 3}}
 
     def on_response(body: dict) -> None:
@@ -100,6 +105,14 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
                 uplink.submit(want_config=True, cameras=[{"id": camera_id, "status": status,
                                         "lastFrameAt": iso(video.last_frame_at) if video.last_frame_at else None}])
                 cam_status, cam_reported_at = status, now
+            if int(now) != last_second:   # Algorithm 8: one sample per lane per second, also when no frame arrived
+                for lane_id in anomalies.lanes:
+                    m = latest.get(lane_id, {})
+                    anomalies.add(lane_id, m.get("density", 0.0), m.get("queue", 0), m.get("meanSpeed"), frame_this_second)
+                for alert in anomalies.tick(now, lanes.breakdown_tracks(now, stop_lines) if frame_this_second else None):
+                    uplink.submit(anomaly=alert.as_dict(iso))
+                    log.info("anomaly: %s %s on %s", alert.severity, alert.type, alert.lane_id)
+                last_second, frame_this_second = int(now), False
             if frame is None:
                 if video.buffer.closed:
                     break
@@ -107,7 +120,9 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             t0 = time.perf_counter()
             detections = detector.track(frame.image)
             lanes.update(detections, frame.ts)
-            agg.add(lanes.metrics(frame.ts), detections)
+            latest = lanes.metrics(frame.ts)
+            frame_this_second = True
+            agg.add(latest, detections)
             for det, conf in confirmer.update(detections):   # Algorithm 3: N consecutive frames per track
                 lane = lanes.lane_of(det)
                 uplink.submit(emergency={"key": f"{camera_id}-{det.track_id}", "cameraId": camera_id,

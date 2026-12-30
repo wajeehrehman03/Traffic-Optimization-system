@@ -35,6 +35,31 @@
       ]
     },
     {
+      "collectionGroup": "anomalyAlerts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "detectedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "anomalyAlerts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "detectedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "anomalyAlerts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "intersectionId", "order": "ASCENDING" },
+        { "fieldPath": "type", "order": "ASCENDING" },
+        { "fieldPath": "detectedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "trafficSnapshots",
       "queryScope": "COLLECTION",
       "fields": [

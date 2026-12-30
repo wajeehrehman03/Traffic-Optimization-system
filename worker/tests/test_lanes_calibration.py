@@ -97,3 +97,15 @@ def test_metric_mode_uses_lane_length_for_capacity_and_reports_speed():
 
 def test_colours_follow_shared_thresholds():
     assert [colour_of(d) for d in (0.39, 0.4, 0.7, 0.71)] == ["green", "amber", "amber", "red"]
+
+
+def test_breakdown_inputs_from_stop_line_geometry():
+    t = LaneTracker([{"id": "N1", "polygon": [[0, 0], [100, 0], [100, 400], [0, 400]], "capacity": 8}])
+    for i in range(30):                                  # vehicle 1 parked at y=150, vehicle 2 queued near the line
+        t.update([det(1, 50, 150), det(2, 50, 380)], ts=i * 0.5)
+    rows = t.breakdown_tracks(14.5, {"N1": [[0, 400], [100, 400]]})
+    parked = next(r for r in rows if r["toStopLine"] > 200)
+    queued = next(r for r in rows if r["toStopLine"] < 50)
+    assert parked["stationaryS"] == 14.5 and parked["toStopLine"] == 250 and parked["gapAhead"] == 230
+    assert queued["gapAhead"] == float("inf")          # nothing ahead of the first vehicle in the queue
+    assert t.breakdown_tracks(14.5, {}) == []           # lanes without a stop line are skipped

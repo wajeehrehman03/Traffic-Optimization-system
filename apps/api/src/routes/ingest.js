@@ -13,6 +13,8 @@ const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
 const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND", "MODE_CHANGE"];
 const COMMAND_STATUS = ["APPLIED", "FAILED"];
 const EMERGENCY_LABELS = ["ambulance", "fire engine", "police vehicle"];
+const ANOMALY_TYPES = ["CONGESTION", "BREAKDOWN", "ACCIDENT", "DATA_QUALITY"];
+const SEVERITIES = ["LOW", "MEDIUM", "HIGH"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
@@ -81,6 +83,15 @@ export function validatePayload(b) {
         || !EMERGENCY_LABELS.includes(e.label) || !num(e.confidence, 1) || !isoDate(e.detectedAt)) return "invalid_emergencies";
     }
   }
+  if (b.anomalies !== undefined) {
+    if (!Array.isArray(b.anomalies) || b.anomalies.length > 20) return "invalid_anomalies";
+    for (const a of b.anomalies) {
+      if (!ID.test(a?.key || "") || !INTERSECTION.test(a.intersectionId || "") || (a.laneId != null && !LANE.test(a.laneId))
+        || (a.cameraId != null && !CAMERA.test(a.cameraId)) || !ANOMALY_TYPES.includes(a.type) || !SEVERITIES.includes(a.severity)
+        || typeof a.rule !== "string" || a.rule.length > 40 || !isoDate(a.detectedAt)
+        || (a.details !== undefined && (typeof a.details !== "object" || JSON.stringify(a.details).length > 500))) return "invalid_anomalies";
+    }
+  }
   if (b.emergencyUpdates !== undefined) {
     if (!Array.isArray(b.emergencyUpdates) || b.emergencyUpdates.length > 10) return "invalid_emergency_updates";
     for (const u of b.emergencyUpdates) {
@@ -117,7 +128,7 @@ export function ingestRouter({ traffic, workerToken }) {
     const meta = { workerId: b.workerId, bootId: b.bootId || "default" };
 
     const result = { ok: true, seq: b.seq, stateDuplicate: false, snapshotsApplied: 0, unknownCameras: [],
-      previewsWritten: 0, signalsApplied: 0, emergenciesCreated: 0, commands: [] };
+      previewsWritten: 0, signalsApplied: 0, emergenciesCreated: 0, anomaliesWritten: 0, commands: [] };
     // Signal changes first: they drive the live countdown (SC-02) and the audit log (SC-04).
     for (const e of b.signals || []) {
       const applied = e.type === "EXTEND" ? await traffic.extendGreen(e)
@@ -126,6 +137,9 @@ export function ingestRouter({ traffic, workerToken }) {
     }
     for (const e of b.emergencies || []) {
       if (!(await traffic.createEmergency(e, meta)).duplicate) result.emergenciesCreated += 1;
+    }
+    for (const a of b.anomalies || []) {
+      if ((await traffic.upsertAnomaly(a, meta)).written) result.anomaliesWritten += 1;
     }
     for (const u of b.emergencyUpdates || []) await traffic.updateEmergencyStatus(u);
     for (const c of b.commandResults || []) await traffic.recordCommandResult(c);
