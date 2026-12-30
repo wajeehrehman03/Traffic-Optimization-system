@@ -41,6 +41,12 @@ export function firestoreStore(db) {
     async deleteCamera(id) {
       await db.collection("cameras").doc(id).delete();
     },
+    async createCommand({ createdAtMs, validUntilMs, ...data }) {
+      const ref = await db.collection("signalCommands").add({ ...data, createdAt: Timestamp.fromMillis(createdAtMs),
+        validUntil: Timestamp.fromMillis(validUntilMs), deliveredAt: null, appliedAt: null,
+        expireAt: Timestamp.fromMillis(createdAtMs + 30 * 24 * 3600 * 1000) });
+      return ref.id;
+    },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
         ...entry,

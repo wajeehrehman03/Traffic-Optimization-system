@@ -5,12 +5,14 @@ next green; clearance is never skipped. Green times come from a plan (see `contr
 (source FIXED_FALLBACK) or the adaptive controller of Algorithm 6 (source ADAPTIVE), always within the junction's
 minimum and maximum green (SC-03).
 
-Reported events: PHASE_CHANGE at every green start (audited in signalEvents) and EXTEND when the adaptive controller
-lengthens the current green (updates the live countdown only). The dashboard derives GREEN -> YELLOW -> RED from these,
+Reported events: PHASE_CHANGE at every green start (audited in signalEvents), EXTEND when the adaptive controller
+lengthens the current green (updates the live countdown only) and MODE_CHANGE when a manual override starts or is
+released on the current green (audited, DM-03). The dashboard derives GREEN -> YELLOW -> RED from these,
 so there is no Firestore write per stage.
 """
 from __future__ import annotations
 
+import queue
 import threading
 import time
 from dataclasses import dataclass
@@ -56,6 +58,7 @@ class JunctionClock:
         self.seq = 0
         self.changes = 0
         self.greens: list[tuple[str, int]] = []   # (phase, actual green seconds) - for TID15 checks
+        self.override: dict | None = None         # active manual override (DM-03)
 
     def start(self, now: float, measures=None) -> None:
         self._begin_green(PHASES[0], None, now, measures)
@@ -65,15 +68,64 @@ class JunctionClock:
         self.on_change({"intersectionId": self.intersection_id, "seq": self.seq, **event})
 
     def _begin_green(self, phase: str, old: str | None, now: float, measures) -> None:
-        green, source, reason = self.plan.start_green(phase, self.limits, measures)
+        extra = {}
+        if self.override:
+            phase = self.override["phase"]
+            green = max(1, round(self.override["release_at"] - now))
+            source, reason = "MANUAL", self.override["reason"]
+            extra = {"actorUid": self.override["actor"], "commandId": self.override["command_id"]}
+        else:
+            green, source, reason = self.plan.start_green(phase, self.limits, measures)
         self.phase, self.stage, self.elapsed, self.allocated, self.green_started = phase, "GREEN", 0, green, now
         self.changes += 1
         self._emit(type="PHASE_CHANGE", ts=iso(now), oldPhase=old or "NONE", newPhase=phase, source=source,
-                   reason=reason, greenSec=green, yellowSec=YELLOW_S, allRedSec=ALL_RED_S)
+                   reason=reason, greenSec=green, yellowSec=YELLOW_S, allRedSec=ALL_RED_S, **extra)
+
+    def _mode_change(self, now: float, source: str, reason: str, green: int, **extra) -> None:
+        self._emit(type="MODE_CHANGE", ts=iso(self.green_started), at=iso(now), oldPhase=self.phase,
+                   newPhase=self.phase, source=source, reason=reason, greenSec=green, yellowSec=YELLOW_S,
+                   allRedSec=ALL_RED_S, **extra)
+
+    def apply_command(self, cmd: dict, now: float) -> tuple[str, str]:
+        """OVERRIDE: hold the requested phase for the duration (ending the other green through clearance first).
+        RELEASE: hand control back to the plan now. Returns (APPLIED | FAILED, detail)."""
+        p = cmd.get("payload", {})
+        if cmd["type"] == "OVERRIDE":
+            if p.get("phase") not in PHASES:
+                return "FAILED", "unknown phase"
+            self.override = {"phase": p["phase"], "release_at": now + int(p["durationSec"]), "actor": cmd.get("createdBy"),
+                             "command_id": cmd.get("id"), "reason": f"manual override: {p.get('reason', '')}".strip()}
+            if self.stage == "GREEN" and self.phase == p["phase"]:
+                self.allocated = self.elapsed + int(p["durationSec"])
+                self._mode_change(now, "MANUAL", self.override["reason"], self.allocated,
+                                  actorUid=self.override["actor"], commandId=self.override["command_id"])
+            elif self.stage == "GREEN":
+                self.greens.append((self.phase, self.elapsed))
+                self.stage, self.elapsed = "YELLOW", 0           # safe clearance first, never skipped
+            return "APPLIED", f"{p['phase']} held for {p['durationSec']} s"
+        if cmd["type"] == "RELEASE":
+            if not self.override:
+                return "FAILED", "no active override"
+            self._release(now, "manual override released by operator")
+            return "APPLIED", "released"
+        return "FAILED", f"unsupported command {cmd['type']}"
+
+    def _release(self, now: float, reason: str) -> None:
+        self.override = None
+        if self.stage == "GREEN":
+            self.allocated = self.elapsed                         # the plan decides from the next second
+            self._mode_change(now, getattr(self.plan, "source", "FIXED_FALLBACK"), reason, self.elapsed)
 
     def tick(self, now: float, measures=None) -> None:
         """Advance one simulation second."""
         self.elapsed += 1
+        if self.override and now >= self.override["release_at"]:
+            self._release(now, "manual override timer ended")
+        if self.stage == "GREEN" and self.override:
+            if self.phase != self.override["phase"]:              # override arrived during this green
+                self.greens.append((self.phase, self.elapsed))
+                self.stage, self.elapsed = "YELLOW", 0
+            return                                                # hold the overridden phase
         if self.stage == "GREEN":
             action, alloc, reason = self.plan.decide(self.phase, self.elapsed, self.allocated, self.limits, measures)
             if action == "switch":
@@ -150,6 +202,8 @@ class SumoSignalService:
         self.tls_id = tls_id
         self.realtime = realtime
         self.clock = JunctionClock(intersection_id, plan, limits, on_change)
+        self.commands: queue.Queue = queue.Queue()   # filled from uplink responses, applied on the simulation thread
+        self.on_command_result = lambda result: None
         self.vehicles = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -183,6 +237,10 @@ class SumoSignalService:
                     if delay > 0:
                         time.sleep(delay)
                 now = time.time() if self.realtime else sim_start + step
+                while not self.commands.empty():
+                    cmd = self.commands.get_nowait()
+                    status, detail = self.clock.apply_command(cmd, now)
+                    self.on_command_result({"id": cmd["id"], "status": status, "detail": detail})
                 self.clock.tick(now, measure(traci, self.tls_id, PCU) if needs else None)
         finally:
             traci.close()

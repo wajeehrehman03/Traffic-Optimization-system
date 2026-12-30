@@ -61,6 +61,26 @@ export function firestoreTrafficStore(db) {
       });
     },
 
+    // Control-mode change on the current green (DM-03: override start or release): audited and shown live.
+    async applyModeChange(e, { workerId, bootId }) {
+      const ts = new Date(e.ts).getTime();
+      const at = new Date(e.at || e.ts).getTime();
+      const eventRef = db.collection("signalEvents").doc(`${workerId}_${bootId}_${e.intersectionId}_${e.seq}`);
+      const stateRef = db.collection("currentTrafficState").doc(e.intersectionId);
+      return db.runTransaction(async (tx) => {
+        if ((await tx.get(eventRef)).exists) return { duplicate: true };
+        tx.create(eventRef, {
+          intersectionId: e.intersectionId, ts: Timestamp.fromMillis(at), source: e.source, oldPhase: e.oldPhase,
+          newPhase: e.newPhase, reason: e.reason, greenSec: e.greenSec, actorUid: e.actorUid || null,
+          commandId: e.commandId || null, workerId, expireAt: Timestamp.fromMillis(at + 365 * DAY_MS),
+        });
+        tx.set(stateRef, { intersectionId: e.intersectionId, signal: { phase: e.newPhase, mode: e.source,
+          greenStart: Timestamp.fromMillis(ts), greenEndsAt: Timestamp.fromMillis(ts + e.greenSec * 1000),
+          yellowSec: e.yellowSec, allRedSec: e.allRedSec }, signalUpdatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        return { duplicate: false };
+      });
+    },
+
     // Adaptive extension of the current green (SC-01): moves the countdown end, no audit record. Ignored if the
     // junction has already moved on to another green.
     async extendGreen(e) {
@@ -112,6 +132,40 @@ export function firestoreTrafficStore(db) {
         return true;
       } catch (err) {
         if (err.code === 5) return false; // NOT_FOUND
+        throw err;
+      }
+    },
+
+    // Pending commands for the worker's intersections (DM-03): returned once and marked DELIVERED; commands not
+    // picked up before validUntil are marked EXPIRED instead.
+    async takeCommands(intersectionIds) {
+      if (!intersectionIds?.length) return [];
+      const snap = await db.collection("signalCommands").where("intersectionId", "in", intersectionIds)
+        .where("status", "==", "PENDING").orderBy("createdAt").get();
+      if (snap.empty) return [];
+      const now = Timestamp.now();
+      const batch = db.batch();
+      const out = [];
+      for (const d of snap.docs) {
+        const c = d.data();
+        if (c.validUntil.toMillis() < now.toMillis()) {
+          batch.update(d.ref, { status: "EXPIRED" });
+          continue;
+        }
+        batch.update(d.ref, { status: "DELIVERED", deliveredAt: now });
+        out.push({ id: d.id, intersectionId: c.intersectionId, type: c.type, payload: c.payload, createdBy: c.createdBy });
+      }
+      await batch.commit();
+      return out;
+    },
+
+    async recordCommandResult({ id, status, detail }) {
+      try {
+        await db.collection("signalCommands").doc(id).update({ status, detail: detail || null,
+          appliedAt: status === "APPLIED" ? FieldValue.serverTimestamp() : null });
+        return true;
+      } catch (err) {
+        if (err.code === 5) return false;
         throw err;
       }
     },

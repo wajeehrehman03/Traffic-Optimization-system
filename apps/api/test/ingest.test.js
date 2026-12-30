@@ -15,6 +15,9 @@ function fakeTraffic() {
     async listIntersectionLimits() { return [{ id: "INT-001", minGreenSec: 15, maxGreenSec: 45 }]; },
     async applySignal(e) { calls.signals = [...(calls.signals || []), e]; return { duplicate: e.seq === 7 }; },
     async extendGreen(e) { calls.extends = [...(calls.extends || []), e]; return { duplicate: false }; },
+    async applyModeChange(e) { calls.modes = [...(calls.modes || []), e]; return { duplicate: false }; },
+    async takeCommands(ids) { calls.took = ids; return ids?.includes("INT-001") ? [{ id: "c1", type: "OVERRIDE" }] : []; },
+    async recordCommandResult(r) { calls.results = [...(calls.results || []), r]; return true; },
     async writePreview(p) { calls.previews = [...(calls.previews || []), p]; },
   };
 }
@@ -134,6 +137,28 @@ describe("adaptive extensions (SC-01)", () => {
     expect(traffic.calls.extends).toHaveLength(1);
     expect(traffic.calls.signals).toBeUndefined();
   });
+});
+
+describe("signal commands (DM-03)", () => {
+  it("delivers pending commands for the worker's intersections and records results", async () => {
+    const res = await ingest(envelope({ intersectionIds: ["INT-001"], commandResults: [{ id: "c0", status: "APPLIED", detail: "NS held" }] }));
+    expect(res.status).toBe(200);
+    expect(res.body.commands).toEqual([{ id: "c1", type: "OVERRIDE" }]);
+    expect(traffic.calls.results).toEqual([{ id: "c0", status: "APPLIED", detail: "NS held" }]);
+  });
+  it("routes MODE_CHANGE events to the audited mode change", async () => {
+    const e = { intersectionId: "INT-001", seq: 4, ts: "2026-12-30T10:00:00.000Z", at: "2026-12-30T10:00:05.000Z",
+      oldPhase: "NS", newPhase: "NS", source: "MANUAL", reason: "manual override: test", greenSec: 305, yellowSec: 3,
+      allRedSec: 2, type: "MODE_CHANGE" };
+    await ingest(envelope({ signals: [e] }));
+    expect(traffic.calls.modes).toHaveLength(1);
+  });
+  it.each([[{ intersectionIds: ["X"] }, "invalid_envelope"], [{ commandResults: [{ id: "c1", status: "MAYBE" }] }, "invalid_command_results"]])(
+    "rejects %j", async (extra, error) => {
+      const res = await ingest(envelope(extra));
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe(error);
+    });
 });
 
 describe("helpers", () => {
