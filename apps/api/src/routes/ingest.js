@@ -10,6 +10,7 @@ const LANE = /^[A-Z]\d{1,2}$/;
 const CAMERA_STATUS = ["ACTIVE", "OFFLINE", "UNCALIBRATED"];
 const PHASE = /^(NS|EW|NONE)$/;
 const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
+const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
@@ -67,7 +68,8 @@ export function validatePayload(b) {
       if (!INTERSECTION.test(e?.intersectionId || "") || !Number.isInteger(e.seq) || e.seq < 1 || !isoDate(e.ts)
         || !PHASE.test(e.oldPhase || "") || !PHASE.test(e.newPhase || "") || e.newPhase === "NONE"
         || !SIGNAL_SOURCES.includes(e.source) || typeof e.reason !== "string" || e.reason.length > 200
-        || !num(e.greenSec, 600) || !num(e.yellowSec, 10) || !num(e.allRedSec, 10)) return "invalid_signals";
+        || !num(e.greenSec, 600) || !num(e.yellowSec, 10) || !num(e.allRedSec, 10)
+        || (e.type !== undefined && !SIGNAL_TYPES.includes(e.type))) return "invalid_signals";
     }
   }
   if (b.previews !== undefined) {
@@ -92,7 +94,8 @@ export function ingestRouter({ traffic, workerToken }) {
       previewsWritten: 0, signalsApplied: 0, commands: [] };
     // Signal changes first: they drive the live countdown (SC-02) and the audit log (SC-04).
     for (const e of b.signals || []) {
-      if (!(await traffic.applySignal(e, meta)).duplicate) result.signalsApplied += 1;
+      const applied = e.type === "EXTEND" ? await traffic.extendGreen(e) : await traffic.applySignal(e, meta);
+      if (!applied.duplicate) result.signalsApplied += 1;
     }
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;
     for (const s of b.snapshots || []) {

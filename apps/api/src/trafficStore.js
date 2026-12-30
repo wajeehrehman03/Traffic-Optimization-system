@@ -61,6 +61,20 @@ export function firestoreTrafficStore(db) {
       });
     },
 
+    // Adaptive extension of the current green (SC-01): moves the countdown end, no audit record. Ignored if the
+    // junction has already moved on to another green.
+    async extendGreen(e) {
+      const ref = db.collection("currentTrafficState").doc(e.intersectionId);
+      const start = new Date(e.ts).getTime();
+      return db.runTransaction(async (tx) => {
+        const sig = (await tx.get(ref)).data()?.signal;
+        if (!sig || sig.phase !== e.newPhase || sig.greenStart?.toMillis() !== start) return { duplicate: true };
+        tx.update(ref, { "signal.greenEndsAt": Timestamp.fromMillis(start + e.greenSec * 1000),
+          signalUpdatedAt: FieldValue.serverTimestamp() });
+        return { duplicate: false };
+      });
+    },
+
     // Creates the snapshot and adds it to the hour's totals in one transaction (no-op if already applied).
     async applySnapshot(snap, { workerId, bootId }) {
       const ts = new Date(snap.windowEnd).getTime();
