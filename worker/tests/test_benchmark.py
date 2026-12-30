@@ -20,7 +20,7 @@ def test_stage_timer_summary():
 
 def _result(inf_mean, inf_p95, fps, e2e):
     stage = lambda m, p: {"mean_ms": m, "p95_ms": p, "n": 10}
-    return {"device": "intel:gpu", "imgsz": 480, "streams": 4, "throughput_fps": fps,
+    return {"model": "m", "device": "intel:gpu", "imgsz": 480, "streams": 4, "throughput_fps": fps,
             "stages": {"decode": stage(3, 4), "inference": stage(inf_mean, inf_p95), "lanes": stage(0.2, 0.3),
                        "summary": stage(0.1, 0.1), "end_to_end": stage(e2e, e2e + 10)}}
 
