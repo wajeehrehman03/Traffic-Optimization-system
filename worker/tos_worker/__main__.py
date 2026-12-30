@@ -27,7 +27,8 @@ CAMERA_HEARTBEAT_S = 60.0
 WARMUP_FRAMES = 20   # first inferences compile the model; drops before this are reported separately
 
 
-def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s: float | None) -> dict:
+def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s: float | None,
+        sumocfg: str | None = None) -> dict:
     if not cfg.worker_token:
         raise SystemExit("WORKER_TOKEN is not set")
     camera_id, intersection_id = camera_cfg["cameraId"], camera_cfg["intersectionId"]
@@ -47,6 +48,10 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
                     on_response=on_response).start()
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
+    signals = None
+    if sumocfg:
+        from .signals import SumoSignalService
+        signals = SumoSignalService(sumocfg, intersection_id, on_change=lambda e: uplink.submit(signal=e)).start()
     sampler = AdaptiveSampler(cfg.sample_fps)
 
     stop = {"flag": False}
@@ -93,6 +98,8 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
                 last_snapshot = now
     finally:
         video.stop()
+        if signals:
+            signals.stop()
         uplink.stop()
     stats = {"frames": frames, "dropped_warmup": warmup_dropped, "dropped_after_warmup": video.buffer.dropped - warmup_dropped,
              "messages": uplink.sent, "failures": uplink.failures,
@@ -107,10 +114,11 @@ def main(argv=None) -> None:
     p.add_argument("--camera-config", required=True, help="camera JSON (lanes, calibration)")
     p.add_argument("--loop", action="store_true", help="restart a recorded clip at the end")
     p.add_argument("--duration", type=float, default=None, help="stop after N seconds")
+    p.add_argument("--sumo", metavar="SUMOCFG", help="drive this SUMO junction's signals and report phase changes")
     p.add_argument("-v", "--verbose", action="store_true")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    print(run(WorkerConfig(), a.source, load_config(a.camera_config), a.loop, a.duration))
+    print(run(WorkerConfig(), a.source, load_config(a.camera_config), a.loop, a.duration, a.sumo))
 
 
 if __name__ == "__main__":

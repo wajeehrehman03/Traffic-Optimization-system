@@ -35,6 +35,7 @@ class Uplink:
         self.pending_state: dict | None = None
         self.pending_cameras: dict[str, dict] = {}
         self.pending_previews: dict[str, dict] = {}   # newest frame per camera only (never buffered)
+        self.pending_signals: deque[dict] = deque(maxlen=500)   # every phase change must reach the audit log
         self.last_sent_at = 0.0
         self.snapshots: deque[dict] = deque(maxlen=max(1, int(BUFFER_SECONDS / max(snapshot_interval_s, 1))))
         self.want_config = True
@@ -48,7 +49,7 @@ class Uplink:
 
     # Producer side (inference thread) -------------------------------------------------------------------------
     def submit(self, state: dict | None = None, snapshot: dict | None = None, cameras: list[dict] | None = None,
-               want_config: bool = False, preview: dict | None = None) -> None:
+               want_config: bool = False, preview: dict | None = None, signal: dict | None = None) -> None:
         with self._lock:
             if state is not None:
                 self.pending_state = state
@@ -59,6 +60,8 @@ class Uplink:
                 self.pending_cameras[c["id"]] = c
             if preview is not None:
                 self.pending_previews[preview["cameraId"]] = preview
+            if signal is not None:
+                self.pending_signals.append(signal)
             self.want_config = self.want_config or want_config
         self._wake.set()
 
@@ -66,7 +69,7 @@ class Uplink:
     def _next_payload(self, poll: bool = False) -> dict | None:
         with self._lock:
             idle = (self.pending_state is None and not self.snapshots and not self.pending_cameras
-                    and not self.pending_previews and not self.want_config)
+                    and not self.pending_previews and not self.pending_signals and not self.want_config)
             if idle and not poll:
                 return None
             self.seq += 1
@@ -79,6 +82,7 @@ class Uplink:
                 "snapshots": list(self.snapshots)[:12],   # oldest first, bounded request size
                 "cameras": list(self.pending_cameras.values()),
                 "previews": list(self.pending_previews.values()),
+                "signals": list(self.pending_signals)[:20],
                 "wantConfig": self.want_config,
             }
 
@@ -92,6 +96,9 @@ class Uplink:
             for c in payload["cameras"]:
                 if self.pending_cameras.get(c["id"]) == c:
                     del self.pending_cameras[c["id"]]
+            sent = {(e["intersectionId"], e["seq"]) for e in payload["signals"]}
+            self.pending_signals = deque((e for e in self.pending_signals if (e["intersectionId"], e["seq"]) not in sent),
+                                         maxlen=self.pending_signals.maxlen)
             for p in payload["previews"]:
                 if self.pending_previews.get(p["cameraId"]) is p:
                     del self.pending_previews[p["cameraId"]]
@@ -132,7 +139,7 @@ class Uplink:
                     continue
                 poll = False
                 with self._lock:
-                    more = bool(self.snapshots) or self.pending_state is not None
+                    more = bool(self.snapshots) or self.pending_state is not None or bool(self.pending_signals)
                 if not more:
                     break
 

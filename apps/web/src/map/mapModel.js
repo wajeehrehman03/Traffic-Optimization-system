@@ -35,6 +35,7 @@ export function buildMapItems(intersections, states, now = Date.now()) {
         lanes: s?.lanes || {},
         classCounts: s?.classCounts || {},
         source: s?.source || null,
+        signal: s?.signal || null,
       };
     })
     .sort((a, b) => (b.density ?? -1) - (a.density ?? -1));

@@ -128,3 +128,16 @@ def test_previews_are_sent_once_newest_only_and_polls_go_out_when_idle():
     assert up.send_once() and len(server.requests) == 1           # nothing pending, no poll
     assert up.send_once(poll=True) and len(server.requests) == 2  # poll asks for preview requests
     assert server.requests[-1][1]["previews"] == []
+
+
+def test_signal_events_are_sent_in_order_and_kept_until_acknowledged():
+    server, sleeps = FakeServer(fail_first=1), []
+    up = make(server, sleeps)
+    up.want_config = False
+    for seq in (1, 2, 3):
+        up.submit(signal={"intersectionId": "INT-001", "seq": seq})
+    assert not up.send_once()                       # backend down: nothing is lost
+    assert len(up.pending_signals) == 3
+    assert up.send_once()
+    assert [e["seq"] for e in server.requests[-1][1]["signals"]] == [1, 2, 3]
+    assert not up.pending_signals

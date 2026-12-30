@@ -39,6 +39,28 @@ export function firestoreTrafficStore(db) {
       });
     },
 
+    // Records the phase change (signalEvents, SC-04) and sets the live signal state used for the countdown (SC-02).
+    async applySignal(e, { workerId, bootId }) {
+      const ts = new Date(e.ts).getTime();
+      const eventRef = db.collection("signalEvents").doc(`${workerId}_${bootId}_${e.intersectionId}_${e.seq}`);
+      const stateRef = db.collection("currentTrafficState").doc(e.intersectionId);
+      return db.runTransaction(async (tx) => {
+        if ((await tx.get(eventRef)).exists) return { duplicate: true };
+        tx.create(eventRef, {
+          intersectionId: e.intersectionId, ts: Timestamp.fromMillis(ts), source: e.source, oldPhase: e.oldPhase,
+          newPhase: e.newPhase, reason: e.reason, greenSec: e.greenSec, actorUid: e.actorUid || null,
+          commandId: e.commandId || null, workerId, expireAt: Timestamp.fromMillis(ts + 365 * DAY_MS),
+        });
+        tx.set(stateRef, {
+          intersectionId: e.intersectionId,
+          signal: { phase: e.newPhase, mode: e.source, greenStart: Timestamp.fromMillis(ts),
+            greenEndsAt: Timestamp.fromMillis(ts + e.greenSec * 1000), yellowSec: e.yellowSec, allRedSec: e.allRedSec },
+          signalUpdatedAt: FieldValue.serverTimestamp(),
+        }, { merge: true });
+        return { duplicate: false };
+      });
+    },
+
     // Creates the snapshot and adds it to the hour's totals in one transaction (no-op if already applied).
     async applySnapshot(snap, { workerId, bootId }) {
       const ts = new Date(snap.windowEnd).getTime();

@@ -8,6 +8,8 @@ const INTERSECTION = /^INT-\d{3}$/;
 const CAMERA = /^CAM-\d{3}-[NESW]$/;
 const LANE = /^[A-Z]\d{1,2}$/;
 const CAMERA_STATUS = ["ACTIVE", "OFFLINE", "UNCALIBRATED"];
+const PHASE = /^(NS|EW|NONE)$/;
+const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
@@ -59,6 +61,15 @@ export function validatePayload(b) {
         || (c.lastFrameAt != null && !isoDate(c.lastFrameAt))) return "invalid_cameras";
     }
   }
+  if (b.signals !== undefined) {
+    if (!Array.isArray(b.signals) || b.signals.length > 20) return "invalid_signals";
+    for (const e of b.signals) {
+      if (!INTERSECTION.test(e?.intersectionId || "") || !Number.isInteger(e.seq) || e.seq < 1 || !isoDate(e.ts)
+        || !PHASE.test(e.oldPhase || "") || !PHASE.test(e.newPhase || "") || e.newPhase === "NONE"
+        || !SIGNAL_SOURCES.includes(e.source) || typeof e.reason !== "string" || e.reason.length > 200
+        || !num(e.greenSec, 600) || !num(e.yellowSec, 10) || !num(e.allRedSec, 10)) return "invalid_signals";
+    }
+  }
   if (b.previews !== undefined) {
     if (!Array.isArray(b.previews) || b.previews.length > 4) return "invalid_previews";
     for (const p of b.previews) {
@@ -78,7 +89,11 @@ export function ingestRouter({ traffic, workerToken }) {
     const meta = { workerId: b.workerId, bootId: b.bootId || "default" };
 
     const result = { ok: true, seq: b.seq, stateDuplicate: false, snapshotsApplied: 0, unknownCameras: [],
-      previewsWritten: 0, commands: [] };
+      previewsWritten: 0, signalsApplied: 0, commands: [] };
+    // Signal changes first: they drive the live countdown (SC-02) and the audit log (SC-04).
+    for (const e of b.signals || []) {
+      if (!(await traffic.applySignal(e, meta)).duplicate) result.signalsApplied += 1;
+    }
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;
     for (const s of b.snapshots || []) {
       if (!(await traffic.applySnapshot(s, meta)).duplicate) result.snapshotsApplied += 1;
