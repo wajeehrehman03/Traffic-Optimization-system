@@ -6,6 +6,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import { buildMapItems, COLOURS } from "../map/mapModel.js";
 import IntersectionSummary from "../map/IntersectionSummary.jsx";
 import CameraViews from "../preview/CameraViews.jsx";
+import OverridePanel from "../signals/OverridePanel.jsx";
 
 // Live intersection document and its current traffic state (two document listeners).
 function useIntersection(id) {
@@ -50,6 +51,11 @@ export function IntersectionView({ intersection, state, error, canViewCameras, n
           </p>
         </section>
       </div>
+      {canViewCameras && (
+        <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <OverridePanel intersection={intersection} signal={state?.signal} />
+        </div>
+      )}
     </div>
   );
 }
