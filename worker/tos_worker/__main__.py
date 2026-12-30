@@ -11,6 +11,7 @@ import logging
 import signal
 import time
 
+from .annotate import PREVIEW_INTERVAL_S, annotate, encode_jpeg
 from .calibration import homography_of, load_config
 from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
@@ -34,14 +35,24 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
                              class_thresholds=cfg.class_thresholds)
     lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg), weights=CLASS_WEIGHTS)
     agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
+    previewing: set[str] = set()
+
+    def on_response(body: dict) -> None:
+        wanted = set(body.get("previewCameras", []))
+        if wanted != previewing:
+            log.info("preview requested for %s", sorted(wanted) or "no cameras")
+            previewing.clear()
+            previewing.update(wanted)
+
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
-                    on_response=lambda body: log.debug("uplink response %s", body)).start()
+                    on_response=on_response).start()
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
     sampler = AdaptiveSampler(cfg.sample_fps)
 
     stop = {"flag": False}
     signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
     started = last_uplink = last_snapshot = time.time()
+    last_preview = 0.0
     cam_status, cam_reported_at, frames, warmup_dropped = None, 0.0, 0, 0
     try:
         while not stop["flag"] and (duration_s is None or time.time() - started < duration_s):
@@ -67,6 +78,10 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
             if new_fps is not None:
                 video.set_sample_fps(new_fps)
                 log.info("sampling rate changed to %.1f FPS (mean processing %.1f ms)", new_fps, sampler.ema_ms)
+            if camera_id in previewing and now - last_preview >= PREVIEW_INTERVAL_S:
+                uplink.submit(preview={"cameraId": camera_id, "capturedAt": iso(frame.ts), "vehicles": len(detections),
+                                       "jpeg": encode_jpeg(annotate(frame.image, detections, camera_cfg["lanes"]))})
+                last_preview = now
             if now - last_uplink >= cfg.uplink_interval_s:
                 state = agg.state(now, cfg.state_heartbeat_s)
                 if state:

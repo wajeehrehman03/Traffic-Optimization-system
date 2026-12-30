@@ -10,6 +10,11 @@ const NAV = [
   { to: "/cameras", label: "Cameras", roles: ["ADMIN"] },
 ];
 
+function Home() {
+  const { profile } = useAuth();
+  return <MapPage canViewCameras={["ADMIN", "OPERATOR"].includes(profile.role)} />;
+}
+
 function Shell({ children }) {
   const { profile, signOut } = useAuth();
   return (
@@ -37,7 +42,7 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<RequireAuth><Shell><MapPage /></Shell></RequireAuth>} />
+      <Route path="/" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
       <Route path="/cameras" element={<RequireAuth roles={["ADMIN"]}><Shell><CamerasPage /></Shell></RequireAuth>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -30,6 +30,11 @@ export function firestoreStore(db) {
     async createCamera(id, data) {
       await db.collection("cameras").doc(id).create({ ...data, createdAt: FieldValue.serverTimestamp() });
     },
+    async setPreviewRequest(id, untilMs) {
+      await db.collection("cameras").doc(id).update({
+        previewRequestedUntil: untilMs ? Timestamp.fromMillis(untilMs) : null,
+      });
+    },
     async deleteCamera(id) {
       await db.collection("cameras").doc(id).delete();
     },

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import CityMap from "../map/CityMap.jsx";
 import IntersectionSummary from "../map/IntersectionSummary.jsx";
+import CameraViews from "../preview/CameraViews.jsx";
 import { buildMapItems, COLOURS } from "../map/mapModel.js";
 import { useTrafficData } from "../map/useTrafficData.js";
 
@@ -17,7 +18,7 @@ function Legend() {
 }
 
 // Dashboard home: city map with the list of intersections (DM-01).
-export default function MapPage({ data, now: fixedNow }) {
+export default function MapPage({ data, now: fixedNow, canViewCameras = false }) {
   const live = useTrafficData();
   const { intersections, states, error } = data || live;
   const [selectedId, setSelectedId] = useState(null);
@@ -41,6 +42,7 @@ export default function MapPage({ data, now: fixedNow }) {
         {error && <p role="alert" className="text-sm text-red-400 mb-2">Could not load live data ({error}).</p>}
         <div className="mb-4 rounded-md border border-slate-800 p-3">
           <IntersectionSummary item={items.find((i) => i.id === selectedId)} />
+          {canViewCameras && selectedId && <div className="mt-3"><CameraViews intersectionId={selectedId} /></div>}
         </div>
         <ul className="space-y-2">
           {items.map((i) => (

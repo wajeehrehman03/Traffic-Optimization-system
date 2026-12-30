@@ -2,7 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { authRouter, adminUsersRouter } from "./routes/users.js";
-import { adminCamerasRouter } from "./routes/cameras.js";
+import { adminCamerasRouter, camerasRouter } from "./routes/cameras.js";
 import { ingestRouter } from "./routes/ingest.js";
 
 // Builds the Express application. Dependencies (Firebase Auth, Firestore store) are injected so tests can use
@@ -13,7 +13,7 @@ export function createApp({ corsOrigins = process.env.CORS_ORIGINS, deps } = {})
   app.use(helmet());
   const allowed = (corsOrigins || "").split(",").map((o) => o.trim()).filter(Boolean);
   app.use(cors({ origin: allowed.length ? allowed : false }));
-  app.use(express.json({ limit: "256kb" }));
+  app.use(express.json({ limit: "512kb" })); // fits one preview frame (<= 300,000 base64 chars)
 
   // Public liveness check - the only unauthenticated endpoint (NFR-04).
   app.get("/api/health", (_req, res) => {
@@ -24,6 +24,7 @@ export function createApp({ corsOrigins = process.env.CORS_ORIGINS, deps } = {})
   app.use("/api/auth", authRouter(lazy));
   app.use("/api/admin/users", adminUsersRouter(lazy));
   app.use("/api/admin/cameras", adminCamerasRouter(lazy));
+  app.use("/api/cameras", camerasRouter(lazy));
   app.use("/api/traffic", ingestRouter({ ...lazy, workerToken: deps?.workerToken ?? process.env.WORKER_TOKEN }));
 
   app.use("/api", (_req, res) => {

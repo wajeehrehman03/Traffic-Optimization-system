@@ -115,3 +115,16 @@ def test_nothing_pending_sends_nothing():
     up = make(server, [])
     up.want_config = False
     assert up.send_once() and server.requests == []
+
+
+def test_previews_are_sent_once_newest_only_and_polls_go_out_when_idle():
+    server = FakeServer()
+    up = make(server, [])
+    up.want_config = False
+    up.submit(preview={"cameraId": "CAM-001-N", "jpeg": "old"})
+    up.submit(preview={"cameraId": "CAM-001-N", "jpeg": "new"})
+    assert up.send_once()
+    assert [p["jpeg"] for p in server.requests[-1][1]["previews"]] == ["new"]
+    assert up.send_once() and len(server.requests) == 1           # nothing pending, no poll
+    assert up.send_once(poll=True) and len(server.requests) == 2  # poll asks for preview requests
+    assert server.requests[-1][1]["previews"] == []

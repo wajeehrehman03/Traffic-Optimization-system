@@ -17,6 +17,7 @@ import httpx
 BACKOFF_MIN_S = 1.0
 BACKOFF_MAX_S = 30.0
 BUFFER_SECONDS = 600
+POLL_INTERVAL_S = 5.0     # a lightweight message at least this often, so preview requests reach the worker quickly
 
 
 class Uplink:
@@ -33,6 +34,8 @@ class Uplink:
         self.snap_seq = 0
         self.pending_state: dict | None = None
         self.pending_cameras: dict[str, dict] = {}
+        self.pending_previews: dict[str, dict] = {}   # newest frame per camera only (never buffered)
+        self.last_sent_at = 0.0
         self.snapshots: deque[dict] = deque(maxlen=max(1, int(BUFFER_SECONDS / max(snapshot_interval_s, 1))))
         self.want_config = True
         self.failures = 0
@@ -45,7 +48,7 @@ class Uplink:
 
     # Producer side (inference thread) -------------------------------------------------------------------------
     def submit(self, state: dict | None = None, snapshot: dict | None = None, cameras: list[dict] | None = None,
-               want_config: bool = False) -> None:
+               want_config: bool = False, preview: dict | None = None) -> None:
         with self._lock:
             if state is not None:
                 self.pending_state = state
@@ -54,13 +57,17 @@ class Uplink:
                 self.snapshots.append({**snapshot, "seq": self.snap_seq})
             for c in cameras or []:
                 self.pending_cameras[c["id"]] = c
+            if preview is not None:
+                self.pending_previews[preview["cameraId"]] = preview
             self.want_config = self.want_config or want_config
         self._wake.set()
 
     # Sender side ----------------------------------------------------------------------------------------------
-    def _next_payload(self) -> dict | None:
+    def _next_payload(self, poll: bool = False) -> dict | None:
         with self._lock:
-            if self.pending_state is None and not self.snapshots and not self.pending_cameras and not self.want_config:
+            idle = (self.pending_state is None and not self.snapshots and not self.pending_cameras
+                    and not self.pending_previews and not self.want_config)
+            if idle and not poll:
                 return None
             self.seq += 1
             self._inflight_state = self.pending_state
@@ -71,6 +78,7 @@ class Uplink:
                 "state": {**self.pending_state, "seq": self.seq} if self.pending_state else None,
                 "snapshots": list(self.snapshots)[:12],   # oldest first, bounded request size
                 "cameras": list(self.pending_cameras.values()),
+                "previews": list(self.pending_previews.values()),
                 "wantConfig": self.want_config,
             }
 
@@ -84,12 +92,15 @@ class Uplink:
             for c in payload["cameras"]:
                 if self.pending_cameras.get(c["id"]) == c:
                     del self.pending_cameras[c["id"]]
+            for p in payload["previews"]:
+                if self.pending_previews.get(p["cameraId"]) is p:
+                    del self.pending_previews[p["cameraId"]]
             if payload["wantConfig"]:
                 self.want_config = False
 
-    def send_once(self) -> bool:
-        """Sends one message if anything is pending. Returns True on success (or nothing to send)."""
-        payload = self._next_payload()
+    def send_once(self, poll: bool = False) -> bool:
+        """Sends one message if anything is pending (or `poll`). Returns True on success (or nothing to send)."""
+        payload = self._next_payload(poll)
         if payload is None:
             return True
         try:
@@ -102,6 +113,7 @@ class Uplink:
             return False
         self.failures = 0
         self.sent += 1
+        self.last_sent_at = time.monotonic()
         self._acknowledge(payload)
         self.on_response(res.json())
         return True
@@ -113,10 +125,12 @@ class Uplink:
         while not self._stop.is_set():
             self._wake.wait(timeout=1.0)
             self._wake.clear()
+            poll = time.monotonic() - self.last_sent_at >= POLL_INTERVAL_S
             while not self._stop.is_set():
-                if not self.send_once():
+                if not self.send_once(poll):
                     self.sleep(self.backoff_s())
                     continue
+                poll = False
                 with self._lock:
                     more = bool(self.snapshots) or self.pending_state is not None
                 if not more:

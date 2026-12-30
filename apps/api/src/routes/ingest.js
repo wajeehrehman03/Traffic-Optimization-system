@@ -9,6 +9,8 @@ const CAMERA = /^CAM-\d{3}-[NESW]$/;
 const LANE = /^[A-Z]\d{1,2}$/;
 const CAMERA_STATUS = ["ACTIVE", "OFFLINE", "UNCALIBRATED"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const MAX_PREVIEW_CHARS = 300_000; // ~220 KB JPEG; well under the 1 MiB Firestore document limit
 const isoDate = (v) => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 export function requireWorker(token = process.env.WORKER_TOKEN) {
@@ -57,6 +59,13 @@ export function validatePayload(b) {
         || (c.lastFrameAt != null && !isoDate(c.lastFrameAt))) return "invalid_cameras";
     }
   }
+  if (b.previews !== undefined) {
+    if (!Array.isArray(b.previews) || b.previews.length > 4) return "invalid_previews";
+    for (const p of b.previews) {
+      if (!CAMERA.test(p?.cameraId || "") || typeof p.jpeg !== "string" || p.jpeg.length > MAX_PREVIEW_CHARS
+        || !BASE64.test(p.jpeg) || !isoDate(p.capturedAt) || !num(p.vehicles ?? 0, 1000)) return "invalid_previews";
+    }
+  }
   return null;
 }
 
@@ -68,7 +77,8 @@ export function ingestRouter({ traffic, workerToken }) {
     if (error) return res.status(400).json({ error });
     const meta = { workerId: b.workerId, bootId: b.bootId || "default" };
 
-    const result = { ok: true, seq: b.seq, stateDuplicate: false, snapshotsApplied: 0, unknownCameras: [], commands: [] };
+    const result = { ok: true, seq: b.seq, stateDuplicate: false, snapshotsApplied: 0, unknownCameras: [],
+      previewsWritten: 0, commands: [] };
     if (b.state) result.stateDuplicate = (await traffic.applyState(b.state, meta)).duplicate;
     for (const s of b.snapshots || []) {
       if (!(await traffic.applySnapshot(s, meta)).duplicate) result.snapshotsApplied += 1;
@@ -76,6 +86,15 @@ export function ingestRouter({ traffic, workerToken }) {
     for (const c of b.cameras || []) {
       if (!(await traffic.updateCameraStatus(c))) result.unknownCameras.push(c.id);
     }
+    // Preview frames are written only for cameras someone is currently watching (VD-04).
+    const watched = await traffic.previewCameras();
+    for (const p of b.previews || []) {
+      if (watched.includes(p.cameraId)) {
+        await traffic.writePreview(p);
+        result.previewsWritten += 1;
+      }
+    }
+    result.previewCameras = watched;
     if (b.wantConfig) result.cameras = await traffic.listCameras();
     return res.json(result);
   });

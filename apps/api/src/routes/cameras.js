@@ -1,4 +1,5 @@
 // /api/admin/cameras - camera registration (VD-01 enabler, PID7, Sequence 2).
+// /api/cameras/:id/preview - on-demand annotated preview (VD-04).
 import { Router } from "express";
 import { requireAuth, requireRole } from "../auth.js";
 import { parseRtsp } from "../rtsp.js";
@@ -36,6 +37,26 @@ export function adminCamerasRouter({ auth, store }) {
     await store.addAudit({ actorUid: req.user.uid, actorRole: req.user.role, action: "CAMERA_REMOVED",
       target: `cameras/${req.params.id}` });
     return res.status(204).end();
+  });
+
+  return r;
+}
+
+export const PREVIEW_WINDOW_MS = 60_000;
+
+// Staff ask for the annotated preview of one camera. The request lapses after 60 s unless renewed, so the worker
+// stops uploading frames when nobody is watching (Spark plan: preview writes only while viewed).
+export function camerasRouter({ auth, store }) {
+  const r = Router();
+  r.use(requireAuth(auth), requireRole("ADMIN", "OPERATOR"));
+
+  r.post("/:id/preview", async (req, res) => {
+    const { action = "start" } = req.body || {};
+    if (!["start", "stop"].includes(action)) return res.status(400).json({ error: "invalid_action" });
+    if (!(await store.getCamera(req.params.id))) return res.status(404).json({ error: "not_found" });
+    const until = action === "start" ? Date.now() + PREVIEW_WINDOW_MS : null;
+    await store.setPreviewRequest(req.params.id, until);
+    return res.json({ id: req.params.id, previewRequestedUntil: until });
   });
 
   return r;

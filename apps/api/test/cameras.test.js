@@ -76,3 +76,28 @@ describe("POST /api/admin/cameras", () => {
     expect(store.cameras["CAM-001-S"]).toBeUndefined();
   });
 });
+
+describe("POST /api/cameras/:id/preview (VD-04)", () => {
+  const preview = (body, token = "op1:OPERATOR", id = "CAM-001-N") =>
+    request(app).post(`/api/cameras/${id}/preview`).set("Authorization", `Bearer ${token}`).send(body);
+
+  beforeEach(async () => {
+    store.cameras["CAM-001-N"] = { status: "ACTIVE" };
+    store.setPreviewRequest = async (id, until) => { store.cameras[id].previewRequestedUntil = until; };
+  });
+
+  it("staff start a 60 s preview window and can stop it", async () => {
+    const before = Date.now();
+    const res = await preview({ action: "start" });
+    expect(res.status).toBe(200);
+    expect(store.cameras["CAM-001-N"].previewRequestedUntil).toBeGreaterThanOrEqual(before + 60_000);
+    await preview({ action: "stop" }, "admin1:ADMIN");
+    expect(store.cameras["CAM-001-N"].previewRequestedUntil).toBeNull();
+  });
+
+  it("is refused for REPORTER, unknown cameras and bad actions", async () => {
+    expect((await preview({ action: "start" }, "rep1:REPORTER")).status).toBe(403);
+    expect((await preview({ action: "start" }, "op1:OPERATOR", "CAM-404-N")).status).toBe(404);
+    expect((await preview({ action: "record" })).status).toBe(400);
+  });
+});
