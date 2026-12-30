@@ -22,7 +22,7 @@ def run(d, seconds, sample, start=0, tracks=None):
 
 
 rng = random.Random(3)
-normal = lambda t, lane: {"density": 0.3 + rng.uniform(-0.05, 0.05), "queue": rng.randint(0, 2), "speed": 8.0, "green": t % 60 < 30}
+normal = lambda t, lane: {"density": 0.1 + rng.uniform(-0.05, 0.05), "queue": rng.randint(0, 2), "speed": 8.0, "green": t % 60 < 30}
 
 
 def test_robust_z_and_baseline():
@@ -54,17 +54,26 @@ def test_congestion_after_two_consecutive_high_windows_within_30_s():
     d = detector()
     run(d, 600, normal)                                              # build the baseline
     onset = 600
-    alerts = run(d, 60, lambda t, l: {"density": 0.9 if l == "N1" else 0.3, "queue": 2, "speed": 8.0, "frame": True}, start=onset)
+    alerts = run(d, 60, lambda t, l: {"density": 0.9 if l == "N1" else 0.1, "queue": 2, "speed": 8.0, "frame": True}, start=onset)
     cong = [a for a in alerts if a.type == "CONGESTION"]
     assert cong and cong[0].lane_id == "N1" and cong[0].severity == "MEDIUM" and cong[0].rule == "robust_z"
     assert cong[0].detected_at - onset <= 30                         # Table 68: <= 30 s
     assert len([a for a in alerts if a.type == "CONGESTION"]) == 1  # one alert, not one per window
 
 
+def test_mad_floor_is_one_vehicle_per_lane():
+    d = AnomalyDetector("INT-001", None, {"N1": {"capacity": 8}, "E1": {"capacity": 4}})
+    assert d.mad_floor == {"N1": 0.125, "E1": 0.25} and not d.phase_aware
+    steady = lambda t, l: {"density": 0.1, "queue": 0, "speed": 8.0}
+    run(d, 600, steady)                                              # MAD 0: only the floor limits z
+    two_more = lambda t, l: {"density": 0.1 + 2 * d.mad_floor[l], "queue": 0, "speed": 8.0}
+    assert run(d, 60, two_more, start=600) == []                     # two extra vehicles are ordinary traffic
+
+
 def test_queue_growth_raises_congestion_to_high():
     d = detector()
     run(d, 600, normal)
-    growing = lambda t, l: {"density": 0.31, "queue": (t - 600) // WINDOW_S + 1 if l == "E1" else 1, "speed": 8.0}
+    growing = lambda t, l: {"density": 0.11, "queue": (t - 600) // WINDOW_S + 1 if l == "E1" else 1, "speed": 8.0}
     alerts = run(d, 80, growing, start=600)
     high = [a for a in alerts if a.type == "CONGESTION" and a.severity == "HIGH"]
     assert high and high[0].lane_id == "E1" and high[0].rule == "queue_growth"
@@ -99,7 +108,7 @@ def test_dropout_is_data_quality_and_never_congestion():
 def test_low_speed_during_green_suggests_an_accident():
     d = detector()
     run(d, 600, normal)
-    crawl = lambda t, l: {"density": 0.3, "queue": 1, "speed": 1.0 if l == "N1" else 8.0, "green": True}
+    crawl = lambda t, l: {"density": 0.1, "queue": 1, "speed": 1.0 if l == "N1" else 8.0, "green": True}
     alerts = run(d, 130, crawl, start=600)
     acc = [a for a in alerts if a.type == "ACCIDENT"]
     assert acc and acc[0].lane_id == "N1" and acc[0].detected_at - 600 <= 130
@@ -108,7 +117,7 @@ def test_low_speed_during_green_suggests_an_accident():
 def test_alert_can_repeat_only_after_the_condition_has_been_quiet():
     d = detector()
     run(d, 600, normal)
-    jam = lambda t, l: {"density": 0.9 if l == "N1" else 0.3, "queue": 2, "speed": 8.0}
+    jam = lambda t, l: {"density": 0.9 if l == "N1" else 0.1, "queue": 2, "speed": 8.0}
     first = run(d, 60, jam, start=600)
     run(d, (FORGET_AFTER_CLEAR_WINDOWS + 2) * WINDOW_S, normal, start=660)
     again = run(d, 60, jam, start=660 + (FORGET_AFTER_CLEAR_WINDOWS + 2) * WINDOW_S)

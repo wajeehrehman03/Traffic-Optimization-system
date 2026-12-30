@@ -5,8 +5,14 @@ frames received). Baseline: the last 60 non-anomalous windows (10 min) per lane,
 median and median absolute deviation (MAD); windows that look anomalous - or arrive while an alert is active - are
 never learned, so the baseline does not drift towards an incident.
 
+Calibration (S5-8, docs/results/ad01-calibration.md, 240 incident-free SUMO lane-hours): the MAD floor decides the
+false-alarm rate. A floor of one vehicle in the detection zone (1 / lane capacity) keeps ordinary arrivals - one car
+more or less than usual - from looking anomalous; with that floor z > 4.0 gave 0.19 false alerts per lane-hour and
+detected every injected surge within 50-70 s. Separate baselines for mostly-green and mostly-red windows (phase_aware)
+did not lower the false-alarm rate, so they are off by default.
+
 Rules (Table 68):
-  primary   CONGESTION     robust z-score of density > Z_T (3.5) in 2 consecutive windows           -> MEDIUM
+  primary   CONGESTION     robust z-score of density > Z_T (4.0) in 2 consecutive windows           -> MEDIUM
   primary   BREAKDOWN      a vehicle stationary >= 15 s, > 15 m before the stop line, no vehicle within 30 m
                            ahead (uncalibrated cameras: 10% and 20% of the lane length)              -> HIGH
   primary   DATA_QUALITY   no frames in 2 consecutive windows; other rules suspended for that camera
@@ -22,8 +28,8 @@ from dataclasses import dataclass, field
 WINDOW_S = 10
 BASELINE_WINDOWS = 60
 MIN_BASELINE = 12                 # 2 minutes of history before the z-score rule is evaluated
-Z_THRESHOLD = 3.5
-MAD_FLOOR = 0.02                  # density units; avoids infinite z on perfectly steady lanes
+Z_THRESHOLD = 4.0                 # design value 3.5, raised after calibration
+MAD_FLOOR = 0.02                  # density units; avoids infinite z on perfectly steady lanes (robust_z default)
 MAD_SCALE = 0.6745                # robust z = 0.6745 (x - median) / MAD
 QUEUE_RISE_WINDOWS = 6
 QUEUE_CAPACITY_SHARE = 0.6
@@ -36,10 +42,10 @@ FORGET_AFTER_CLEAR_WINDOWS = 30   # a lane can raise the same alert type again a
 SEVERITY_RANK = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
 
 
-def robust_z(x: float, values) -> float:
+def robust_z(x: float, values, mad_floor: float = MAD_FLOOR) -> float:
     med = statistics.median(values)
     mad = statistics.median(abs(v - med) for v in values)
-    return MAD_SCALE * (x - med) / max(mad, MAD_FLOOR)
+    return MAD_SCALE * (x - med) / max(mad, mad_floor)
 
 
 @dataclass
@@ -79,8 +85,8 @@ class Baseline:
     def ready(self) -> bool:
         return len(self.values) >= MIN_BASELINE
 
-    def z(self, x: float) -> float:
-        return robust_z(x, self.values) if self.ready() else 0.0
+    def z(self, x: float, mad_floor: float = MAD_FLOOR) -> float:
+        return robust_z(x, self.values, mad_floor) if self.ready() else 0.0
 
     def mean(self) -> float | None:
         return round(sum(self.values) / len(self.values), 4) if self.values else None
@@ -111,13 +117,16 @@ class AnomalyDetector:
     """One detector per camera (or per simulated junction). Feed one sample per lane per second with `add`, call `tick`
     every second; it closes windows every WINDOW_S and returns new or upgraded alerts."""
 
-    def __init__(self, intersection_id: str, camera_id: str | None, lanes: dict[str, dict], z_threshold: float = Z_THRESHOLD):
+    def __init__(self, intersection_id: str, camera_id: str | None, lanes: dict[str, dict], z_threshold: float = Z_THRESHOLD,
+                 phase_aware: bool = False, mad_floor: float | None = None):
         self.intersection_id = intersection_id
         self.camera_id = camera_id
         self.lanes = lanes                                   # lane id -> {"capacity": vehicles, "lengthM"|"lengthPx": ...}
         self.z_threshold = z_threshold
         self.windows = {l: LaneWindows() for l in lanes}
-        self.baselines = {l: Baseline() for l in lanes}
+        self.phase_aware = phase_aware
+        self.mad_floor = {l: mad_floor or 1 / cfg.get("capacity", 8) for l, cfg in lanes.items()}   # default: one vehicle
+        self.baselines = {l: {True: Baseline(), False: Baseline()} for l in lanes}   # keyed by "mostly green"
         self.history = {l: deque(maxlen=LOW_SPEED_WINDOWS) for l in lanes}
         self.high_z = defaultdict(int)
         self.no_frames = 0
@@ -199,8 +208,8 @@ class AnomalyDetector:
             self._settle(firing)
             return
         for lane, w in windows.items():
-            b = self.baselines[lane]
-            z = b.z(w.density)
+            b = self.baselines[lane][self.phase_aware and w.green_share >= 0.5]
+            z = b.z(w.density, self.mad_floor[lane])
             self.last_z[lane] = round(z, 2)
             anomalous = z > self.z_threshold
             self.high_z[lane] = self.high_z[lane] + 1 if anomalous else 0
