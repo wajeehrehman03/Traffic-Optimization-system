@@ -29,6 +29,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "auditLogs/a1"), { action: "TEST" });
     await setDoc(doc(db, "hourlyAggregates/INT-001_2026123015"), { vehicles: 8 });
     await setDoc(doc(db, "trafficSnapshots/s1"), { vehicles: 4 });
+    await setDoc(doc(db, "cameraPreviews/CAM-001-N"), { jpeg: "abc" });
   });
 });
 
@@ -59,6 +60,14 @@ describe("intersections and cameras", () => {
   });
   it("a token without a valid role claim is refused", async () => {
     await assertFails(getDoc(doc(as("op1", "SUPERUSER"), "intersections/INT-001")));
+  });
+});
+
+describe("camera previews", () => {
+  it("are readable by staff only and never writable by clients", async () => {
+    await assertSucceeds(getDoc(doc(as("op1", "OPERATOR"), "cameraPreviews/CAM-001-N")));
+    await assertFails(getDoc(doc(as("rep1", "REPORTER"), "cameraPreviews/CAM-001-N")));
+    await assertFails(setDoc(doc(as("op1", "OPERATOR"), "cameraPreviews/CAM-001-N"), { jpeg: "x" }));
   });
 });
 
