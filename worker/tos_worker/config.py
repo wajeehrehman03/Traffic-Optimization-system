@@ -5,6 +5,9 @@ from dataclasses import dataclass, field
 VEHICLE_PROMPTS = ("car", "motorcycle", "bus", "truck", "auto rickshaw")
 EMERGENCY_PROMPTS = ("ambulance", "fire engine", "police vehicle")
 
+# Same thresholds as packages/shared (DM-01): green < 0.40 <= amber <= 0.70 < red.
+DENSITY_THRESHOLDS = {"amber": 0.4, "red": 0.7}
+
 
 @dataclass(frozen=True)
 class WorkerConfig:
