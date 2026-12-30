@@ -1,0 +1,100 @@
+{
+  "classes": {
+    "car": {
+      "precision": 0.7856,
+      "recall": 0.5544,
+      "f1": 0.65,
+      "tp": 1081,
+      "fp": 295,
+      "fn": 869,
+      "ap50": 0.613,
+      "instances": 1950,
+      "threshold": 0.2,
+      "meetsTarget": false
+    },
+    "motorcycle": {
+      "precision": 0.7604,
+      "recall": 0.5959,
+      "f1": 0.6682,
+      "tp": 438,
+      "fp": 138,
+      "fn": 297,
+      "ap50": 0.6454,
+      "instances": 735,
+      "threshold": 0.2,
+      "meetsTarget": false
+    },
+    "bus": {
+      "precision": 0.8369,
+      "recall": 0.6994,
+      "f1": 0.762,
+      "tp": 349,
+      "fp": 68,
+      "fn": 150,
+      "ap50": 0.7645,
+      "instances": 499,
+      "threshold": 0.4,
+      "meetsTarget": false
+    },
+    "truck": {
+      "precision": 0.6408,
+      "recall": 0.3489,
+      "f1": 0.4518,
+      "tp": 239,
+      "fp": 134,
+      "fn": 446,
+      "ap50": 0.3531,
+      "instances": 685,
+      "threshold": 0.2,
+      "meetsTarget": false
+    },
+    "auto rickshaw": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tp": 0,
+      "fp": 54,
+      "fn": 0,
+      "ap50": 0.0,
+      "instances": 0,
+      "threshold": 0.2,
+      "meetsTarget": false
+    }
+  },
+  "map50": 0.594,
+  "map50MeetsTarget": false,
+  "images": 1640,
+  "iouThreshold": 0.5,
+  "confusion": {
+    "car": {
+      "car": 1066,
+      "auto rickshaw": 15,
+      "truck": 37,
+      "missed": 818,
+      "bus": 6,
+      "motorcycle": 8
+    },
+    "motorcycle": {
+      "missed": 293,
+      "motorcycle": 434,
+      "car": 7,
+      "auto rickshaw": 1
+    },
+    "bus": {
+      "truck": 39,
+      "bus": 334,
+      "missed": 124,
+      "car": 1,
+      "auto rickshaw": 1
+    },
+    "truck": {
+      "missed": 345,
+      "truck": 206,
+      "bus": 33,
+      "car": 92,
+      "auto rickshaw": 8,
+      "motorcycle": 1
+    },
+    "auto rickshaw": {}
+  }
+}

@@ -62,6 +62,26 @@ def load_dataset(labels_dir: str, preds_dir: str) -> dict[str, tuple[list, list]
     return {s: (read_yolo(labels / f"{s}.txt", False), read_yolo(preds / f"{s}.txt", True)) for s in stems}
 
 
+def image_sizes(images_dir: str) -> dict[str, tuple[int, int]]:
+    import cv2
+
+    out = {}
+    for p in Path(images_dir).iterdir():
+        img = cv2.imread(str(p), cv2.IMREAD_REDUCED_GRAYSCALE_8)
+        if img is not None:
+            out[p.stem] = (img.shape[1] * 8, img.shape[0] * 8)     # approximate full size from the 1/8 decode
+    return out
+
+
+def filter_min_size(data: dict, sizes: dict[str, tuple[int, int]], min_pixels: float) -> dict:
+    """Drops ground-truth and predicted boxes smaller than min_pixels (area in image pixels) - the same idea as
+    COCO's small / medium / large split (32 x 32 = 1024). Applied to both sides, so no box is unfairly penalised."""
+    def keep(stem, box):
+        w, h = sizes.get(stem, (1, 1))
+        return box[2] * w * box[3] * h >= min_pixels
+    return {s: ([g for g in gts if keep(s, g[1])], [p for p in preds if keep(s, p[1])]) for s, (gts, preds) in data.items()}
+
+
 def match_class(data, cls: int):
     """Greedy matching by confidence for one class. Returns (scores, is_tp) over predictions and the GT count."""
     scores, tps, n_gt = [], [], 0
@@ -198,17 +218,23 @@ def main(argv=None) -> None:
     p.add_argument("--predictions", required=True, help="prediction directory (read, or written with --predict)")
     p.add_argument("--predict", metavar="IMAGES", help="run YOLOE on this image directory first")
     p.add_argument("--model", default="yoloe-11s-seg_openvino_model")
+    p.add_argument("--device", default="intel:gpu", help="intel:gpu | intel:cpu | cuda:0")
+    p.add_argument("--imgsz", type=int, default=480)
     p.add_argument("--thresholds", help="JSON file with per-class thresholds (from --sweep)")
     p.add_argument("--sweep", action="store_true", help="choose per-class thresholds on this (calibration) split")
     p.add_argument("--out", help="write the JSON report here")
+    p.add_argument("--images", help="image folder (needed for --min-pixels)")
+    p.add_argument("--min-pixels", type=float, help="ignore boxes smaller than this area, e.g. 1024 = COCO medium+large")
     a = p.parse_args(argv)
     if a.predict:
-        print(f"wrote predictions for {write_predictions(a.model, a.predict, a.predictions)} images")
+        print(f"wrote predictions for {write_predictions(a.model, a.predict, a.predictions, a.device, a.imgsz)} images")
         if not a.labels:
             return
     if not a.labels:
         p.error("--labels is required to evaluate")
     data = load_dataset(a.labels, a.predictions)
+    if a.min_pixels:
+        data = filter_min_size(data, image_sizes(a.images), a.min_pixels)
     if a.sweep:
         print(json.dumps(sweep_thresholds(data), indent=2))
         return

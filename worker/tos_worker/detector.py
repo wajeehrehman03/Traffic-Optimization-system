@@ -50,7 +50,7 @@ class YoloeDetector:
     """Loads YOLOE once and runs detection + tracking on each sampled frame."""
 
     def __init__(self, model_path: str, device: str = "intel:gpu", imgsz: int = 480, conf: float = 0.25,
-                 prompt_set: str = "default", class_thresholds: dict[str, float] | None = None):
+                 prompt_set: str = "default", class_thresholds: dict[str, float] | None = None, half: bool = False):
         from ultralytics import YOLO, YOLOE  # heavy import kept local so tests run without it
 
         self.aliases = alias_map(prompt_set)
@@ -58,11 +58,12 @@ class YoloeDetector:
             prompts = prompt_list(prompt_set)
             self.model = YOLOE(model_path)
             self.model.set_classes(prompts, self.model.get_text_pe(prompts))
-            self.device = "cpu"
+            self.device = "cpu" if device.startswith("intel") else device   # e.g. cuda:0 on a GPU machine
         else:
             self.model = YOLO(model_path, task="segment")
             self.device = device
         self.imgsz = imgsz
+        self.half = half and str(self.device).startswith("cuda")              # FP16 only on NVIDIA GPUs
         self.class_thresholds = class_thresholds
         # The model runs at the lowest class threshold; stricter classes are filtered afterwards.
         self.conf = min(class_thresholds.values()) if class_thresholds else conf
@@ -70,6 +71,6 @@ class YoloeDetector:
 
     def track(self, frame) -> list[Detection]:
         result = self.model.track(frame, persist=True, tracker="bytetrack.yaml", imgsz=self.imgsz, conf=self.conf,
-                                  device=self.device, verbose=False)[0]
+                                  device=self.device, half=self.half, verbose=False)[0]
         dets = to_detections(result, self.names, aliases=self.aliases)
         return apply_class_thresholds(dets, self.class_thresholds) if self.class_thresholds else dets
