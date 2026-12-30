@@ -90,11 +90,35 @@ export function firestoreStore(db) {
       await db.collection("dailyAggregates").doc(`${doc.intersectionId}_${doc.dateKey}`).set({ ...doc,
         date: Timestamp.fromMillis(dateMs), builtAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(dateMs + 730 * 86_400_000) });
     },
-    // dailyAggregates for one intersection and [fromMs, toMs) (<= 31 documents; index intersectionId ASC, date ASC).
-    async dailyAggregates(intersectionId, fromMs, toMs) {
+    // dailyAggregates for one intersection and [fromMs, toMs) (<= `max` documents: 31 for the API, 366 for reports;
+    // index intersectionId ASC, date ASC).
+    async dailyAggregates(intersectionId, fromMs, toMs, max = 31) {
       const snap = await db.collection("dailyAggregates").where("intersectionId", "==", intersectionId)
-        .where("date", ">=", Timestamp.fromMillis(fromMs)).where("date", "<", Timestamp.fromMillis(toMs)).orderBy("date").limit(31).get();
+        .where("date", ">=", Timestamp.fromMillis(fromMs)).where("date", "<", Timestamp.fromMillis(toMs)).orderBy("date").limit(max).get();
       return snap.docs.map((d) => ({ ...d.data(), dateMs: d.data().date.toMillis() }));
+    },
+    // Emergency events of one intersection in [fromMs, toMs), oldest first, cursor pages of 200 (HR-03 report).
+    async emergencyHistory(intersectionId, fromMs, toMs) {
+      const rows = [];
+      let q = db.collection("emergencyEvents").where("intersectionId", "==", intersectionId)
+        .where("createdAt", ">=", Timestamp.fromMillis(fromMs)).where("createdAt", "<", Timestamp.fromMillis(toMs))
+        .orderBy("createdAt", "desc").limit(200);
+      for (;;) {
+        const snap = await q.get();
+        rows.push(...snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+        if (snap.size < 200) return rows.reverse();
+        q = q.startAfter(snap.docs[snap.docs.length - 1]);
+      }
+    },
+    // HR-03: reports/{id} records (rate limit and history; files are downloaded directly - no Cloud Storage on Spark).
+    async countRecentReports(uid, sinceMs) {
+      const snap = await db.collection("reports").where("requestedBy", "==", uid)
+        .where("createdAt", ">=", Timestamp.fromMillis(sinceMs)).count().get();
+      return snap.data().count;
+    },
+    async addReport({ createdAtMs, ...data }) {
+      await db.collection("reports").add({ ...data, createdAt: Timestamp.fromMillis(createdAtMs),
+        expireAt: Timestamp.fromMillis(createdAtMs + 30 * 86_400_000) });
     },
     // AD-03 anomaly history, newest first: optional intersection and type filters on [fromMs, toMs); one page of
     // `limit` after the document `afterId`. Indexes (intersectionId | type | both) + detectedAt DESC.

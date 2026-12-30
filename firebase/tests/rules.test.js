@@ -33,6 +33,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "signalEvents/e1"), { intersectionId: "INT-001", source: "ADAPTIVE" });
     await setDoc(doc(db, "emergencyEvents/x1"), { status: "PENDING_ROUTE" });
     await setDoc(doc(db, "anomalyAlerts/a1"), { status: "ACTIVE" });
+    await setDoc(doc(db, "users/adm1"), { role: "ADMIN", active: true, revokeTime: null });
+    await setDoc(doc(db, "dailyAggregates/INT-001_20261230"), { vehicles: 800 });
+    await setDoc(doc(db, "reports/r1"), { requestedBy: "rep1", status: "READY" });
   });
 });
 
@@ -100,6 +103,19 @@ describe("traffic history", () => {
   it("hourly aggregates are readable by any active role; snapshots are API-only", async () => {
     await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "hourlyAggregates/INT-001_2026123015")));
     await assertFails(getDoc(doc(as("op1", "OPERATOR"), "trafficSnapshots/s1")));
+  });
+  it("daily aggregates are readable by any active role and never writable by clients (HR-02)", async () => {
+    await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "dailyAggregates/INT-001_20261230")));
+    await assertFails(setDoc(doc(as("adm1", "ADMIN"), "dailyAggregates/INT-001_20261230"), { vehicles: 1 }));
+  });
+});
+
+describe("report records (HR-03)", () => {
+  it("the requester and ADMIN can read a record; other users cannot; clients never write", async () => {
+    await assertSucceeds(getDoc(doc(as("rep1", "REPORTER"), "reports/r1")));
+    await assertSucceeds(getDoc(doc(as("adm1", "ADMIN"), "reports/r1")));
+    await assertFails(getDoc(doc(as("op1", "OPERATOR"), "reports/r1")));
+    await assertFails(setDoc(doc(as("rep1", "REPORTER"), "reports/r2"), { requestedBy: "rep1" }));
   });
 });
 

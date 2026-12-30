@@ -65,3 +65,41 @@ describe("heat map and daily rows (HR-02)", () => {
     expect(res.body.rows).toEqual([{ date: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }]);
   });
 });
+
+describe("report export (HR-03)", () => {
+  let added;
+  beforeEach(() => {
+    added = [];
+    Object.assign(store, {
+      async getIntersection(id) { return { id, name: "Akbar Chowk" }; },
+      async countRecentReports(uid) { return uid === "busy" ? 20 : 0; },
+      async addReport(r) { added.push(r); },
+    });
+  });
+  const range = "intersectionId=INT-001&from=2026-12-30T00:00:00Z&to=2026-12-31T00:00:00Z";
+
+  it("returns a CSV or PDF file for ADMIN and REPORTER and records it", async () => {
+    const csv = await get(`/api/reports/export?type=HOURLY&format=csv&${range}`);
+    expect(csv.status).toBe(200);
+    expect(csv.headers["content-type"]).toMatch(/text\/csv/);
+    expect(csv.headers["content-disposition"]).toContain("hourly_INT-001_2026-12-30_2026-12-31.csv");
+    expect(csv.text).toContain("# Hourly report - INT-001 Akbar Chowk");
+    const pdf = await get(`/api/reports/export?type=DAILY&format=pdf&${range}`, "adm1:ADMIN").buffer(true).parse((res, cb) => {
+      const parts = []; res.on("data", (c) => parts.push(c)); res.on("end", () => cb(null, Buffer.concat(parts)));
+    });
+    expect(pdf.headers["content-type"]).toBe("application/pdf");
+    expect(pdf.body.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(added.map((r) => [r.type, r.format, r.status, r.requestedBy])).toEqual([["HOURLY", "CSV", "READY", "rep1"], ["DAILY", "PDF", "READY", "adm1"]]);
+    expect(added[0]).toMatchObject({ rows: 2, intersectionIds: ["INT-001"], storagePath: null });
+  });
+
+  it("refuses OPERATOR, bad parameters, too-long ranges and more than 20 reports an hour", async () => {
+    expect((await get(`/api/reports/export?type=HOURLY&format=csv&${range}`, "op1:OPERATOR")).status).toBe(403);
+    expect((await get(`/api/reports/export?type=YEARLY&format=csv&${range}`)).body.error).toBe("invalid_type");
+    expect((await get(`/api/reports/export?type=HOURLY&format=xlsx&${range}`)).body.error).toBe("invalid_format");
+    const long = await get("/api/reports/export?type=HOURLY&format=csv&intersectionId=INT-001&from=2026-11-01T00:00:00Z&to=2026-12-31T00:00:00Z");
+    expect(long.body).toEqual({ error: "range_too_long", maxDays: 31 });
+    expect((await get(`/api/reports/export?type=HOURLY&format=csv&${range}`, "busy:REPORTER")).status).toBe(429);
+    expect(added).toEqual([]);
+  });
+});
