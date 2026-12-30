@@ -4,6 +4,7 @@ import RequireAuth from "./auth/RequireAuth.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import MapPage from "./pages/MapPage.jsx";
 import CamerasPage from "./pages/CamerasPage.jsx";
+import IntersectionPage from "./pages/IntersectionPage.jsx";
 
 const NAV = [
   { to: "/", label: "City map", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
@@ -43,6 +44,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
+      <Route path="/intersections/:id" element={<RequireAuth><Shell><IntersectionPage /></Shell></RequireAuth>} />
       <Route path="/cameras" element={<RequireAuth roles={["ADMIN"]}><Shell><CamerasPage /></Shell></RequireAuth>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
