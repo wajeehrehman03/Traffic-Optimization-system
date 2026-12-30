@@ -1,0 +1,29 @@
+// Derives the current signal stage and countdown from currentTrafficState.signal (SC-02).
+// The worker writes one document per phase change; GREEN -> YELLOW -> ALL_RED timing follows from greenEndsAt and the
+// clearance times, so the countdown needs no further Firestore writes.
+
+const APPROACH_PHASE = { N: "NS", S: "NS", E: "EW", W: "EW" };
+const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? null);
+
+export function signalStage(signal, now = Date.now()) {
+  const greenEnd = millis(signal?.greenEndsAt);
+  if (!signal?.phase || greenEnd === null) return null;
+  const yellowEnd = greenEnd + (signal.yellowSec ?? 3) * 1000;
+  const allRedEnd = yellowEnd + (signal.allRedSec ?? 2) * 1000;
+  let stage;
+  let endsAt;
+  if (now < greenEnd) [stage, endsAt] = ["GREEN", greenEnd];
+  else if (now < yellowEnd) [stage, endsAt] = ["YELLOW", yellowEnd];
+  else if (now < allRedEnd) [stage, endsAt] = ["ALL_RED", allRedEnd];
+  else [stage, endsAt] = ["WAITING", null];   // next phase change not received yet (worker offline or delayed)
+
+  const approaches = Object.fromEntries(Object.entries(APPROACH_PHASE).map(([a, p]) => {
+    if (p !== signal.phase || stage === "ALL_RED" || stage === "WAITING") return [a, "RED"];
+    return [a, stage];
+  }));
+  return {
+    phase: signal.phase, mode: signal.mode, stage, approaches,
+    remainingSec: endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000)),
+    staleSec: stage === "WAITING" ? Math.round((now - allRedEnd) / 1000) : 0,
+  };
+}
