@@ -6,12 +6,13 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import HourlyChart from "../reports/HourlyChart.jsx";
 import AnomalyHistory from "../reports/AnomalyHistory.jsx";
 import HeatMap from "../reports/HeatMap.jsx";
+import ReportExport from "../reports/ReportExport.jsx";
 import { download, rangeFor, svgToPng } from "../reports/exporters.js";
 
 const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
 
-// HR-01 hourly report: choose intersection and range, view the chart, export PNG or CSV. HR-02 heat map and AD-03 history below.
+// HR-01 hourly report: choose intersection and range, view the chart, export PNG or CSV. HR-02 heat map, HR-03 export (ADMIN, REPORTER) and AD-03 history below.
 export function ReportsView({ intersections, report, loading, error, params, onParams, onExportPng, onExportCsv, chartRef }) {
   const totals = report?.rows?.reduce((t, r) => {
     for (const [k, v] of Object.entries(r.classCounts)) t[k] = (t[k] || 0) + v;
@@ -57,7 +58,7 @@ export function ReportsView({ intersections, report, loading, error, params, onP
 }
 
 export default function ReportsPage() {
-  const { getToken } = useAuth();
+  const { getToken, profile } = useAuth();
   const chartRef = useRef(null);
   const [intersections, setIntersections] = useState([]);
   const [params, setParams] = useState({ intersectionId: "", preset: "7d" });
@@ -100,6 +101,7 @@ export default function ReportsPage() {
       <ReportsView intersections={intersections} {...state} params={params} chartRef={chartRef}
         onParams={(p) => setParams((cur) => ({ ...cur, ...p }))} onExportPng={exportPng} onExportCsv={exportCsv} />
       <HeatMap intersections={intersections} />
+      {["ADMIN", "REPORTER"].includes(profile?.role) && <ReportExport intersections={intersections} />}
       <AnomalyHistory intersections={intersections} />
     </div>
   );

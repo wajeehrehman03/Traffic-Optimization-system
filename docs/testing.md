@@ -39,6 +39,7 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID24 | AD-02 | `apps/api/test-integration/ad02-tid24.it.js`, `apps/api/test/anomalies.test.js` | Automated: 10/10 transitions persisted with who/when, listener <= 147 ms |
 | TID25 | AD-03 | `apps/api/test-integration/ad03-tid25.it.js`, `apps/api/test/anomalies.test.js`, `apps/web/src/reports/AnomalyHistory.test.jsx` | Automated: date range / intersection / type search over 60 alerts, paging returns each match once, CSV equals the query result |
 | TID26 | HR-02 | `apps/api/test-integration/hr02-tid26.it.js`, `apps/api/test/aggregates.test.js`, `apps/api/test/cron.test.js`, `apps/web/src/reports/HeatMap.test.jsx` | Automated: 4 weeks x 2 intersections, all 168 cells equal the hourly-aggregate means, filter works; daily cron idempotent |
+| TID27 | HR-03 | `apps/api/test-integration/hr03-tid27.it.js`, `apps/api/test/reportFiles.test.js`, `apps/web/src/reports/ReportExport.test.jsx` | Automated: 60 days of data; PDF and CSV for 30 / 60 days in <= 343 ms (limit 300 s); rows cover exactly the range; totals equal the aggregate sums. Deviation: files are downloaded directly (no Cloud Storage on the Spark plan) |
 
 Emulator note: for a wrong password the Auth emulator returns `auth/wrong-password`, while production with email
 enumeration protection returns `auth/invalid-credential`. The login page shows "Invalid credentials" for both.

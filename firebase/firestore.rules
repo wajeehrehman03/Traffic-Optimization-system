@@ -28,6 +28,10 @@ service cloud.firestore {
     match /cameraPreviews/{id}      { allow read: if staff(); }
     match /settings/{id}            { allow read: if anyRole(); }
     match /hourlyAggregates/{id}    { allow read: if anyRole(); }
+    match /dailyAggregates/{id}     { allow read: if anyRole(); }   // HR-02
+    match /reports/{id} {                                            // HR-03: own report records; ADMIN sees all
+      allow read: if anyRole() && (resource.data.requestedBy == request.auth.uid || role() == 'ADMIN');
+    }
     match /signalEvents/{id}        { allow read: if anyRole(); }   // SC-04 audit log
     match /emergencyEvents/{id}     { allow read: if anyRole(); }   // EV-01 / EV-02
     match /anomalyAlerts/{id}       { allow read: if anyRole(); }   // AD-01 / AD-02
