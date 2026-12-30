@@ -10,6 +10,8 @@ vi.mock("./GreenLimitsPage.jsx", () => ({ default: () => <p>limits</p> }));
 vi.mock("./SignalAuditPage.jsx", () => ({ default: () => <p>signals</p> }));
 vi.mock("./SettingsPage.jsx", () => ({ default: () => <p>settings</p> }));
 vi.mock("./ReportsPage.jsx", () => ({ default: () => <p>reports</p> }));
+vi.mock("./AlertsPage.jsx", () => ({ default: () => <p>alerts</p> }));
+vi.mock("../emergency/EmergencyAlerts.jsx", () => ({ default: () => null }));
 
 function renderWith(auth, path = "/login") {
   const value = { user: null, profile: null, loading: false, error: null, signIn: vi.fn(), signOut: vi.fn(),
