@@ -6,10 +6,10 @@ import { parseRange, toCsv, toRow } from "../src/routes/reports.js";
 const auth = { async verifyIdToken(token) { const [uid, role] = token.split(":"); return { uid, role }; } };
 const H = (iso, vehicles, sumDensity, samples, maxQueue) => ({ hourStartMs: Date.parse(iso), vehicles, sumDensity, samples, maxQueue,
   classCounts: { car: vehicles - 2, bus: 2 } });
-let app, calls;
+let app, calls, store;
 beforeEach(() => {
   calls = [];
-  const store = { async hourlyAggregates(id, f, t) { calls.push([id, f, t]); return [H("2026-12-30T05:00:00Z", 40, 3, 6, 4), H("2026-12-30T06:00:00Z", 60, 4.2, 6, 7)]; } };
+  store = { async hourlyAggregates(id, f, t) { calls.push([id, f, t]); return [H("2026-12-30T05:00:00Z", 40, 3, 6, 4), H("2026-12-30T06:00:00Z", 60, 4.2, 6, 7)]; } };
   app = createApp({ deps: { auth, store } });
 });
 const get = (path, token = "rep1:REPORTER") => request(app).get(path).set("Authorization", `Bearer ${token}`);
@@ -46,5 +46,22 @@ describe("hourly report (HR-01)", () => {
     expect(parseRange({ intersectionId: "INT-001", from: "2026-12-01", to: "2027-01-01" }).error).toBeUndefined();
     expect(toRow({ hourStartMs: 0, samples: 0 }).meanDensity).toBe(0);
     expect(toCsv("INT-001", []).trim().split("\n")).toHaveLength(1);
+  });
+});
+
+describe("heat map and daily rows (HR-02)", () => {
+  const range = "intersectionId=INT-001&from=2026-12-01T19:00:00.000Z&to=2026-12-29T19:00:00.000Z";
+  it("returns a 7 x 24 grid of mean vehicles from hourly aggregates, for every role", async () => {
+    store.hourlyAggregates = async () => [{ weekday: 2, hour: 9, vehicles: 40 }, { weekday: 2, hour: 9, vehicles: 60 }];
+    const res = await request(app).get(`/api/reports/heatmap?${range}`).set("Authorization", "Bearer r1:REPORTER");
+    expect(res.status).toBe(200);
+    expect(res.body.cells[2][9]).toEqual({ mean: 50, n: 2 });
+    expect(res.body).toMatchObject({ hours: 2, max: 50, intersectionId: "INT-001" });
+    expect((await request(app).get("/api/reports/heatmap?intersectionId=INT-001").set("Authorization", "Bearer r1:REPORTER")).status).toBe(400);
+  });
+  it("lists daily aggregates", async () => {
+    store.dailyAggregates = async () => [{ dateKey: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }];
+    const res = await request(app).get(`/api/reports/daily?${range}`).set("Authorization", "Bearer r1:REPORTER");
+    expect(res.body.rows).toEqual([{ date: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }]);
   });
 });

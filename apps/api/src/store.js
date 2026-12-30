@@ -69,6 +69,33 @@ export function firestoreStore(db) {
         q = q.startAfter(snap.docs[snap.docs.length - 1]);
       }
     },
+    async listIntersectionIds() {
+      const snap = await db.collection("intersections").select().get();
+      return snap.docs.map((d) => d.id).sort();
+    },
+    // count() aggregation queries for one intersection and [fromMs, toMs) (daily job).
+    async countEvents(intersectionId, fromMs, toMs) {
+      const range = (col, field) => db.collection(col).where("intersectionId", "==", intersectionId)
+        .where(field, ">=", Timestamp.fromMillis(fromMs)).where(field, "<", Timestamp.fromMillis(toMs)).count().get();
+      const [a, e] = await Promise.all([range("anomalyAlerts", "detectedAt"), range("emergencyEvents", "createdAt")]);
+      return { anomalies: a.data().count, emergencies: e.data().count };
+    },
+    async dailyExists(ids) {
+      if (!ids.length) return new Set();
+      const snaps = await db.getAll(...ids.map((id) => db.collection("dailyAggregates").doc(id)));
+      return new Set(snaps.filter((s) => s.exists).map((s) => s.id));
+    },
+    // dailyAggregates/{intersectionId}_{yyyyMMdd}; deterministic ID, so re-running a day overwrites it.
+    async setDaily({ dateMs, ...doc }) {
+      await db.collection("dailyAggregates").doc(`${doc.intersectionId}_${doc.dateKey}`).set({ ...doc,
+        date: Timestamp.fromMillis(dateMs), builtAt: FieldValue.serverTimestamp(), expireAt: Timestamp.fromMillis(dateMs + 730 * 86_400_000) });
+    },
+    // dailyAggregates for one intersection and [fromMs, toMs) (<= 31 documents; index intersectionId ASC, date ASC).
+    async dailyAggregates(intersectionId, fromMs, toMs) {
+      const snap = await db.collection("dailyAggregates").where("intersectionId", "==", intersectionId)
+        .where("date", ">=", Timestamp.fromMillis(fromMs)).where("date", "<", Timestamp.fromMillis(toMs)).orderBy("date").limit(31).get();
+      return snap.docs.map((d) => ({ ...d.data(), dateMs: d.data().date.toMillis() }));
+    },
     // AD-03 anomaly history, newest first: optional intersection and type filters on [fromMs, toMs); one page of
     // `limit` after the document `afterId`. Indexes (intersectionId | type | both) + detectedAt DESC.
     async anomalyHistory({ intersectionId, type, fromMs, toMs, limit, afterId }) {
