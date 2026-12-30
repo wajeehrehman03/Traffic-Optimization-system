@@ -1,0 +1,20 @@
+{
+ "calib": {
+  "images": 410,
+  "instances": {
+   "car": 1030,
+   "motorcycle": 184,
+   "bus": 138,
+   "truck": 207
+  }
+ },
+ "test": {
+  "images": 1640,
+  "instances": {
+   "car": 3863,
+   "motorcycle": 825,
+   "bus": 538,
+   "truck": 844
+  }
+ }
+}

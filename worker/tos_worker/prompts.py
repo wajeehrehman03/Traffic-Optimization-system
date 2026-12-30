@@ -15,7 +15,7 @@ PROMPT_SETS: dict[str, dict[str, tuple[str, ...]]] = {
         "car": ("car",),
         "motorcycle": ("motorcycle", "motorbike"),
         "bus": ("bus",),
-        "truck": ("truck",),
+        "truck": ("truck", "lorry", "pickup truck"),
         "auto rickshaw": ("auto rickshaw", "tuk tuk", "three-wheeler"),
         "ambulance": ("ambulance",),
         "fire engine": ("fire engine",),

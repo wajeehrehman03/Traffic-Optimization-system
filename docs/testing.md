@@ -18,10 +18,10 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID3 | VD-01 | `apps/api/test-integration/vd-tid3-tid4-tid7-tid10.it.js`, `apps/api/test/cameras.test.js` | Automated (registration, no credentials stored, worker reports ACTIVE) |
 | TID4 | VD-01 | `apps/api/test-integration/vd-tid3-tid4-tid7-tid10.it.js`, `apps/web/src/pages/CamerasPage.test.jsx` | Automated |
 | TID5 | DM-04 | `apps/api/test-integration/dm04-auth.it.js`, `apps/web/src/pages/LoginPage.test.jsx` | Automated |
-| TID6 | VD-01 | `worker/tos_worker/evaluation.py` (metrics tested in `worker/tests/test_evaluation.py`) | **Pending**: needs the labelled >= 2,000-frame dataset, which does not exist yet |
+| TID6 | VD-01 | `python -m tos_worker.coco_eval_set` + `tos_worker.evaluation`; results in `docs/results/vd01-vd02-accuracy.md` | Executed on 2,050 COCO images with human labels (4 classes): targets not met (mAP50 0.539 deployed / 0.624 V6.1 model; 0.713 for large objects). Auto rickshaw not evaluated (no labelled data) |
 | TID7 | VD-01 | `apps/api/test-integration/vd-tid3-tid4-tid7-tid10.it.js`, `worker/tests/test_tid7_cadence.py` | Automated (no per-frame documents; state <= 1 per uplink interval and only on change; 1 snapshot per window) |
-| TID8 | VD-02 | `worker/tos_worker/evaluation.py` (confusion matrix tested) | **Pending**: same dataset as TID6 |
-| TID9 | VD-03 | `python -m tos_worker.benchmark`; results in `docs/results/vd03-performance.md` | Executed manually (hardware-dependent): latency targets met, 4-stream throughput target not met |
+| TID8 | VD-02 | same as TID6 (confusion matrix, prompt variants) | Executed for 4 classes: weak class truck (truck -> car), prompt variants +0.03 truck AP50 |
+| TID9 | VD-03 | `python -m tos_worker.benchmark` (incl. `--parallel`, `--capacity`); results in `docs/results/vd03-performance.md` | Executed: laptop 56 FPS with 4 cameras (384 px, sub-stream), end-to-end 71 ms; Colab T4: 11l 32.8 ms per frame, 92 frames/s capacity. Per-frame latency under 4-camera load on the laptop not met |
 | TID10 | VD-04 | `apps/api/test-integration/vd-tid3-tid4-tid7-tid10.it.js`, `apps/web/src/preview/LivePreview.test.jsx`; end-to-end in `docs/results/vd04-preview.md` | Automated + measured (preview age 89 ms mean) |
 | TID11 | NFR-06 | `worker/tests/test_tid11_reconnect.py` (20 interruptions of 10-120 s, time scaled 1:100), `worker/tests/test_reconnect.py` | Automated with a simulated camera link (no real RTSP camera available) |
 | TID12 | DM-01 | `apps/api/test-integration/dm01-map.it.js`, `apps/web/src/pages/MapPage.test.jsx` | Automated (12 intersections, listener delivery <= 3 s) |
