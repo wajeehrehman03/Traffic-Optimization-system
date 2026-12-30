@@ -1,0 +1,89 @@
+"""Inference worker entry point: video -> YOLOE + ByteTrack -> lanes -> summaries -> uplink.
+
+    python -m tos_worker --source ../tos-media/mixkit-4401-720.mp4 --camera-config config/CAM-001-N.json --loop
+
+The source may be an RTSP address (credentials from the local environment, never sent to the backend) or a clip.
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import time
+
+from .calibration import homography_of, load_config
+from .config import WorkerConfig
+from .detector import YoloeDetector
+from .lanes import LaneTracker
+from .summary import WindowAggregator, iso
+from .uplink import Uplink
+from .video import VideoSource
+
+log = logging.getLogger("tos_worker")
+CAMERA_OFFLINE_AFTER_S = 10.0
+CAMERA_HEARTBEAT_S = 60.0
+
+
+def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s: float | None) -> dict:
+    if not cfg.worker_token:
+        raise SystemExit("WORKER_TOKEN is not set")
+    camera_id, intersection_id = camera_cfg["cameraId"], camera_cfg["intersectionId"]
+    detector = YoloeDetector(cfg.model_path, cfg.device, cfg.imgsz)
+    lanes = LaneTracker(camera_cfg["lanes"], homography_of(camera_cfg))
+    agg = WindowAggregator(intersection_id, [l["id"] for l in camera_cfg["lanes"]])
+    uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
+                    on_response=lambda body: log.debug("uplink response %s", body)).start()
+    video = VideoSource(source, cfg.sample_fps, loop=loop).start()
+
+    stop = {"flag": False}
+    signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
+    started = last_uplink = last_snapshot = time.time()
+    cam_status, cam_reported_at, frames = None, 0.0, 0
+    try:
+        while not stop["flag"] and (duration_s is None or time.time() - started < duration_s):
+            frame = video.buffer.get(timeout=1.0)
+            now = time.time()
+            status = "ACTIVE" if video.last_frame_at and now - video.last_frame_at < CAMERA_OFFLINE_AFTER_S else "OFFLINE"
+            if status != cam_status or now - cam_reported_at >= CAMERA_HEARTBEAT_S:
+                uplink.submit(cameras=[{"id": camera_id, "status": status,
+                                        "lastFrameAt": iso(video.last_frame_at) if video.last_frame_at else None}])
+                cam_status, cam_reported_at = status, now
+            if frame is None:
+                if video.buffer.closed:
+                    break
+                continue
+            detections = detector.track(frame.image)
+            lanes.update(detections, frame.ts)
+            agg.add(lanes.metrics(frame.ts), detections)
+            frames += 1
+            if now - last_uplink >= cfg.uplink_interval_s:
+                state = agg.state(now, cfg.state_heartbeat_s)
+                if state:
+                    uplink.submit(state=state)
+                last_uplink = now
+            if now - last_snapshot >= cfg.snapshot_interval_s:
+                uplink.submit(snapshot=agg.snapshot(now, lanes.drain_seen()))
+                lanes.prune(now)
+                last_snapshot = now
+    finally:
+        video.stop()
+        uplink.stop()
+    stats = {"frames": frames, "dropped": video.buffer.dropped, "messages": uplink.sent, "failures": uplink.failures}
+    log.info("stopped: %s", stats)
+    return stats
+
+
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(prog="python -m tos_worker")
+    p.add_argument("--source", required=True, help="RTSP address or video file")
+    p.add_argument("--camera-config", required=True, help="camera JSON (lanes, calibration)")
+    p.add_argument("--loop", action="store_true", help="restart a recorded clip at the end")
+    p.add_argument("--duration", type=float, default=None, help="stop after N seconds")
+    p.add_argument("-v", "--verbose", action="store_true")
+    a = p.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    print(run(WorkerConfig(), a.source, load_config(a.camera_config), a.loop, a.duration))
+
+
+if __name__ == "__main__":
+    main()

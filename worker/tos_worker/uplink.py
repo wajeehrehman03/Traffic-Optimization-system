@@ -1,0 +1,132 @@
+"""Worker uplink (S2-7): POST /api/traffic/ingest over outbound HTTPS with the worker token.
+
+Runs on its own thread so a slow network never stalls inference. Only the newest live state is kept; snapshots are
+buffered for up to 10 minutes while the backend is unreachable. Retries back off from 1 s to 30 s. After reconnecting
+the latest state goes first, then buffered snapshots. Every message and snapshot carries a sequence number so the
+backend can ignore duplicates. The response carries configuration (registered cameras) and, later, commands.
+"""
+from __future__ import annotations
+
+import threading
+import time
+from collections import deque
+
+import httpx
+
+BACKOFF_MIN_S = 1.0
+BACKOFF_MAX_S = 30.0
+BUFFER_SECONDS = 600
+
+
+class Uplink:
+    def __init__(self, base_url: str, token: str, worker_id: str, snapshot_interval_s: float = 60,
+                 client: httpx.Client | None = None, sleep=time.sleep, on_response=None):
+        self.url = base_url.rstrip("/") + "/traffic/ingest"
+        self.worker_id = worker_id
+        self.client = client or httpx.Client(timeout=10)
+        self.headers = {"Authorization": f"Bearer {token}"}
+        self.sleep = sleep
+        self.on_response = on_response or (lambda body: None)
+        self.seq = 0
+        self.snap_seq = 0
+        self.pending_state: dict | None = None
+        self.pending_cameras: dict[str, dict] = {}
+        self.snapshots: deque[dict] = deque(maxlen=max(1, int(BUFFER_SECONDS / max(snapshot_interval_s, 1))))
+        self.want_config = True
+        self.failures = 0
+        self.sent = 0
+        self._inflight_state: dict | None = None
+        self._lock = threading.Lock()
+        self._wake = threading.Event()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    # Producer side (inference thread) -------------------------------------------------------------------------
+    def submit(self, state: dict | None = None, snapshot: dict | None = None, cameras: list[dict] | None = None,
+               want_config: bool = False) -> None:
+        with self._lock:
+            if state is not None:
+                self.pending_state = state
+            if snapshot is not None:
+                self.snap_seq += 1
+                self.snapshots.append({**snapshot, "seq": self.snap_seq})
+            for c in cameras or []:
+                self.pending_cameras[c["id"]] = c
+            self.want_config = self.want_config or want_config
+        self._wake.set()
+
+    # Sender side ----------------------------------------------------------------------------------------------
+    def _next_payload(self) -> dict | None:
+        with self._lock:
+            if self.pending_state is None and not self.snapshots and not self.pending_cameras and not self.want_config:
+                return None
+            self.seq += 1
+            self._inflight_state = self.pending_state
+            return {
+                "workerId": self.worker_id,
+                "seq": self.seq,
+                "state": {**self.pending_state, "seq": self.seq} if self.pending_state else None,
+                "snapshots": list(self.snapshots)[:12],   # oldest first, bounded request size
+                "cameras": list(self.pending_cameras.values()),
+                "wantConfig": self.want_config,
+            }
+
+    def _acknowledge(self, payload: dict) -> None:
+        with self._lock:
+            if payload["state"] is not None and self.pending_state is not None and \
+                    {**self.pending_state, "seq": payload["seq"]} == payload["state"]:
+                self.pending_state = None
+            sent_seqs = {s["seq"] for s in payload["snapshots"]}
+            self.snapshots = deque((s for s in self.snapshots if s["seq"] not in sent_seqs), maxlen=self.snapshots.maxlen)
+            for c in payload["cameras"]:
+                if self.pending_cameras.get(c["id"]) == c:
+                    del self.pending_cameras[c["id"]]
+            if payload["wantConfig"]:
+                self.want_config = False
+
+    def send_once(self) -> bool:
+        """Sends one message if anything is pending. Returns True on success (or nothing to send)."""
+        payload = self._next_payload()
+        if payload is None:
+            return True
+        try:
+            res = self.client.post(self.url, json=payload, headers=self.headers)
+            if res.status_code == 401:
+                raise RuntimeError("worker token rejected (401)")
+            res.raise_for_status()
+        except (httpx.HTTPError, RuntimeError):
+            self.failures += 1
+            return False
+        self.failures = 0
+        self.sent += 1
+        self._acknowledge(payload)
+        self.on_response(res.json())
+        return True
+
+    def backoff_s(self) -> float:
+        return min(BACKOFF_MAX_S, BACKOFF_MIN_S * 2 ** max(self.failures - 1, 0))
+
+    def run(self) -> None:
+        while not self._stop.is_set():
+            self._wake.wait(timeout=1.0)
+            self._wake.clear()
+            while not self._stop.is_set():
+                if not self.send_once():
+                    self.sleep(self.backoff_s())
+                    continue
+                with self._lock:
+                    more = bool(self.snapshots) or self.pending_state is not None
+                if not more:
+                    break
+
+    def start(self) -> "Uplink":
+        self._thread = threading.Thread(target=self.run, name="uplink", daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._wake.set()
+        if self._thread:
+            self._thread.join(timeout=15)
+        self.client.close()
