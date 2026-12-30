@@ -15,6 +15,7 @@ from .calibration import homography_of, load_config
 from .config import CLASS_WEIGHTS, WorkerConfig
 from .detector import YoloeDetector
 from .lanes import LaneTracker
+from .pacing import AdaptiveSampler
 from .summary import WindowAggregator, iso
 from .uplink import Uplink
 from .video import VideoSource
@@ -22,6 +23,7 @@ from .video import VideoSource
 log = logging.getLogger("tos_worker")
 CAMERA_OFFLINE_AFTER_S = 10.0
 CAMERA_HEARTBEAT_S = 60.0
+WARMUP_FRAMES = 20   # first inferences compile the model; drops before this are reported separately
 
 
 def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s: float | None) -> dict:
@@ -35,11 +37,12 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     uplink = Uplink(cfg.api_base_url, cfg.worker_token, cfg.worker_id, cfg.snapshot_interval_s,
                     on_response=lambda body: log.debug("uplink response %s", body)).start()
     video = VideoSource(source, cfg.sample_fps, loop=loop).start()
+    sampler = AdaptiveSampler(cfg.sample_fps)
 
     stop = {"flag": False}
     signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
     started = last_uplink = last_snapshot = time.time()
-    cam_status, cam_reported_at, frames = None, 0.0, 0
+    cam_status, cam_reported_at, frames, warmup_dropped = None, 0.0, 0, 0
     try:
         while not stop["flag"] and (duration_s is None or time.time() - started < duration_s):
             frame = video.buffer.get(timeout=1.0)
@@ -53,10 +56,17 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
                 if video.buffer.closed:
                     break
                 continue
+            t0 = time.perf_counter()
             detections = detector.track(frame.image)
             lanes.update(detections, frame.ts)
             agg.add(lanes.metrics(frame.ts), detections)
             frames += 1
+            if frames == WARMUP_FRAMES:
+                warmup_dropped = video.buffer.dropped
+            new_fps = sampler.observe((time.perf_counter() - t0) * 1000)
+            if new_fps is not None:
+                video.set_sample_fps(new_fps)
+                log.info("sampling rate changed to %.1f FPS (mean processing %.1f ms)", new_fps, sampler.ema_ms)
             if now - last_uplink >= cfg.uplink_interval_s:
                 state = agg.state(now, cfg.state_heartbeat_s)
                 if state:
@@ -69,7 +79,9 @@ def run(cfg: WorkerConfig, source: str, camera_cfg: dict, loop: bool, duration_s
     finally:
         video.stop()
         uplink.stop()
-    stats = {"frames": frames, "dropped": video.buffer.dropped, "messages": uplink.sent, "failures": uplink.failures}
+    stats = {"frames": frames, "dropped_warmup": warmup_dropped, "dropped_after_warmup": video.buffer.dropped - warmup_dropped,
+             "messages": uplink.sent, "failures": uplink.failures,
+             "sample_fps": sampler.fps, "rate_changes": sampler.changes, "mean_processing_ms": round(sampler.ema_ms or 0, 1)}
     log.info("stopped: %s", stats)
     return stats
 
