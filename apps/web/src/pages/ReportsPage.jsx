@@ -4,12 +4,13 @@ import { db } from "../firebase.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import HourlyChart from "../reports/HourlyChart.jsx";
+import AnomalyHistory from "../reports/AnomalyHistory.jsx";
 import { download, rangeFor, svgToPng } from "../reports/exporters.js";
 
 const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
 
-// HR-01 hourly report: choose intersection and range, view the chart, export PNG or CSV.
+// HR-01 hourly report: choose intersection and range, view the chart, export PNG or CSV. AD-03 history below.
 export function ReportsView({ intersections, report, loading, error, params, onParams, onExportPng, onExportCsv, chartRef }) {
   const totals = report?.rows?.reduce((t, r) => {
     for (const [k, v] of Object.entries(r.classCounts)) t[k] = (t[k] || 0) + v;
@@ -93,6 +94,11 @@ export default function ReportsPage() {
     download(await res.blob(), `hourly_${params.intersectionId}_${params.preset}.csv`);
   };
 
-  return <ReportsView intersections={intersections} {...state} params={params} chartRef={chartRef}
-    onParams={(p) => setParams((cur) => ({ ...cur, ...p }))} onExportPng={exportPng} onExportCsv={exportCsv} />;
+  return (
+    <div className="space-y-6">
+      <ReportsView intersections={intersections} {...state} params={params} chartRef={chartRef}
+        onParams={(p) => setParams((cur) => ({ ...cur, ...p }))} onExportPng={exportPng} onExportCsv={exportCsv} />
+      <AnomalyHistory intersections={intersections} />
+    </div>
+  );
 }

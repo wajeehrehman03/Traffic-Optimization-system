@@ -69,6 +69,23 @@ export function firestoreStore(db) {
         q = q.startAfter(snap.docs[snap.docs.length - 1]);
       }
     },
+    // AD-03 anomaly history, newest first: optional intersection and type filters on [fromMs, toMs); one page of
+    // `limit` after the document `afterId`. Indexes (intersectionId | type | both) + detectedAt DESC.
+    async anomalyHistory({ intersectionId, type, fromMs, toMs, limit, afterId }) {
+      let q = db.collection("anomalyAlerts");
+      if (intersectionId) q = q.where("intersectionId", "==", intersectionId);
+      if (type) q = q.where("type", "==", type);
+      q = q.where("detectedAt", ">=", Timestamp.fromMillis(fromMs)).where("detectedAt", "<", Timestamp.fromMillis(toMs))
+        .orderBy("detectedAt", "desc").limit(limit);
+      if (afterId) {
+        const after = await db.collection("anomalyAlerts").doc(afterId).get();
+        if (!after.exists) return { rows: [], nextCursor: null };
+        q = q.startAfter(after);
+      }
+      const snap = await q.get();
+      return { rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+        nextCursor: snap.size === limit ? snap.docs[snap.size - 1].id : null };
+    },
     async getEmergency(id) {
       const snap = await db.collection("emergencyEvents").doc(id).get();
       return snap.exists ? { id, ...snap.data() } : null;
