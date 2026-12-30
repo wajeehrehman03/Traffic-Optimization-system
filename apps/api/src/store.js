@@ -104,6 +104,19 @@ export function firestoreStore(db) {
         return true;
       });
     },
+    // AD-02: moves an alert to `to` if it is in one of `from`; null if missing, false if not allowed.
+    async transitionAnomaly(id, from, to, uid, note) {
+      const ref = db.collection("anomalyAlerts").doc(id);
+      return db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (!cur.exists) return null;
+        if (!from.includes(cur.data().status)) return false;
+        const who = to === "ACKNOWLEDGED" ? { acknowledgedBy: uid, acknowledgedAt: FieldValue.serverTimestamp() }
+          : { resolvedBy: uid, resolvedAt: FieldValue.serverTimestamp() };
+        tx.update(ref, { status: to, ...who, ...(note ? { note } : {}) });
+        return true;
+      });
+    },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
         ...entry,
