@@ -2,6 +2,7 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import { authRouter, adminUsersRouter } from "./routes/users.js";
+import { adminCamerasRouter } from "./routes/cameras.js";
 
 // Builds the Express application. Dependencies (Firebase Auth, Firestore store) are injected so tests can use
 // fakes; when omitted they are created lazily from the Firebase Admin SDK.
@@ -21,6 +22,7 @@ export function createApp({ corsOrigins = process.env.CORS_ORIGINS, deps } = {})
   const lazy = deps || lazyDeps();
   app.use("/api/auth", authRouter(lazy));
   app.use("/api/admin/users", adminUsersRouter(lazy));
+  app.use("/api/admin/cameras", adminCamerasRouter(lazy));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "not_found" });

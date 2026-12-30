@@ -1,4 +1,4 @@
-// Firestore data access for users and audit logs (Version 6.1 data model: users/{uid}, auditLogs/{autoId}).
+// Firestore data access (Version 6.1 data model: users/{uid}, auditLogs/{autoId}, intersections, cameras).
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 
 const ONE_YEAR_MS = 365 * 24 * 3600 * 1000;
@@ -18,6 +18,20 @@ export function firestoreStore(db) {
     },
     async updateUser(uid, data) {
       await db.collection("users").doc(uid).set(data, { merge: true });
+    },
+    async getIntersection(id) {
+      const snap = await db.collection("intersections").doc(id).get();
+      return snap.exists ? { id, ...snap.data() } : null;
+    },
+    async getCamera(id) {
+      const snap = await db.collection("cameras").doc(id).get();
+      return snap.exists ? { id, ...snap.data() } : null;
+    },
+    async createCamera(id, data) {
+      await db.collection("cameras").doc(id).create({ ...data, createdAt: FieldValue.serverTimestamp() });
+    },
+    async deleteCamera(id) {
+      await db.collection("cameras").doc(id).delete();
     },
     async addAudit(entry) {
       await db.collection("auditLogs").add({
