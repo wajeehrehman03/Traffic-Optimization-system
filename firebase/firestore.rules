@@ -30,6 +30,7 @@ service cloud.firestore {
     match /hourlyAggregates/{id}    { allow read: if anyRole(); }
     match /signalEvents/{id}        { allow read: if anyRole(); }   // SC-04 audit log
     match /emergencyEvents/{id}     { allow read: if anyRole(); }   // EV-01 / EV-02
+    match /anomalyAlerts/{id}       { allow read: if anyRole(); }   // AD-01 / AD-02
     // trafficSnapshots: no client access (served by the API).
 
     // Everything else, and every client write, is denied.

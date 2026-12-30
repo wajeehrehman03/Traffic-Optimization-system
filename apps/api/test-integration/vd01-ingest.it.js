@@ -142,4 +142,18 @@ describe("ingest -> Firestore", () => {
     expect((await db.collection("emergencyEvents").doc("evA").get()).data().activatedAt).toBeTruthy();
     expect((await db.collection("emergencyEvents").doc("evC").get()).data().status).toBe("CANCELLED");
   });
+
+  it("anomaly alerts: created once with the intersection name, upgraded in place, never downgraded (AD-01)", async () => {
+    await db.collection("intersections").doc("INT-001").set({ name: "Akbar Chowk" });
+    const a = { key: "k1", intersectionId: "INT-001", laneId: "N1", cameraId: "CAM-001-N", type: "CONGESTION", rule: "robust_z",
+      severity: "MEDIUM", detectedAt: "2026-12-30T10:00:00.000Z", details: { z: 4.1 } };
+    await ingest({ workerId: "site-1", bootId: "b1", seq: 1, anomalies: [a] });
+    await ingest({ workerId: "site-1", bootId: "b1", seq: 2, anomalies: [{ ...a, severity: "HIGH", rule: "queue_growth", details: { queue: 7 } }] });
+    const down = await ingest({ workerId: "site-1", bootId: "b1", seq: 3, anomalies: [{ ...a, severity: "LOW" }] });
+    expect(down.body.anomaliesWritten).toBe(0);
+    const docs = await db.collection("anomalyAlerts").get();
+    expect(docs.size).toBe(1);
+    expect(docs.docs[0].data()).toMatchObject({ intersectionName: "Akbar Chowk", severity: "HIGH", rule: "queue_growth",
+      status: "ACTIVE", details: { z: 4.1, queue: 7 }, acknowledgedBy: null });
+  });
 });
