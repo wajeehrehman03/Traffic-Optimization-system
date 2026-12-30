@@ -1,0 +1,3139 @@
+{
+ "summary": {
+  "runs": 10,
+  "laneHours": 320.0,
+  "incidents": 50,
+  "detected": 50,
+  "recall": 1.0,
+  "precision": 0.376,
+  "f1": 0.546,
+  "matchedAlerts": 59,
+  "falseAlerts": 98,
+  "falsePerLaneHour": 0.306,
+  "falseByRule": {
+   "robust_z": 97,
+   "queue_growth": 1
+  },
+  "dropoutReportedAsCongestion": 0,
+  "perType": {
+   "breakdown": {
+    "injected": 20,
+    "detected": 20,
+    "primaryRule": "stationary_vehicle",
+    "primaryWithin30s": 20,
+    "latencyByRule": {
+     "robust_z": {
+      "n": 9,
+      "mean": 322.3,
+      "median": 320.0,
+      "max": 360.0
+     },
+     "stationary_vehicle": {
+      "n": 20,
+      "mean": 16.9,
+      "median": 17.0,
+      "max": 18.0
+     }
+    }
+   },
+   "surge": {
+    "injected": 20,
+    "detected": 20,
+    "primaryRule": "robust_z",
+    "primaryWithin30s": 0,
+    "latencyByRule": {
+     "robust_z": {
+      "n": 20,
+      "mean": 65.0,
+      "median": 60.0,
+      "max": 90.0
+     }
+    }
+   },
+   "dropout": {
+    "injected": 10,
+    "detected": 10,
+    "primaryRule": "no_frames",
+    "primaryWithin30s": 10,
+    "latencyByRule": {
+     "no_frames": {
+      "n": 10,
+      "mean": 20.0,
+      "median": 20.0,
+      "max": 20.0
+     }
+    }
+   }
+  }
+ },
+ "runs": [
+  {
+   "demand": 0.5,
+   "seed": 1,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J2",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 920.0,
+     "key": "SIM-J2-920-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 2362.0,
+     "key": "SIM-J4-2362-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3080.0,
+     "key": "SIM-J2-3080-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "N3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3840.0,
+     "key": "SIM-J3-3840-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3980.0,
+     "key": "SIM-J2-3980-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5290.0,
+     "key": "SIM-J4-5290-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5410.0,
+     "key": "SIM-J4-5410-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6678.0,
+     "key": "SIM-J2-6678-4"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "dropout",
+     "junction": "J2",
+     "lane": null,
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 2344,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 18.0
+     },
+     "primaryLatency": 18.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "N3_J3_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "robust_z": 70.0
+     },
+     "primaryLatency": 70.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 18.0
+     },
+     "primaryLatency": 18.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3080.0,
+     "key": "SIM-J2-3080-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3980.0,
+     "key": "SIM-J2-3980-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5410.0,
+     "key": "SIM-J4-5410-3"
+    }
+   ],
+   "matchedAlerts": 5,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.5,
+   "seed": 2,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 970.0,
+     "key": "SIM-J2-970-1"
+    },
+    {
+     "junction": "J3",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 2360.0,
+     "key": "SIM-J3-2360-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2380.0,
+     "key": "SIM-J2-2380-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 3797.0,
+     "key": "SIM-J4-3797-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4130.0,
+     "key": "SIM-J3-4130-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4200.0,
+     "key": "SIM-J2-4200-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4210.0,
+     "key": "SIM-J1-4210-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5080.0,
+     "key": "SIM-J4-5080-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 5237.0,
+     "key": "SIM-J2-5237-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5400.0,
+     "key": "SIM-J1-5400-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5550.0,
+     "key": "SIM-J2-5550-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "S1_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6720.0,
+     "key": "SIM-J1-6720-3"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 70.0
+     },
+     "primaryLatency": 70.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J3",
+     "lane": null,
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 330.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "surge",
+     "junction": "J1",
+     "lane": "S1_J1_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2380.0,
+     "key": "SIM-J2-2380-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4130.0,
+     "key": "SIM-J3-4130-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4200.0,
+     "key": "SIM-J2-4200-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4210.0,
+     "key": "SIM-J1-4210-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5080.0,
+     "key": "SIM-J4-5080-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5400.0,
+     "key": "SIM-J1-5400-2"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.5,
+   "seed": 3,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 980.0,
+     "key": "SIM-J4-980-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2380.0,
+     "key": "SIM-J4-2380-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 3797.0,
+     "key": "SIM-J4-3797-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4120.0,
+     "key": "SIM-J3-4120-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4130.0,
+     "key": "SIM-J2-4130-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4200.0,
+     "key": "SIM-J1-4200-1"
+    },
+    {
+     "junction": "J1",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 5240.0,
+     "key": "SIM-J1-5240-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5390.0,
+     "key": "SIM-J3-5390-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6686.0,
+     "key": "SIM-J3-6686-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6810.0,
+     "key": "SIM-J2-6810-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7000.0,
+     "key": "SIM-J3-7000-4"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 80.0
+     },
+     "primaryLatency": 80.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 40.0
+     },
+     "primaryLatency": 40.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J1",
+     "lane": null,
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "start": 6669,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 331.0
+     },
+     "primaryLatency": 17.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4120.0,
+     "key": "SIM-J3-4120-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4130.0,
+     "key": "SIM-J2-4130-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4200.0,
+     "key": "SIM-J1-4200-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5390.0,
+     "key": "SIM-J3-5390-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6810.0,
+     "key": "SIM-J2-6810-2"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.5,
+   "seed": 4,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 970.0,
+     "key": "SIM-J2-970-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1170.0,
+     "key": "SIM-J2-1170-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1870.0,
+     "key": "SIM-J3-1870-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2400.0,
+     "key": "SIM-J3-2400-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2590.0,
+     "key": "SIM-J3-2590-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3690.0,
+     "key": "SIM-J3-3690-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3770.0,
+     "key": "SIM-J1-3770-1"
+    },
+    {
+     "junction": "J1",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 3800.0,
+     "key": "SIM-J1-3800-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3850.0,
+     "key": "SIM-J2-3850-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4000.0,
+     "key": "SIM-J4-4000-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5200.0,
+     "key": "SIM-J2-5200-4"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 5237.0,
+     "key": "SIM-J2-5237-5"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5280.0,
+     "key": "SIM-J4-5280-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5400.0,
+     "key": "SIM-J3-5400-5"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5540.0,
+     "key": "SIM-J2-5540-6"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6675.0,
+     "key": "SIM-J3-6675-6"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 70.0
+     },
+     "primaryLatency": 70.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J1",
+     "lane": null,
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 320.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 15.0
+     },
+     "primaryLatency": 15.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1170.0,
+     "key": "SIM-J2-1170-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1870.0,
+     "key": "SIM-J3-1870-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2590.0,
+     "key": "SIM-J3-2590-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3690.0,
+     "key": "SIM-J3-3690-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3770.0,
+     "key": "SIM-J1-3770-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3850.0,
+     "key": "SIM-J2-3850-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4000.0,
+     "key": "SIM-J4-4000-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5200.0,
+     "key": "SIM-J2-5200-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5280.0,
+     "key": "SIM-J4-5280-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5400.0,
+     "key": "SIM-J3-5400-5"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.5,
+   "seed": 5,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 916.0,
+     "key": "SIM-J3-916-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1160.0,
+     "key": "SIM-J2-1160-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1290.0,
+     "key": "SIM-J4-1290-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2420.0,
+     "key": "SIM-J3-2420-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2670.0,
+     "key": "SIM-J3-2670-3"
+    },
+    {
+     "junction": "J2",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 3800.0,
+     "key": "SIM-J2-3800-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5280.0,
+     "key": "SIM-J4-5280-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "N1_J1_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6677.0,
+     "key": "SIM-J1-6677-1"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 16.0
+     },
+     "primaryLatency": 16.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 80.0
+     },
+     "primaryLatency": 80.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J2",
+     "lane": null,
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J1",
+     "lane": "N1_J1_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0
+     },
+     "primaryLatency": 17.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1160.0,
+     "key": "SIM-J2-1160-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1290.0,
+     "key": "SIM-J4-1290-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2670.0,
+     "key": "SIM-J3-2670-3"
+    }
+   ],
+   "matchedAlerts": 5,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.8,
+   "seed": 1,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 200.0,
+     "key": "SIM-J1-200-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 210.0,
+     "key": "SIM-J3-210-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 640.0,
+     "key": "SIM-J2-640-1"
+    },
+    {
+     "junction": "J2",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 920.0,
+     "key": "SIM-J2-920-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2140.0,
+     "key": "SIM-J3-2140-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2210.0,
+     "key": "SIM-J1-2210-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 2356.0,
+     "key": "SIM-J4-2356-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2660.0,
+     "key": "SIM-J4-2660-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2700.0,
+     "key": "SIM-J2-2700-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3470.0,
+     "key": "SIM-J2-3470-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "N3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3830.0,
+     "key": "SIM-J3-3830-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3950.0,
+     "key": "SIM-J3-3950-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4170.0,
+     "key": "SIM-J3-4170-5"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4170.0,
+     "key": "SIM-J4-4170-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4470.0,
+     "key": "SIM-J4-4470-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4540.0,
+     "key": "SIM-J3-4540-6"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4980.0,
+     "key": "SIM-J3-4980-7"
+    },
+    {
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5270.0,
+     "key": "SIM-J4-5270-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6060.0,
+     "key": "SIM-J3-6060-8"
+    },
+    {
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6676.0,
+     "key": "SIM-J2-6676-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7800.0,
+     "key": "SIM-J1-7800-3"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "dropout",
+     "junction": "J2",
+     "lane": null,
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 16.0,
+      "robust_z": 320.0
+     },
+     "primaryLatency": 16.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "N3_J3_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "robust_z": 50.0
+     },
+     "primaryLatency": 50.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "robust_z": 50.0
+     },
+     "primaryLatency": 50.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 16.0
+     },
+     "primaryLatency": 16.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 640.0,
+     "key": "SIM-J2-640-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2140.0,
+     "key": "SIM-J3-2140-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2210.0,
+     "key": "SIM-J1-2210-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2700.0,
+     "key": "SIM-J2-2700-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3470.0,
+     "key": "SIM-J2-3470-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3950.0,
+     "key": "SIM-J3-3950-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4170.0,
+     "key": "SIM-J3-4170-5"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4170.0,
+     "key": "SIM-J4-4170-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4470.0,
+     "key": "SIM-J4-4470-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4540.0,
+     "key": "SIM-J3-4540-6"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4980.0,
+     "key": "SIM-J3-4980-7"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6060.0,
+     "key": "SIM-J3-6060-8"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7800.0,
+     "key": "SIM-J1-7800-3"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.8,
+   "seed": 2,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 990.0,
+     "key": "SIM-J2-990-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1210.0,
+     "key": "SIM-J2-1210-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1340.0,
+     "key": "SIM-J1-1340-1"
+    },
+    {
+     "junction": "J3",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 2360.0,
+     "key": "SIM-J3-2360-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3010.0,
+     "key": "SIM-J2-3010-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3130.0,
+     "key": "SIM-J3-3130-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3250.0,
+     "key": "SIM-J1-3250-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 3798.0,
+     "key": "SIM-J4-3798-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4050.0,
+     "key": "SIM-J2-4050-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4160.0,
+     "key": "SIM-J1-4160-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5120.0,
+     "key": "SIM-J1-5120-4"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5180.0,
+     "key": "SIM-J2-5180-5"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 5237.0,
+     "key": "SIM-J2-5237-6"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5300.0,
+     "key": "SIM-J4-5300-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5420.0,
+     "key": "SIM-J3-5420-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5580.0,
+     "key": "SIM-J2-5580-7"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6330.0,
+     "key": "SIM-J1-6330-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6530.0,
+     "key": "SIM-J1-6530-6"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6620.0,
+     "key": "SIM-J2-6620-8"
+    },
+    {
+     "junction": "J1",
+     "lane": "S1_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6720.0,
+     "key": "SIM-J1-6720-7"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6910.0,
+     "key": "SIM-J3-6910-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7000.0,
+     "key": "SIM-J1-7000-8"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 90.0
+     },
+     "primaryLatency": 90.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J3",
+     "lane": null,
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 18.0
+     },
+     "primaryLatency": 18.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 360.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "surge",
+     "junction": "J1",
+     "lane": "S1_J1_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1210.0,
+     "key": "SIM-J2-1210-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1340.0,
+     "key": "SIM-J1-1340-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3010.0,
+     "key": "SIM-J2-3010-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3130.0,
+     "key": "SIM-J3-3130-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3250.0,
+     "key": "SIM-J1-3250-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4050.0,
+     "key": "SIM-J2-4050-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4160.0,
+     "key": "SIM-J1-4160-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5120.0,
+     "key": "SIM-J1-5120-4"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5180.0,
+     "key": "SIM-J2-5180-5"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5300.0,
+     "key": "SIM-J4-5300-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5420.0,
+     "key": "SIM-J3-5420-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6330.0,
+     "key": "SIM-J1-6330-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6530.0,
+     "key": "SIM-J1-6530-6"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6620.0,
+     "key": "SIM-J2-6620-8"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6910.0,
+     "key": "SIM-J3-6910-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7000.0,
+     "key": "SIM-J1-7000-8"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.8,
+   "seed": 3,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 370.0,
+     "key": "SIM-J1-370-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 480.0,
+     "key": "SIM-J2-480-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 580.0,
+     "key": "SIM-J4-580-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 620.0,
+     "key": "SIM-J3-620-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 960.0,
+     "key": "SIM-J1-960-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 980.0,
+     "key": "SIM-J4-980-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1070.0,
+     "key": "SIM-J4-1070-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1190.0,
+     "key": "SIM-J3-1190-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J2-1500-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1710.0,
+     "key": "SIM-J1-1710-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2400.0,
+     "key": "SIM-J4-2400-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2560.0,
+     "key": "SIM-J4-2560-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3460.0,
+     "key": "SIM-J3-3460-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 3797.0,
+     "key": "SIM-J4-3797-6"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4090.0,
+     "key": "SIM-J4-4090-7"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5140.0,
+     "key": "SIM-J1-5140-4"
+    },
+    {
+     "junction": "J1",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 5240.0,
+     "key": "SIM-J1-5240-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6340.0,
+     "key": "SIM-J3-6340-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6677.0,
+     "key": "SIM-J3-6677-5"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7150.0,
+     "key": "SIM-J4-7150-8"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7690.0,
+     "key": "SIM-J1-7690-6"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 80.0
+     },
+     "primaryLatency": 80.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 310.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J1",
+     "lane": null,
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0
+     },
+     "primaryLatency": 17.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 620.0,
+     "key": "SIM-J3-620-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 960.0,
+     "key": "SIM-J1-960-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1070.0,
+     "key": "SIM-J4-1070-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1190.0,
+     "key": "SIM-J3-1190-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J2-1500-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1710.0,
+     "key": "SIM-J1-1710-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2560.0,
+     "key": "SIM-J4-2560-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3460.0,
+     "key": "SIM-J3-3460-3"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5140.0,
+     "key": "SIM-J1-5140-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6340.0,
+     "key": "SIM-J3-6340-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7150.0,
+     "key": "SIM-J4-7150-8"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7690.0,
+     "key": "SIM-J1-7690-6"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.8,
+   "seed": 4,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J1",
+     "lane": "W_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 420.0,
+     "key": "SIM-J1-420-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 960.0,
+     "key": "SIM-J2-960-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 990.0,
+     "key": "SIM-J2-990-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 990.0,
+     "key": "SIM-J2-990-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1050.0,
+     "key": "SIM-J3-1050-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J2-1500-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J3-1500-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1550.0,
+     "key": "SIM-J4-1550-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1980.0,
+     "key": "SIM-J4-1980-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2160.0,
+     "key": "SIM-J1-2160-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2410.0,
+     "key": "SIM-J3-2410-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2430.0,
+     "key": "SIM-J3-2430-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2480.0,
+     "key": "SIM-J4-2480-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2880.0,
+     "key": "SIM-J3-2880-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2920.0,
+     "key": "SIM-J1-2920-3"
+    },
+    {
+     "junction": "J1",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 3800.0,
+     "key": "SIM-J1-3800-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4400.0,
+     "key": "SIM-J4-4400-4"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 5237.0,
+     "key": "SIM-J2-5237-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5360.0,
+     "key": "SIM-J3-5360-6"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5560.0,
+     "key": "SIM-J1-5560-5"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5910.0,
+     "key": "SIM-J2-5910-6"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6230.0,
+     "key": "SIM-J2-6230-7"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6677.0,
+     "key": "SIM-J3-6677-7"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6800.0,
+     "key": "SIM-J2-6800-8"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6960.0,
+     "key": "SIM-J4-6960-5"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7000.0,
+     "key": "SIM-J3-7000-8"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "surge",
+     "junction": "J2",
+     "lane": "N2_J2_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 90.0
+     },
+     "primaryLatency": 90.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J1",
+     "lane": null,
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 340.0
+     },
+     "primaryLatency": 17.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 990.0,
+     "key": "SIM-J2-990-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 990.0,
+     "key": "SIM-J2-990-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1050.0,
+     "key": "SIM-J3-1050-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J2-1500-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1500.0,
+     "key": "SIM-J3-1500-2"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1550.0,
+     "key": "SIM-J4-1550-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "S4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1980.0,
+     "key": "SIM-J4-1980-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2160.0,
+     "key": "SIM-J1-2160-2"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2410.0,
+     "key": "SIM-J3-2410-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2480.0,
+     "key": "SIM-J4-2480-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2880.0,
+     "key": "SIM-J3-2880-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2920.0,
+     "key": "SIM-J1-2920-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4400.0,
+     "key": "SIM-J4-4400-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5360.0,
+     "key": "SIM-J3-5360-6"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5560.0,
+     "key": "SIM-J1-5560-5"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5910.0,
+     "key": "SIM-J2-5910-6"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6230.0,
+     "key": "SIM-J2-6230-7"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6800.0,
+     "key": "SIM-J2-6800-8"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6960.0,
+     "key": "SIM-J4-6960-5"
+    }
+   ],
+   "matchedAlerts": 6,
+   "dropoutCongestion": 0
+  },
+  {
+   "demand": 0.8,
+   "seed": 5,
+   "lanes": 16,
+   "duration": 7200,
+   "warmup": 600,
+   "injected": 5,
+   "alerts": [
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 917.0,
+     "key": "SIM-J3-917-1"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1150.0,
+     "key": "SIM-J4-1150-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1190.0,
+     "key": "SIM-J3-1190-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1290.0,
+     "key": "SIM-J2-1290-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1960.0,
+     "key": "SIM-J1-1960-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2400.0,
+     "key": "SIM-J3-2400-3"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2430.0,
+     "key": "SIM-J3-2430-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2560.0,
+     "key": "SIM-J4-2560-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3440.0,
+     "key": "SIM-J1-3440-2"
+    },
+    {
+     "junction": "J2",
+     "lane": null,
+     "type": "DATA_QUALITY",
+     "rule": "no_frames",
+     "severity": "MEDIUM",
+     "at": 3800.0,
+     "key": "SIM-J2-3800-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4360.0,
+     "key": "SIM-J2-4360-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5270.0,
+     "key": "SIM-J4-5270-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "queue_growth",
+     "severity": "HIGH",
+     "at": 5650.0,
+     "key": "SIM-J4-5650-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5800.0,
+     "key": "SIM-J3-5800-5"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "BREAKDOWN",
+     "rule": "stationary_vehicle",
+     "severity": "HIGH",
+     "at": 6677.0,
+     "key": "SIM-J1-6677-3"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6770.0,
+     "key": "SIM-J2-6770-4"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6960.0,
+     "key": "SIM-J1-6960-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7070.0,
+     "key": "SIM-J3-7070-6"
+    }
+   ],
+   "incidents": [
+    {
+     "type": "breakdown",
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "start": 900,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 290.0
+     },
+     "primaryLatency": 17.0
+    },
+    {
+     "type": "surge",
+     "junction": "J3",
+     "lane": "S3_J3_0",
+     "start": 2340,
+     "detected": true,
+     "latency": {
+      "robust_z": 60.0
+     },
+     "primaryLatency": 60.0
+    },
+    {
+     "type": "dropout",
+     "junction": "J2",
+     "lane": null,
+     "start": 3780,
+     "detected": true,
+     "latency": {
+      "no_frames": 20.0
+     },
+     "primaryLatency": 20.0
+    },
+    {
+     "type": "surge",
+     "junction": "J4",
+     "lane": "N4_J4_0",
+     "start": 5220,
+     "detected": true,
+     "latency": {
+      "robust_z": 50.0
+     },
+     "primaryLatency": 50.0
+    },
+    {
+     "type": "breakdown",
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "start": 6660,
+     "detected": true,
+     "latency": {
+      "stationary_vehicle": 17.0,
+      "robust_z": 300.0
+     },
+     "primaryLatency": 17.0
+    }
+   ],
+   "falseAlerts": [
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1150.0,
+     "key": "SIM-J4-1150-1"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1290.0,
+     "key": "SIM-J2-1290-1"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 1960.0,
+     "key": "SIM-J1-1960-1"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2430.0,
+     "key": "SIM-J3-2430-4"
+    },
+    {
+     "junction": "J4",
+     "lane": "J3_J4_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 2560.0,
+     "key": "SIM-J4-2560-2"
+    },
+    {
+     "junction": "J1",
+     "lane": "J2_J1_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 3440.0,
+     "key": "SIM-J1-3440-2"
+    },
+    {
+     "junction": "J2",
+     "lane": "J1_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 4360.0,
+     "key": "SIM-J2-4360-3"
+    },
+    {
+     "junction": "J4",
+     "lane": "E_J4_0",
+     "type": "CONGESTION",
+     "rule": "queue_growth",
+     "severity": "HIGH",
+     "at": 5650.0,
+     "key": "SIM-J4-5650-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J4_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 5800.0,
+     "key": "SIM-J3-5800-5"
+    },
+    {
+     "junction": "J2",
+     "lane": "J3_J2_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 6770.0,
+     "key": "SIM-J2-6770-4"
+    },
+    {
+     "junction": "J3",
+     "lane": "J2_J3_0",
+     "type": "CONGESTION",
+     "rule": "robust_z",
+     "severity": "MEDIUM",
+     "at": 7070.0,
+     "key": "SIM-J3-7070-6"
+    }
+   ],
+   "matchedAlerts": 7,
+   "dropoutCongestion": 0
+  }
+ ]
+}

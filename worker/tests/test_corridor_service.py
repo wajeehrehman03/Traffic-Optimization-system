@@ -87,3 +87,10 @@ def test_routes_outside_the_simulation_are_refused():
     off = [{"intersectionId": "INT-003", "phase": "NS"}, {"intersectionId": "INT-005", "phase": "NS"}]
     _, _, _, results = run({5: [corridor("ev3", off, "c3")]}, steps=10)
     assert results[0]["status"] == "FAILED" and "not in this simulation" in results[0]["detail"]
+
+
+def test_clearance_check_used_by_tid21():
+    from tos_worker.ev01_eval import clearance_ok
+    ok = [("GREEN", "NS")] * 3 + [("YELLOW", "NS")] * 3 + [("ALL_RED", "NS")] * 2 + [("GREEN", "EW")]
+    assert clearance_ok(ok)
+    assert not clearance_ok([("GREEN", "NS"), ("YELLOW", "NS"), ("GREEN", "EW")])
