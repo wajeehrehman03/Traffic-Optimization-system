@@ -1,0 +1,7 @@
+# Not part of the Vercel deployments (web + API)
+worker/
+sim/
+docs/
+**/test/
+**/test-integration/
+**/*.test.*
