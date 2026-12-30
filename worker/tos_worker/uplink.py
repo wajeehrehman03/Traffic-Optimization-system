@@ -7,6 +7,7 @@ backend can ignore duplicates. The response carries configuration (registered ca
 """
 from __future__ import annotations
 
+import os
 import threading
 import time
 import uuid
@@ -17,7 +18,8 @@ import httpx
 BACKOFF_MIN_S = 1.0
 BACKOFF_MAX_S = 30.0
 BUFFER_SECONDS = 600
-POLL_INTERVAL_S = 5.0     # a lightweight message at least this often, so preview requests reach the worker quickly
+# A lightweight message at least this often, so preview requests reach the worker quickly (each poll costs a read).
+POLL_INTERVAL_S = float(os.environ.get("POLL_INTERVAL_S", "5"))
 
 
 class Uplink:
