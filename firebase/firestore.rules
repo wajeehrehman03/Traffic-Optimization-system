@@ -28,6 +28,7 @@ service cloud.firestore {
     match /cameraPreviews/{id}      { allow read: if staff(); }
     match /settings/{id}            { allow read: if anyRole(); }
     match /hourlyAggregates/{id}    { allow read: if anyRole(); }
+    match /signalEvents/{id}        { allow read: if anyRole(); }   // SC-04 audit log
     // trafficSnapshots: no client access (served by the API).
 
     // Everything else, and every client write, is denied.

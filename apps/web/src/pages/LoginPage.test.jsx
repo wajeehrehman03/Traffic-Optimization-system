@@ -7,6 +7,7 @@ vi.mock("./MapPage.jsx", () => ({ default: () => <p>map</p> }));
 vi.mock("./CamerasPage.jsx", () => ({ default: () => <p>cameras</p> }));
 vi.mock("./IntersectionPage.jsx", () => ({ default: () => <p>detail</p> }));
 vi.mock("./GreenLimitsPage.jsx", () => ({ default: () => <p>limits</p> }));
+vi.mock("./SignalAuditPage.jsx", () => ({ default: () => <p>signals</p> }));
 
 function renderWith(auth, path = "/login") {
   const value = { user: null, profile: null, loading: false, error: null, signIn: vi.fn(), signOut: vi.fn(),

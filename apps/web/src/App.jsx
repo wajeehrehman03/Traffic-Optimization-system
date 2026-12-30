@@ -6,9 +6,11 @@ import MapPage from "./pages/MapPage.jsx";
 import CamerasPage from "./pages/CamerasPage.jsx";
 import IntersectionPage from "./pages/IntersectionPage.jsx";
 import GreenLimitsPage from "./pages/GreenLimitsPage.jsx";
+import SignalAuditPage from "./pages/SignalAuditPage.jsx";
 
 const NAV = [
   { to: "/", label: "City map", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
+  { to: "/signals", label: "Signal log", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
   { to: "/cameras", label: "Cameras", roles: ["ADMIN"] },
   { to: "/green-limits", label: "Green limits", roles: ["ADMIN"] },
 ];
@@ -47,6 +49,7 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
       <Route path="/intersections/:id" element={<RequireAuth><Shell><IntersectionPage /></Shell></RequireAuth>} />
+      <Route path="/signals" element={<RequireAuth><Shell><SignalAuditPage /></Shell></RequireAuth>} />
       <Route path="/green-limits" element={<RequireAuth roles={["ADMIN"]}><Shell><GreenLimitsPage /></Shell></RequireAuth>} />
       <Route path="/cameras" element={<RequireAuth roles={["ADMIN"]}><Shell><CamerasPage /></Shell></RequireAuth>} />
       <Route path="*" element={<Navigate to="/" replace />} />
