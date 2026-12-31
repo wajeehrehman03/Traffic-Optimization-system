@@ -115,4 +115,17 @@ describe("/api/admin/users (role enforcement, revocation)", () => {
     expect(auth.calls).toContainEqual(["claims", "op1", "REPORTER"]);
     expect(auth.calls).toContainEqual(["revoke", "op1"]);
   });
+  it("an administrator cannot demote or disable their own account", async () => {
+    const role = await request(app).patch("/api/admin/users/admin1/role").set("Authorization", "Bearer admin1:ADMIN").send({ role: "REPORTER" });
+    const off = await request(app).post("/api/admin/users/admin1/disable").set("Authorization", "Bearer admin1:ADMIN");
+    expect([role.body.error, off.body.error]).toEqual(["cannot_modify_self", "cannot_modify_self"]);
+    expect(store.users.admin1.active).toBe(true);
+  });
+  it("an existing email returns 409", async () => {
+    auth.createUser = async () => { throw Object.assign(new Error("exists"), { code: "auth/email-already-exists" }); };
+    const res = await request(app).post("/api/admin/users").set("Authorization", "Bearer admin1:ADMIN")
+      .send({ email: "op1@tos.test", password: "longenough1", role: "OPERATOR" });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("email_exists");
+  });
 });
