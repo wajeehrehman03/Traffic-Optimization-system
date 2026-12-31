@@ -44,3 +44,19 @@ Set in the Vercel project settings, never committed. Mark secrets as Sensitive.
 `apps/api/scripts/seed-history.js INT-001 28` wrote 28 days of **synthetic** 10-minute snapshots for INT-001 through the
 real ingest path, so the hourly report, heat map and report exports have data to show. These documents have
 `workerId: "seed-history"`. They are demonstration data, not measurements.
+
+## Backup and restore (FB-9)
+
+The Spark plan has no managed backups or exports. `apps/api/scripts/backup-firestore.js` exports every collection to
+a dated JSON file outside the repository (`~/tos-backups`), keeping Timestamps, and restores from it:
+
+```bash
+cd apps/api
+node scripts/backup-firestore.js backup                                   # ~1 read per document
+node scripts/backup-firestore.js restore <file> --only intersections,users,settings        # dry run
+node scripts/backup-firestore.js restore <file> --only intersections,users,settings --yes  # write
+```
+
+Take a backup before demos and before deleting demo data. A full backup costs one read per document (about 11,000 on
+31 Dec 2026), so run it early in the day to stay inside the 50,000-read quota. The round trip (backup, delete,
+restore, compare values and Timestamps) was checked on the emulator.
