@@ -36,8 +36,8 @@ test.each([
   expect(item.colour).toBe(colour);
 });
 
-test("data older than 30 s, or missing, is shown as stale", () => {
-  const items = buildMapItems(intersections, { "INT-001": { density: 0.9, updatedAt: NOW - 31_000 } }, NOW);
+test("data older than 90 s, or missing, is shown as stale", () => {
+  const items = buildMapItems(intersections, { "INT-001": { density: 0.9, updatedAt: NOW - 91_000 } }, NOW);
   expect(items.map((i) => i.colour)).toEqual(["stale", "stale"]);
   expect(items[0].label).toBe("No recent data");
 });

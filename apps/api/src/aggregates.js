@@ -19,6 +19,7 @@ export function parseDay(yyyyMmDd) {
 // One dailyAggregates document from the day's hourlyAggregates (hourStartMs set) and the day's alert counts.
 export function buildDaily(intersectionId, day, hours, counts = {}) {
   const hourly = Array(24).fill(0);
+  const present = Array(24).fill(false);
   const classCounts = Object.fromEntries(CLASSES.map((c) => [c, 0]));
   let vehicles = 0;
   let maxQueue = 0;
@@ -26,12 +27,31 @@ export function buildDaily(intersectionId, day, hours, counts = {}) {
     const i = Math.floor((h.hourStartMs - day.startMs) / 3_600_000);
     if (i < 0 || i > 23) continue;
     hourly[i] += h.vehicles || 0;
+    present[i] = true;
     vehicles += h.vehicles || 0;
     maxQueue = Math.max(maxQueue, h.maxQueue || 0);
     for (const c of CLASSES) classCounts[c] += h.classCounts?.[c] || 0;
   }
-  return { intersectionId, dateKey: day.key, dateMs: day.startMs, vehicles, classCounts, hourly, maxQueue,
+  return { intersectionId, dateKey: day.key, dateMs: day.startMs, vehicles, classCounts, hourly, present, maxQueue,
     hoursWithData: hours.length, anomalies: counts.anomalies ?? 0, emergencies: counts.emergencies ?? 0 };
+}
+
+// Full local days inside [fromMs, toMs) (heat map: these come from dailyAggregates, edges from hourlyAggregates).
+export function fullDaysIn(fromMs, toMs) {
+  const days = [];
+  let d = localDay(fromMs);
+  if (d.startMs < fromMs) d = localDay(d.startMs + DAY_MS);
+  for (; d.startMs + DAY_MS <= toMs; d = localDay(d.startMs + DAY_MS)) days.push(d);
+  return days;
+}
+
+// A dailyAggregates document as heat-map hour entries (weekday from its local date). Older documents have no
+// `present` array: a complete day counts all 24 hours, otherwise hours with traffic.
+export function dailyToHours(d) {
+  const [y, m, day] = [d.dateKey.slice(0, 4), d.dateKey.slice(4, 6), d.dateKey.slice(6, 8)].map(Number);
+  const weekday = new Date(Date.UTC(y, m - 1, day)).getUTCDay();
+  const present = d.present || d.hourly.map((v) => d.hoursWithData === 24 || v > 0);
+  return d.hourly.flatMap((vehicles, hour) => (present[hour] ? [{ weekday, hour, vehicles }] : []));
 }
 
 // heat(d, h) = mean vehicles over the hours in range with weekday d and hour h (local); n = hours with data.

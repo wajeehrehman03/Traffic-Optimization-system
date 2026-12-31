@@ -2,10 +2,11 @@
 // /api/reports/heatmap - 7 x 24 weekday/hour mean vehicles from the same hourlyAggregates (HR-02).
 // /api/reports/daily - dailyAggregates built by the daily cron job (HR-02, HR-03 weekly / monthly).
 // /api/reports/export - PDF or CSV report file, downloaded directly (HR-03; Spark plan: no Cloud Storage).
-// Reads only aggregates (at most 744 hourly documents = 31 days, in pages of 200), never raw snapshots.
+// Reads only aggregates, never raw snapshots. The heat map reads one dailyAggregates document per full day (24 hourly
+// totals each) and hourly documents only for partial or missing days - 28 reads for four weeks instead of 672.
 import { Router } from "express";
 import { requireAuth, requireRole } from "../auth.js";
-import { heatmapGrid } from "../aggregates.js";
+import { DAY_MS, dailyToHours, fullDaysIn, heatmapGrid } from "../aggregates.js";
 import { REPORT_TYPES, buildReport, reportCsv, reportPdf } from "../reportFiles.js";
 
 export const REPORTS_PER_HOUR = 20;
@@ -77,9 +78,20 @@ export function reportsRouter({ auth, store }) {
   r.get("/heatmap", async (req, res) => {
     const range = parseRange(req.query);
     if (range.error) return res.status(400).json({ error: range.error });
-    const hours = await store.hourlyAggregates(range.intersectionId, range.fromMs, range.toMs);
+    const days = fullDaysIn(range.fromMs, range.toMs);
+    const daily = days.length ? await store.dailyAggregates(range.intersectionId, days[0].startMs, days.at(-1).startMs + DAY_MS, 31) : [];
+    const have = new Set(daily.map((d) => d.dateKey));
+    // Hourly reads only for the edges of the range and for days without a daily document (merged into segments).
+    const segments = [];
+    const add = (a, b) => { if (b <= a) return; const last = segments.at(-1); if (last && last[1] === a) last[1] = b; else segments.push([a, b]); };
+    add(range.fromMs, days.length ? days[0].startMs : range.toMs);
+    for (const d of days) if (!have.has(d.key)) add(d.startMs, d.startMs + DAY_MS);
+    if (days.length) add(days.at(-1).startMs + DAY_MS, range.toMs);
+    const hourly = (await Promise.all(segments.map(([a, b]) => store.hourlyAggregates(range.intersectionId, a, b)))).flat();
+    const hours = [...daily.flatMap(dailyToHours), ...hourly];
     return res.json({ intersectionId: range.intersectionId, from: new Date(range.fromMs).toISOString(),
-      to: new Date(range.toMs).toISOString(), hours: hours.length, ...heatmapGrid(hours) });
+      to: new Date(range.toMs).toISOString(), hours: hours.length, sources: { dailyDocuments: daily.length, hourlyDocuments: hourly.length },
+      ...heatmapGrid(hours) });
   });
 
   r.get("/daily", async (req, res) => {

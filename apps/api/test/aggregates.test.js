@@ -35,3 +35,17 @@ describe("daily aggregates and heat map (HR-02)", () => {
     expect(g.max).toBe(300);
   });
 });
+
+describe("heat map from daily documents (KAN-170)", () => {
+  it("full days inside a range, and daily documents as weekday/hour entries", async () => {
+    const { fullDaysIn, dailyToHours } = await import("../src/aggregates.js");
+    const days = fullDaysIn(Date.parse("2026-12-01T10:00:00Z"), Date.parse("2026-12-04T10:00:00Z"));
+    expect(days.map((d) => d.key)).toEqual(["20261202", "20261203"]);            // 1 Dec and 4 Dec are partial
+    const present = Array(24).fill(false);
+    present[8] = present[9] = true;
+    const hourly = Array(24).fill(0);
+    hourly[8] = 40; hourly[9] = 60;
+    expect(dailyToHours({ dateKey: "20261230", hourly, present })).toEqual([{ weekday: 3, hour: 8, vehicles: 40 }, { weekday: 3, hour: 9, vehicles: 60 }]);
+    expect(dailyToHours({ dateKey: "20261230", hourly: Array(24).fill(5), hoursWithData: 24 })).toHaveLength(24);   // older docs
+  });
+});

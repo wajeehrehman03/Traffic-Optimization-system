@@ -52,12 +52,24 @@ describe("hourly report (HR-01)", () => {
 describe("heat map and daily rows (HR-02)", () => {
   const range = "intersectionId=INT-001&from=2026-12-01T19:00:00.000Z&to=2026-12-29T19:00:00.000Z";
   it("returns a 7 x 24 grid of mean vehicles from hourly aggregates, for every role", async () => {
+    store.dailyAggregates = async () => [];                                   // no daily documents: hourly fallback
     store.hourlyAggregates = async () => [{ weekday: 2, hour: 9, vehicles: 40 }, { weekday: 2, hour: 9, vehicles: 60 }];
     const res = await request(app).get(`/api/reports/heatmap?${range}`).set("Authorization", "Bearer r1:REPORTER");
     expect(res.status).toBe(200);
     expect(res.body.cells[2][9]).toEqual({ mean: 50, n: 2 });
     expect(res.body).toMatchObject({ hours: 2, max: 50, intersectionId: "INT-001" });
     expect((await request(app).get("/api/reports/heatmap?intersectionId=INT-001").set("Authorization", "Bearer r1:REPORTER")).status).toBe(400);
+  });
+  it("uses one daily document per full day and hourly documents only for edges and missing days", async () => {
+    const calls = [];
+    const H24 = Array(24).fill(10);
+    store.dailyAggregates = async () => [{ dateKey: "20261203", hourly: H24, present: Array(24).fill(true) }];
+    store.hourlyAggregates = async (id, f, t) => { calls.push([new Date(f).toISOString(), new Date(t).toISOString()]); return [{ weekday: 1, hour: 0, vehicles: 99 }]; };
+    // 2 Dec 00:00 PKT .. 5 Dec 00:00 PKT: three full days, 3 Dec has a daily document
+    const res = await request(app).get("/api/reports/heatmap?intersectionId=INT-001&from=2026-12-01T19:00:00.000Z&to=2026-12-04T19:00:00.000Z").set("Authorization", "Bearer r1:REPORTER");
+    expect(res.body.sources).toEqual({ dailyDocuments: 1, hourlyDocuments: 2 });
+    expect(calls).toEqual([["2026-12-01T19:00:00.000Z", "2026-12-02T19:00:00.000Z"], ["2026-12-03T19:00:00.000Z", "2026-12-04T19:00:00.000Z"]]);
+    expect(res.body.cells[4][5]).toEqual({ mean: 10, n: 1 });                      // Thu 3 Dec from the daily document
   });
   it("lists daily aggregates", async () => {
     store.dailyAggregates = async () => [{ dateKey: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }];

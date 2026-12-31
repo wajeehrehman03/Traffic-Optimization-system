@@ -2,7 +2,7 @@
 import { densityColour } from "@tos/shared";
 
 // Data older than this is shown grey: the camera/feed for that intersection has stopped reporting.
-export const STALE_AFTER_MS = 30_000;
+export const STALE_AFTER_MS = 90_000;   // > 2 heartbeats of the worker (30 s) and the demo feeder (60 s)
 
 export const COLOURS = {
   green: { fill: "#22c55e", text: "Free flow" },
