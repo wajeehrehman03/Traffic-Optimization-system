@@ -1,4 +1,4 @@
-// /api/cron/daily-aggregates - Vercel Cron, once a day (vercel.json). Builds dailyAggregates for the previous local
+// /api/cron/daily-aggregates - scheduled once a day (Vercel Cron in vercel.json; EventBridge on AWS). Builds dailyAggregates for the previous local
 // day for every intersection from its 24 hourlyAggregates and count() queries, and re-runs any day of the last 7
 // that is missing (idempotent IDs). ?date=YYYY-MM-DD rebuilds one day. Only Vercel's CRON_SECRET is accepted.
 import { Router } from "express";
@@ -18,36 +18,44 @@ export function requireCronSecret(secret) {
   };
 }
 
+// Builds dailyAggregates: one given day (`date`, YYYY-MM-DD) or yesterday plus missing days of the last 7.
+// Shared by the HTTP route (Vercel Cron) and the AWS EventBridge scheduled Lambda (src/lambda.js).
+export async function runDailyAggregates(store, { date, nowMs = Date.now() } = {}) {
+  let days;
+  if (date !== undefined) {
+    const day = parseDay(date);
+    if (!day || day.startMs + DAY_MS > nowMs) return { error: "invalid_date" };
+    days = [day];
+  } else {
+    const today = localDay(nowMs);
+    days = Array.from({ length: BACKFILL_DAYS }, (_, i) => localDay(today.startMs - (i + 1) * DAY_MS));
+  }
+  const intersections = await store.listIntersectionIds();
+  const yesterday = localDay(localDay(nowMs).startMs - DAY_MS).key;
+  const ids = days.flatMap((d) => intersections.map((i) => `${i}_${d.key}`));
+  const existing = date !== undefined ? new Set() : await store.dailyExists(ids);
+  const built = [];
+  for (const day of days) {
+    for (const intersectionId of intersections) {
+      const id = `${intersectionId}_${day.key}`;
+      if (existing.has(id) && day.key !== yesterday) continue;        // yesterday is always rebuilt
+      const hours = await store.hourlyAggregates(intersectionId, day.startMs, day.startMs + DAY_MS);
+      const counts = await store.countEvents(intersectionId, day.startMs, day.startMs + DAY_MS);
+      await store.setDaily(buildDaily(intersectionId, day, hours, counts));
+      built.push(id);
+    }
+  }
+  return { built, days: days.map((d) => d.key) };
+}
+
 export function cronRouter({ store, cronSecret, now = () => Date.now() }) {
   const r = Router();
   r.use(requireCronSecret(cronSecret));
 
   r.get("/daily-aggregates", async (req, res) => {
-    let days;
-    if (req.query.date !== undefined) {
-      const day = parseDay(req.query.date);
-      if (!day || day.startMs + DAY_MS > now()) return res.status(400).json({ error: "invalid_date" });
-      days = [day];
-    } else {
-      const today = localDay(now());
-      days = Array.from({ length: BACKFILL_DAYS }, (_, i) => localDay(today.startMs - (i + 1) * DAY_MS));
-    }
-    const intersections = await store.listIntersectionIds();
-    const yesterday = localDay(localDay(now()).startMs - DAY_MS).key;
-    const ids = days.flatMap((d) => intersections.map((i) => `${i}_${d.key}`));
-    const existing = req.query.date !== undefined ? new Set() : await store.dailyExists(ids);
-    const built = [];
-    for (const day of days) {
-      for (const intersectionId of intersections) {
-        const id = `${intersectionId}_${day.key}`;
-        if (existing.has(id) && day.key !== yesterday) continue;        // yesterday is always rebuilt
-        const hours = await store.hourlyAggregates(intersectionId, day.startMs, day.startMs + DAY_MS);
-        const counts = await store.countEvents(intersectionId, day.startMs, day.startMs + DAY_MS);
-        await store.setDaily(buildDaily(intersectionId, day, hours, counts));
-        built.push(id);
-      }
-    }
-    return res.json({ built, days: days.map((d) => d.key) });
+    const out = await runDailyAggregates(store, { date: req.query.date, nowMs: now() });
+    if (out.error) return res.status(400).json(out);
+    return res.json(out);
   });
 
   return r;
