@@ -1,0 +1,39 @@
+# OWASP ZAP baseline scan (TID28 step 8, KAN-86): passive scan of the deployed dashboard and API.
+# Run manually (Actions > ZAP baseline > Run workflow) after a production deployment. The HTML/JSON reports are
+# uploaded as artifacts; the job fails only on findings of risk level High.
+name: ZAP baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      web_url:
+        description: Dashboard URL
+        default: https://tos-web-chi.vercel.app
+      api_url:
+        description: API health URL
+        default: https://tos-api.vercel.app/api/health
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [web, api]
+    steps:
+      - name: Baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ matrix.target == 'web' && inputs.web_url || inputs.api_url }}
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-${{ matrix.target }}
+      - name: Fail on high-risk findings
+        run: |
+          high=$(jq '[.site[].alerts[] | select(.riskcode == "3")] | length' report_json.json)
+          echo "High-risk findings: $high"
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.name)"' report_json.json | sort | uniq
+          test "$high" -eq 0
