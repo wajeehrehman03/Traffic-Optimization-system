@@ -9,6 +9,8 @@
 
 All suites run in GitHub Actions on every pull request. The emulators need JDK 25 (see `docs/setup.md`).
 
+Summary of all 31 test cases with results and deviations: `docs/test-report.md`.
+
 ## Test-case traceability (Version 6.1, Chapter 7)
 
 | TID | Story | Automated in | Status |
@@ -40,6 +42,10 @@ All suites run in GitHub Actions on every pull request. The emulators need JDK 2
 | TID25 | AD-03 | `apps/api/test-integration/ad03-tid25.it.js`, `apps/api/test/anomalies.test.js`, `apps/web/src/reports/AnomalyHistory.test.jsx` | Automated: date range / intersection / type search over 60 alerts, paging returns each match once, CSV equals the query result |
 | TID26 | HR-02 | `apps/api/test-integration/hr02-tid26.it.js`, `apps/api/test/aggregates.test.js`, `apps/api/test/cron.test.js`, `apps/web/src/reports/HeatMap.test.jsx` | Automated: 4 weeks x 2 intersections, all 168 cells equal the hourly-aggregate means, filter works; daily cron idempotent |
 | TID27 | HR-03 | `apps/api/test-integration/hr03-tid27.it.js`, `apps/api/test/reportFiles.test.js`, `apps/web/src/reports/ReportExport.test.jsx` | Automated: 60 days of data; PDF and CSV for 30 / 60 days in <= 343 ms (limit 300 s); rows cover exactly the range; totals equal the aggregate sums. Deviation: files are downloaded directly (no Cloud Storage on the Spark plan) |
+| TID28 | NFR-04 | `scripts/smoke-api.mjs`, `apps/api/test-integration/tid28-security.it.js`, `firebase/tests/rules.test.js`, `scripts/secret-scan.mjs`, `.github/workflows/zap-baseline.yml` | Pass: 36/36 smoke checks on production (401/403), revoked session and disabled account rejected, secret scan 0 findings, ZAP baseline 0 High |
+| TID29 | NFR-05 | `e2e/` (Playwright C1-C25, `npm run test:e2e`) | Chrome 1366: 26/28 (2 network stalls -> KAN-168); full Chrome/Edge/Firefox x 2 sizes pending (1 Jan 2027) |
+| TID30 | NFR-02 | `apps/api/scripts/load-test.js`; results in `docs/results/tid30-load.md` | Pass (emulator): 50 intersections x 4 cameras, API p95 161 ms, 0 errors, listener p95 127 ms |
+| TID31 | NFR-03 | - | Not executed: 72-h soak replaced by smoke testing (team decision) |
 
 Emulator note: for a wrong password the Auth emulator returns `auth/wrong-password`, while production with email
 enumeration protection returns `auth/invalid-credential`. The login page shows "Invalid credentials" for both.
