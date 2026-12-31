@@ -19,9 +19,13 @@
     "emulators": "firebase emulators:start --only auth,firestore",
     "rules:deploy": "firebase deploy --only firestore:rules,firestore:indexes",
     "test:rules": "firebase emulators:exec --only firestore --project demo-tos-rules \"npm run test:rules -w firebase\"",
+    "test:e2e": "playwright test -c e2e/playwright.config.js",
     "test:integration": "firebase emulators:exec --only auth,firestore --project demo-tos-it \"npm run test:integration -w @tos/api\""
   },
   "overrides": {
     "jwks-rsa": "3.2.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
   }
 }
