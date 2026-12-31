@@ -3,6 +3,8 @@
 Hosting platforms such as Hugging Face Spaces expect an HTTP server, so GET / on PORT (default 7860) returns the
 worker's status as JSON. The pipeline restarts automatically if it stops (for example after an unexpected error).
 Configuration comes from environment variables (see the Dockerfile); WORKER_TOKEN must be set as a secret.
+WORKER_SUMO drives one SUMO junction; WORKER_SUMO_CORRIDOR drives the four-junction corridor (INT-001..INT-004),
+which is needed for emergency green corridors (EV-01) - it takes precedence over WORKER_SUMO.
 """
 from __future__ import annotations
 
@@ -32,7 +34,8 @@ def pipeline_loop() -> None:
         try:
             STATUS["lastStats"] = run(WorkerConfig(), os.environ["WORKER_SOURCE"],
                                       load_config(os.environ["WORKER_CAMERA_CONFIG"]), True, None,
-                                      os.environ.get("WORKER_SUMO") or None)
+                                      None if os.environ.get("WORKER_SUMO_CORRIDOR") else (os.environ.get("WORKER_SUMO") or None),
+                                      os.environ.get("WORKER_SUMO_CORRIDOR") or None)
             STATUS["state"] = "stopped"
         except SystemExit as exc:            # e.g. WORKER_TOKEN missing: report it, retry later
             STATUS["state"], STATUS["lastError"] = "misconfigured", str(exc)
