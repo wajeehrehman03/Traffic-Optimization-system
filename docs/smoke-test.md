@@ -52,6 +52,23 @@ OPERATOR: admin, report export, settings); role claims per account; ADMIN self-p
 daily report, anomaly history and CSV/PDF exports with the seeded demo history; CORS allow/deny; helmet security
 headers.
 
-## Dashboard smoke test
+## Dashboard smoke test (KAN-87, TID29)
 
-Automated with Playwright (checks C1-C25, KAN-87 / TID29) - see the section added by that task.
+`npm run test:e2e` runs the 25 cross-browser checks C1-C25 (spec Table 73), the HR-01 PNG export (TID20) and a
+CSP-violation check in Chrome and Edge (installed, branded builds) and Firefox (Playwright build), each at 1366x768
+and 1920x1080, against the deployed dashboard. One sign-in per role is reused (`e2e/auth.setup.js`). The suite
+injects its own labelled alert and emergency (`demo-scenario`) and expects the demo feeder to run for Gulberg
+(live checks C9, C10).
+
+Adaptations: C22 checks the direct PDF download (no signed URL on Spark); C13 checks cancelling an override before
+it is sent (releasing needs the SUMO worker); C23 checks validation and role controls without changing real
+accounts; C11 plays the demo video (Playwright's Firefox build has no H.264 decoder, so playback time is checked in
+Chrome and Edge only).
+
+**Run 31 Dec 2026, Chrome 1366x768 against production: 26/28 passed** (including setup). The two failures (C8, C12)
+were page loads stuck on "Loading..." because Firebase's session lookup to identitytoolkit.googleapis.com did not
+answer on this network. The API answered `/auth/me` in about 0.6 s. Fixed as KAN-168: after 10 s the page now
+explains the delay and offers Retry.
+
+The full 3-browser x 2-size run was stopped when the production project reached the Spark **read** quota
+(50,000/day) on 31 Dec 2026 (KAN-170). It is repeated once after the quota resets on 1 Jan 2027.
