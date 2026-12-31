@@ -40,3 +40,9 @@ Thumbs.db
 
 # Firebase local cache
 .firebase/
+
+# Playwright (e2e) local output and saved sign-in state
+e2e/.auth/
+e2e/results/
+test-results/
+playwright-report/

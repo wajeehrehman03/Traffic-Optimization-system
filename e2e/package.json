@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Cross-browser smoke suite C1-C25 (TID29); run from the repo root: npx playwright test -c e2e/playwright.config.js"
+}
