@@ -25,6 +25,7 @@ export function buildMapItems(intersections, states, now = Date.now()) {
       return {
         id: i.id,
         name: i.name,
+        area: i.area || "Other",
         lat: i.location.lat,
         lng: i.location.lng,
         density: hasDensity ? s.density : null,
@@ -40,4 +41,9 @@ export function buildMapItems(intersections, states, now = Date.now()) {
       };
     })
     .sort((a, b) => (b.density ?? -1) - (a.density ?? -1));
+}
+
+// Areas present in the data, in alphabetical order (map filter, report pickers).
+export function areasOf(intersections) {
+  return [...new Set(intersections.map((i) => i.area || "Other"))].sort();
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { rangeFor } from "./exporters.js";
+import IntersectionOptions from "./IntersectionOptions.jsx";
 
 // Sequential blue ramp (dataviz reference palette, steps 700 -> 100). On the dark dashboard "near zero" recedes
 // into the surface, so low values are the darkest step and the busiest hours the lightest.
@@ -27,7 +28,7 @@ export function HeatMapView({ intersections, params, onParams, data, loading, er
         <h2 className="font-semibold mr-auto">Peak-hour heat map</h2>
         <label className="text-xs text-slate-400">Intersection
           <select value={params.intersectionId} onChange={(e) => onParams({ intersectionId: e.target.value })} className={select}>
-            {intersections.map((i) => <option key={i.id} value={i.id}>{i.id} - {i.name}</option>)}
+            <IntersectionOptions intersections={intersections} />
           </select>
         </label>
         <label className="text-xs text-slate-400">Range

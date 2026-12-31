@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { dayRange, defaultDays } from "./AnomalyHistory.jsx";
 import { download } from "./exporters.js";
+import IntersectionOptions from "./IntersectionOptions.jsx";
 
 const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 export const TYPES = { HOURLY: "Hourly traffic (max 31 days)", DAILY: "Daily traffic (max 92 days)", WEEKLY: "Weekly summary (max 1 year)",
@@ -27,7 +28,7 @@ export function ReportExportView({ intersections, form, onForm, onDownload, busy
         </label>
         <label className="text-xs text-slate-400">Intersection
           <select value={form.intersectionId} onChange={(e) => onForm({ intersectionId: e.target.value })} className={select}>
-            {intersections.map((i) => <option key={i.id} value={i.id}>{i.id} - {i.name}</option>)}
+            <IntersectionOptions intersections={intersections} />
           </select>
         </label>
         <label className="text-xs text-slate-400">From
