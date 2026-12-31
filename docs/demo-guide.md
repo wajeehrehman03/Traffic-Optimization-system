@@ -75,6 +75,12 @@ node scripts/seed-demo-history.js           # ~8.8k writes, then builds daily ag
 | Demo scenario | < 20 per run |
 | History seeding (one-time) | ~9,400 |
 
+**Reads (Spark: 50,000 per day)** - every live update costs one read per open dashboard tab. With the feeder's
+60 s heartbeat and ~1 signal change per intersection per minute, one open tab reads roughly 2,500 documents per
+hour; a 4-week heat map costs ~30 reads (daily documents), an hourly report 168, a 30-day export 30-720. On
+31 Dec 2026 the read quota was exhausted by repeated test runs - run the cross-browser matrix against production at
+most once a day and use the emulator for everything else.
+
 Keep rehearsals short (`--minutes 20`) or limit the feeder to one area (`--area Gulberg`).
 
 ## Removing demo data

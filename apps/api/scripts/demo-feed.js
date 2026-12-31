@@ -1,6 +1,6 @@
 // Demo feeder (KAN-165): sends realistic, clearly labelled demo traffic for intersections without a camera worker
 // through the real ingest API, exactly as a worker would (workerId "demo-feed"). Per intersection:
-//   - live state (4 lanes, density following the time-of-day profile + noise) when it changes or every 20 s,
+//   - live state (4 lanes, density following the time-of-day profile + noise) when it changes or every 60 s,
 //   - adaptive-looking signal phases (green 20-50 s from the waiting demand, 3 s yellow, 2 s all-red),
 //   - a 5-minute traffic snapshot (feeds the hourly aggregates) and a camera heartbeat every 2 minutes.
 // About 6 Firestore writes per intersection per minute: 20 intersections ~ 7k writes/hour (Spark: 20k/day).
@@ -16,7 +16,7 @@ import { INTERSECTIONS } from "./seed-intersections.js";
 
 export const LANES = ["N1", "E1", "S1", "W1"];
 const PHASE_LANES = { NS: ["N1", "S1"], EW: ["E1", "W1"] };
-export const STATE_HEARTBEAT_MS = 20_000;
+export const STATE_HEARTBEAT_MS = 60_000;     // map shows "no recent data" after 90 s (each update = 1 read per open tab)
 export const SNAPSHOT_MS = 5 * 60_000;
 export const CAMERA_HEARTBEAT_MS = 2 * 60_000;
 const YELLOW_S = 3;
@@ -61,10 +61,10 @@ export function stateFor(it, seq, nowMs) {
   return { intersectionId: it.id, seq, lanes, classCounts, capturedAt: new Date(nowMs).toISOString() };
 }
 
-// True when the state moved enough to be worth a write, or the heartbeat keeps the map from going stale (30 s).
+// True when the state moved enough to be worth a write, or the heartbeat keeps the map from going stale (90 s).
 export function stateDue(it, state, nowMs) {
   if (!it.lastState || nowMs - it.lastStateMs >= STATE_HEARTBEAT_MS) return true;
-  return LANES.some((l) => Math.abs(state.lanes[l].density - it.lastState.lanes[l].density) >= 0.08);
+  return LANES.some((l) => Math.abs(state.lanes[l].density - it.lastState.lanes[l].density) >= 0.12);
 }
 
 // Signal cycle; returns a PHASE_CHANGE event when a new green starts.
