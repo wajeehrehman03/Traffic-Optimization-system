@@ -35,6 +35,7 @@ export function buildMapItems(intersections, states, now = Date.now()) {
         lanes: s?.lanes || {},
         classCounts: s?.classCounts || {},
         source: s?.source || null,
+        workerId: s?.workerId || null,
         signal: s?.signal || null,
       };
     })

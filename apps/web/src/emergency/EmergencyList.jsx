@@ -1,6 +1,7 @@
 import { useState } from "react";
 import EmergencyRouteDialog from "./EmergencyRouteDialog.jsx";
 import { describeEmergency } from "./useEmergencies.js";
+import DemoBadge from "../DemoBadge.jsx";
 
 const LABELS = { ambulance: "Ambulance", "fire engine": "Fire engine", "police vehicle": "Police vehicle" };
 
@@ -25,6 +26,7 @@ export default function EmergencyList({ events, intersections, now, canAct, comp
           <li key={e.id} className={`rounded-md border p-3 ${e.remind ? "border-red-400 animate-pulse" : "border-red-500/50"} bg-red-950/40`}>
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <strong className="text-red-200">{LABELS[e.label] || e.label}</strong>
+              <DemoBadge workerId={e.workerId} title="Simulated emergency for the demonstration" />
               <span>at {name(e.intersectionId)} ({e.approach} approach)</span>
               <span className="text-red-100/80" data-status={e.status}>{statusText(e, name)}</span>
               {e.remind && <span className="rounded bg-red-600 px-1.5 text-xs">Reminder: choose a route</span>}
