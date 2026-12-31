@@ -91,3 +91,19 @@ test("shows an error when live data cannot be loaded", () => {
   render(<MapPage data={{ intersections: [], states: {}, error: "permission-denied" }} />);
   expect(screen.getByRole("alert")).toHaveTextContent("permission-denied");
 });
+
+test("area filter shows only that area's intersections on the map and in the list", () => {
+  const city = [
+    { id: "INT-001", name: "Akbar Chowk", area: "Johar Town", location: { lat: 31.48, lng: 74.29 } },
+    { id: "INT-007", name: "Liberty Chowk", area: "Gulberg", location: { lat: 31.51, lng: 74.34 } },
+    { id: "INT-016", name: "DHA Y-Block", area: "DHA", location: { lat: 31.47, lng: 74.38 } },
+  ];
+  render(<MapPage data={{ intersections: city, states: {}, error: null }} now={NOW} />);
+  expect(screen.getByText("Intersections (3)")).toBeInTheDocument();
+  expect([...screen.getByLabelText("Area").options].map((o) => o.textContent)).toEqual(["All areas", "DHA", "Gulberg", "Johar Town"]);
+  fireEvent.change(screen.getByLabelText("Area"), { target: { value: "Gulberg" } });
+  expect(screen.getByText("Intersections (1)")).toBeInTheDocument();
+  expect(screen.getByTestId("map")).toHaveTextContent("INT-007");
+  expect(screen.getByTestId("map")).not.toHaveTextContent("INT-001");
+  expect(screen.getByRole("button", { name: /Liberty Chowk/ })).toHaveTextContent("Gulberg");
+});

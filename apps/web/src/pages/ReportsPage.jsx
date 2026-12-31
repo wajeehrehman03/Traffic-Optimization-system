@@ -4,6 +4,7 @@ import { db } from "../firebase.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import HourlyChart from "../reports/HourlyChart.jsx";
+import IntersectionOptions from "../reports/IntersectionOptions.jsx";
 import AnomalyHistory from "../reports/AnomalyHistory.jsx";
 import HeatMap from "../reports/HeatMap.jsx";
 import ReportExport from "../reports/ReportExport.jsx";
@@ -26,7 +27,7 @@ export function ReportsView({ intersections, report, loading, error, params, onP
         <label className="text-xs text-slate-400">Intersection
           <select value={params.intersectionId} onChange={(e) => onParams({ intersectionId: e.target.value })}
             className="ml-2 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100">
-            {intersections.map((i) => <option key={i.id} value={i.id}>{i.id} - {i.name}</option>)}
+            <IntersectionOptions intersections={intersections} />
           </select>
         </label>
         <label className="text-xs text-slate-400">Range

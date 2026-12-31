@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import CityMap from "../map/CityMap.jsx";
 import IntersectionSummary from "../map/IntersectionSummary.jsx";
 import CameraViews from "../preview/CameraViews.jsx";
-import { buildMapItems, COLOURS } from "../map/mapModel.js";
+import { areasOf, buildMapItems, COLOURS } from "../map/mapModel.js";
 import { useTrafficData } from "../map/useTrafficData.js";
 
 function Legend() {
@@ -23,6 +23,7 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
   const live = useTrafficData();
   const { intersections, states, error } = data || live;
   const [selectedId, setSelectedId] = useState(null);
+  const [area, setArea] = useState("");
   const [now, setNow] = useState(() => fixedNow ?? Date.now());
   // Re-evaluate staleness even when no new documents arrive.
   useEffect(() => {
@@ -30,7 +31,8 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
     const t = setInterval(() => setNow(Date.now()), 5_000);
     return () => clearInterval(t);
   }, [fixedNow]);
-  const items = buildMapItems(intersections, states, now);
+  const areas = areasOf(intersections);
+  const items = buildMapItems(intersections, states, now).filter((i) => !area || i.area === area);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_20rem] h-[calc(100vh-7rem)]">
@@ -38,7 +40,18 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
         <CityMap items={items} selectedId={selectedId} onSelect={setSelectedId} />
       </section>
       <aside className="bg-slate-900 border border-slate-800 rounded-lg p-4 overflow-y-auto">
-        <h2 className="font-semibold mb-2">Intersections ({items.length})</h2>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <h2 className="font-semibold">Intersections ({items.length})</h2>
+          {areas.length > 1 && (
+            <label className="text-xs text-slate-400">Area
+              <select value={area} onChange={(e) => { setArea(e.target.value); setSelectedId(null); }}
+                className="ml-2 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100">
+                <option value="">All areas</option>
+                {areas.map((a) => <option key={a}>{a}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
         <Legend />
         {error && <p role="alert" className="text-sm text-red-400 mb-2">Could not load live data ({error}).</p>}
         <div className="mb-4 rounded-md border border-slate-800 p-3">
@@ -54,7 +67,7 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
                 <span className="flex items-center gap-2 text-sm text-slate-100">
                   <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: i.fill }} />{i.name}
                 </span>
-                <span className="block text-xs text-slate-400">{i.id} · {i.label}</span>
+                <span className="block text-xs text-slate-400">{i.id} · {i.area !== "Other" && `${i.area} · `}{i.label}</span>
               </button>
             </li>
           ))}

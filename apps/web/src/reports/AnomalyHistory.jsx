@@ -2,6 +2,7 @@ import { useState } from "react";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { download } from "./exporters.js";
+import IntersectionOptions from "./IntersectionOptions.jsx";
 
 const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
 const PKT_MS = 5 * 3_600_000;
@@ -38,7 +39,7 @@ export function AnomalyHistoryView({ intersections, filters, onFilters, onSearch
         <label className="text-xs text-slate-400">Intersection
           <select value={filters.intersectionId} onChange={(e) => onFilters({ intersectionId: e.target.value })} className={select}>
             <option value="">All</option>
-            {intersections.map((i) => <option key={i.id} value={i.id}>{i.id} - {i.name}</option>)}
+            <IntersectionOptions intersections={intersections} />
           </select>
         </label>
         <label className="text-xs text-slate-400">Type
