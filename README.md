@@ -11,15 +11,21 @@ traffic anomalies with statistical rules, and shows everything on a real-time we
 
 | Part | Technology | Hosting |
 |---|---|---|
-| Web dashboard | React 19, Vite, Tailwind CSS, Leaflet, Firebase JS SDK | Vercel |
-| Backend API | Node.js 24, Express 5, Firebase Admin SDK | Vercel |
+| Web dashboard | React 19, Vite, Tailwind CSS, Leaflet, Firebase JS SDK | Vercel (AWS Amplify planned) |
+| Backend API | Node.js 24, Express 5, Firebase Admin SDK | Vercel (AWS Lambda planned) |
 | Identity and data | Firebase Authentication, Cloud Firestore | Firebase (Spark plan) |
 | Inference worker | Python 3.12, pretrained YOLOE (OpenVINO), OpenCV, ByteTrack | Local machine |
 | Simulation | SUMO with TraCI | Local machine |
 
 No model is trained or fine-tuned: YOLOE runs from its published pretrained weights with text prompts.
 
-## Repository layout (being built story by story)
+## Documentation
+
+[Architecture](docs/architecture.md), [user manual](docs/user-manual.md), [setup](docs/setup.md),
+[deployment](docs/deployment.md), [AWS deployment](docs/aws-deployment.md), [demo guide](docs/demo-guide.md),
+[testing](docs/testing.md), [test report](docs/test-report.md), [smoke test](docs/smoke-test.md).
+
+## Repository layout
 
 ```
 apps/web/        React dashboard
