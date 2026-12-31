@@ -1,0 +1,37 @@
+# AWS Amplify Hosting build for the dashboard (KAN-166). Monorepo: the app lives in apps/web and uses the root
+# package-lock.json. Set in the Amplify console: AMPLIFY_MONOREPO_APP_ROOT=apps/web, the VITE_* environment
+# variables, and the SPA rewrite (see docs/aws-deployment.md).
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm use 22 || true
+            - cd ../.. && npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - ../../node_modules/**/*
+    customHeaders:
+      - pattern: "**"
+        headers:
+          - key: Content-Security-Policy
+            value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; media-src 'self' https://assets.mixkit.co; connect-src 'self' https://*.lambda-url.ap-south-1.on.aws https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com; frame-src https://tos-fyp.firebaseapp.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          - key: X-Frame-Options
+            value: DENY
+          - key: X-Content-Type-Options
+            value: nosniff
+          - key: Referrer-Policy
+            value: strict-origin-when-cross-origin
+          - key: Permissions-Policy
+            value: camera=(), microphone=(), geolocation=(), payment=()
+          - key: Strict-Transport-Security
+            value: max-age=63072000; includeSubDomains
