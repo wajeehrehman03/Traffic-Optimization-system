@@ -3,6 +3,7 @@ import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/f
 import { db } from "../firebase.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
+import DemoBadge from "../DemoBadge.jsx";
 
 export const OPEN = ["ACTIVE", "ACKNOWLEDGED"];
 const TYPE_LABEL = { CONGESTION: "Congestion", BREAKDOWN: "Breakdown", ACCIDENT: "Suspected accident", DATA_QUALITY: "Camera / data problem" };
@@ -48,7 +49,7 @@ export function AnomalyList({ alerts, canAct, onAction }) {
             <tr key={a.id} className="border-t border-slate-800" data-status={a.status}>
               <td className="py-1.5">{fmt(a.detectedAt)}</td>
               <td><span className={`rounded px-1.5 text-xs ${SEVERITY_STYLE[a.severity] || ""}`}>{a.severity}</span></td>
-              <td>{TYPE_LABEL[a.type] || a.type}<span className="block text-xs text-slate-500">{a.rule}</span></td>
+              <td>{TYPE_LABEL[a.type] || a.type}<DemoBadge workerId={a.workerId} /><span className="block text-xs text-slate-500">{a.rule}</span></td>
               <td>{a.intersectionName}{a.laneId ? ` · lane ${a.laneId}` : ""}</td>
               <td>{a.status === "ACKNOWLEDGED" ? `Acknowledged by ${a.acknowledgedBy}` : "Active"}</td>
               <td className="text-right space-x-2 whitespace-nowrap">

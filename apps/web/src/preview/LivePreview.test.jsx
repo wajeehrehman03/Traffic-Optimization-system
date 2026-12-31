@@ -13,7 +13,7 @@ vi.mock("../api.js", () => ({ apiFetch: (...a) => apiFetch(...a) }));
 const { default: LivePreview, PreviewFrame, previewAge, RENEW_MS } = await import("./LivePreview.jsx");
 
 const auth = { getToken: vi.fn().mockResolvedValue("tok") };
-const mount = () => render(<AuthContext.Provider value={auth}><LivePreview cameraId="CAM-001-N" /></AuthContext.Provider>);
+const mount = () => render(<AuthContext.Provider value={auth}><LivePreview camera={{ id: "CAM-001-N", status: "ACTIVE" }} /></AuthContext.Provider>);
 
 beforeEach(() => { apiFetch.mockClear(); vi.useFakeTimers(); });
 afterEach(() => vi.useRealTimers());
@@ -50,4 +50,25 @@ test("requests the preview on open, renews it, listens to the frame and stops on
   await act(async () => {});
   expect(apiFetch).toHaveBeenLastCalledWith("/cameras/CAM-001-N/preview", { method: "POST", token: "tok", body: { action: "stop" } });
   expect(listeners["cameraPreviews/CAM-001-N"]).toBeUndefined();
+});
+
+const CLIP = "https://assets.mixkit.co/videos/57/57-360.mp4";
+
+test("demo cameras play their stock clip with a 'Demo video' label and never request live frames", async () => {
+  render(<AuthContext.Provider value={auth}><LivePreview camera={{ id: "CAM-007-N", scheme: "demo", demoVideo: CLIP }} /></AuthContext.Provider>);
+  const video = screen.getByLabelText("Demo video for CAM-007-N");
+  expect(video).toHaveAttribute("src", CLIP);
+  expect(video).toHaveAttribute("loop");
+  expect(screen.getByText("Demo video")).toBeInTheDocument();
+  expect(screen.getByText(/not a live camera feed/)).toBeInTheDocument();
+  await act(async () => { await Promise.resolve(); });
+  expect(apiFetch).not.toHaveBeenCalled();
+});
+
+test("a real camera without frames falls back to its demo clip after 8 s", async () => {
+  render(<AuthContext.Provider value={auth}><LivePreview camera={{ id: "CAM-001-N", status: "ACTIVE", demoVideo: CLIP }} /></AuthContext.Provider>);
+  expect(screen.getByText("Waiting for the camera...")).toBeInTheDocument();
+  await act(async () => { vi.advanceTimersByTime(9_000); });
+  expect(screen.getByLabelText("Demo video for CAM-001-N")).toBeInTheDocument();
+  expect(screen.getByText(/camera offline/)).toBeInTheDocument();
 });

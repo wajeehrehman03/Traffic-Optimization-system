@@ -5,6 +5,7 @@ import IntersectionSummary from "../map/IntersectionSummary.jsx";
 import CameraViews from "../preview/CameraViews.jsx";
 import { areasOf, buildMapItems, COLOURS } from "../map/mapModel.js";
 import { useTrafficData } from "../map/useTrafficData.js";
+import DemoBadge from "../DemoBadge.jsx";
 
 function Legend() {
   return (
@@ -65,7 +66,7 @@ export default function MapPage({ data, now: fixedNow, canViewCameras = false })
               <button onClick={() => setSelectedId(i.id)}
                 className={`w-full text-left rounded-md px-3 py-2 border ${i.id === selectedId ? "border-sky-500" : "border-slate-800"} hover:bg-slate-800`}>
                 <span className="flex items-center gap-2 text-sm text-slate-100">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: i.fill }} />{i.name}
+                  <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: i.fill }} />{i.name}<DemoBadge workerId={i.workerId} />
                 </span>
                 <span className="block text-xs text-slate-400">{i.id} · {i.area !== "Other" && `${i.area} · `}{i.label}</span>
               </button>
