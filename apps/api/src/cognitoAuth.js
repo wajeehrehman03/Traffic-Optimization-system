@@ -31,7 +31,8 @@ export function cognitoAuth({ userPoolId, clientId, getProfile, verifier, cognit
       if (checkRevoked && getProfile) {
         const profile = await getProfile(p.sub);
         if (profile?.active === false) throw fail("auth/user-disabled");
-        if (profile?.revokeTime && p.auth_time * 1000 < Date.parse(profile.revokeTime)) throw fail("auth/id-token-revoked");
+        const revokedAt = profile?.revokeTime?.toMillis?.() ?? (profile?.revokeTime ? Date.parse(profile.revokeTime) : null);
+        if (revokedAt && p.auth_time * 1000 < revokedAt) throw fail("auth/id-token-revoked");
       }
       return { uid: p.sub, email: p.email || null, role: roleFromGroups(p["cognito:groups"]), auth_time: p.auth_time };
     },

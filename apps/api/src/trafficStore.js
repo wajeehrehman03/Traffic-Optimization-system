@@ -4,21 +4,9 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { densityColour } from "@tos/shared";
 
 const DAY_MS = 24 * 3600 * 1000;
-const KARACHI_OFFSET_MS = 5 * 3600 * 1000; // Asia/Karachi is UTC+5 all year (no daylight saving)
 
-// hourlyAggregates key and fields for a timestamp, in local (Asia/Karachi) time.
-export function localHour(ms) {
-  const d = new Date(ms + KARACHI_OFFSET_MS);
-  const pad = (n) => String(n).padStart(2, "0");
-  const key = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}`;
-  const hourStartMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours()) - KARACHI_OFFSET_MS;
-  return { key, hourStartMs, weekday: d.getUTCDay(), hour: d.getUTCHours() };
-}
-
-export function meanDensity(lanes) {
-  const values = Object.values(lanes).map((l) => l.density ?? l.avgDensity ?? 0);
-  return values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 1000) / 1000 : 0;
-}
+export { localHour, meanDensity } from "./aggregates.js";
+import { localHour, meanDensity } from "./aggregates.js";
 
 export function firestoreTrafficStore(db) {
   return {

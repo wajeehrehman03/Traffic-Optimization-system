@@ -1,4 +1,6 @@
 import { a, defineData, type ClientSchema } from "@aws-amplify/backend";
+import { api } from "../functions/api/resource.js";
+import { dailyAggregates } from "../functions/daily-aggregates/resource.js";
 
 // Amplify Data (AppSync + DynamoDB) - replaces Cloud Firestore (KAN-173). One model per former collection, with
 // the same document IDs and fields. The dashboard reads (and subscribes) according to the user's Cognito group;
@@ -162,8 +164,10 @@ const schema = a.schema({
     activatedAt: a.datetime(),
     releasedAt: a.datetime(),
     rejectedBy: a.string(),
+    rejectedAt: a.datetime(),
     reason: a.string(),
     cancelledBy: a.string(),
+    cancelledAt: a.datetime(),
     detail: a.string(),
     workerId: a.string(),
     expireAt: a.integer(),
@@ -244,7 +248,7 @@ const schema = a.schema({
     active: a.boolean(),
     revokeTime: a.datetime(),
   }).authorization(apiOnly),
-});
+}).authorization((allow) => [allow.resource(api), allow.resource(dailyAggregates)]);   // all writes: the functions (IAM)
 
 export type Schema = ClientSchema<typeof schema>;
 
