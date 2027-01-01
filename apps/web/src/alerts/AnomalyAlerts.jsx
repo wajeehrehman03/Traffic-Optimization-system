@@ -13,7 +13,7 @@ const fmt = (ts) => { const ms = ts?.toMillis?.() ?? ts; return ms ? new Date(ms
 export function useAnomalies() {
   const [state, setState] = useState({ alerts: [], error: null });
   useEffect(() => {
-    return watch("AnomalyAlert", { filter: { or: OPEN.map((s) => ({ status: { eq: s } })) }, sort: newest("detectedAt"), limit: 100 },
+    return watch("AnomalyAlert", { where: (a) => OPEN.includes(a.status), sort: newest("detectedAt"), limit: 100 },
       (alerts) => setState({ alerts, error: null }), (code) => setState({ alerts: [], error: code }));
   }, []);
   return state;

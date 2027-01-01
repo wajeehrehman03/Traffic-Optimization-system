@@ -19,7 +19,7 @@ export function describeEmergency(e, now = Date.now()) {
 export function useEmergencies() {
   const [state, setState] = useState({ events: [], error: null });
   useEffect(() => {
-    return watch("EmergencyEvent", { filter: { or: OPEN_STATUSES.map((s) => ({ status: { eq: s } })) }, sort: newest("createdAt"), limit: 20 },
+    return watch("EmergencyEvent", { where: (e) => OPEN_STATUSES.includes(e.status), sort: newest("createdAt"), limit: 20 },
       (events) => setState({ events, error: null }), (code) => setState({ events: [], error: code }));
   }, []);
   return state;

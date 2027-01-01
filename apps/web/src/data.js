@@ -18,11 +18,14 @@ const models = () => (client ??= generateClient({ authMode: "userPool" })).model
 
 const errorCode = (err) => err?.errors?.[0]?.errorType || err?.name || err?.message || "unknown";
 
-// Live list of a model: onData(rows) on every change. Options: filter (AppSync filter), sort, limit.
-export function watch(model, { filter, sort, limit } = {}, onData, onError) {
+// Live list of a model: onData(rows) on every change. Options: filter (AppSync filter), where (browser-side
+// predicate), sort, limit. Use `where` for status lists: a record whose update no longer matches an AppSync filter
+// is never sent, so it would stay in the list (e.g. a resolved alert).
+export function watch(model, { filter, where, sort, limit } = {}, onData, onError) {
   const sub = models()[model].observeQuery(filter ? { filter } : {}).subscribe({
     next: ({ items }) => {
       let rows = items.map((i) => decodeItem(model, i));
+      if (where) rows = rows.filter(where);
       if (sort) rows.sort(sort);
       if (limit) rows = rows.slice(0, limit);
       onData(rows);

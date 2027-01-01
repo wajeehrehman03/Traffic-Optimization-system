@@ -11,7 +11,9 @@ const { useEmergencies, describeEmergency, OPEN_STATUSES } = await import("./use
 test("listens to open emergencies, newest first", () => {
   const { result, unmount } = renderHook(() => useEmergencies());
   expect(calls.model).toBe("EmergencyEvent");
-  expect(calls.opts.filter).toEqual({ or: OPEN_STATUSES.map((s) => ({ status: { eq: s } })) });
+  // Filtered in the browser: a released event must leave the list, which a server-side filter would never send.
+  expect(OPEN_STATUSES.map((status) => calls.opts.where({ status }))).toEqual([true, true, true]);
+  expect(calls.opts.where({ status: "RELEASED" })).toBe(false);
   expect(calls.opts.limit).toBe(20);
   expect([{ createdAt: 1 }, { createdAt: 3 }].sort(calls.opts.sort)[0].createdAt).toBe(3);      // newest first
   act(() => calls.next([{ id: "e1", status: "PENDING_ROUTE" }]));
