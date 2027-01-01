@@ -46,3 +46,8 @@ e2e/.auth/
 e2e/results/
 test-results/
 playwright-report/
+
+# AWS Amplify (Gen 2) local artefacts
+.amplify/
+amplify_outputs*
+amplifyconfiguration*
