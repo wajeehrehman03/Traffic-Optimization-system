@@ -14,11 +14,17 @@ const { cfnUserPool } = backend.auth.resources.cfnResources;
 cfnUserPool.adminCreateUserConfig = { allowAdminCreateUserOnly: true };
 cfnUserPool.policies = { passwordPolicy: { minimumLength: 8, requireLowercase: true, requireNumbers: true, requireSymbols: false, requireUppercase: false } };
 
-// API function: public HTTPS endpoint (the app authenticates every request itself), Cognito client id for token
-// verification, and global sign-out (not covered by the auth access list).
+// API function: public HTTPS endpoint (the app authenticates every request itself), user pool ids for token
+// verification, and the Cognito admin actions of the Users page. Only the data stack (functions) depends on auth.
 const apiLambda = backend.api.resources.lambda;
 const apiUrl = apiLambda.addFunctionUrl({ authType: FunctionUrlAuthType.NONE });
-backend.api.addEnvironment("TOS_USER_POOL_CLIENT_ID", backend.auth.resources.userPoolClient.userPoolClientId);
-apiLambda.addToRolePolicy(new PolicyStatement({ actions: ["cognito-idp:AdminUserGlobalSignOut"], resources: [backend.auth.resources.userPool.userPoolArn] }));
+const { userPool, userPoolClient } = backend.auth.resources;
+backend.api.addEnvironment("AMPLIFY_AUTH_USERPOOL_ID", userPool.userPoolId);
+backend.api.addEnvironment("TOS_USER_POOL_CLIENT_ID", userPoolClient.userPoolClientId);
+apiLambda.addToRolePolicy(new PolicyStatement({
+  actions: ["AdminCreateUser", "AdminSetUserPassword", "AdminAddUserToGroup", "AdminRemoveUserFromGroup",
+    "AdminListGroupsForUser", "AdminDisableUser", "AdminGetUser", "AdminUserGlobalSignOut"].map((a) => `cognito-idp:${a}`),
+  resources: [userPool.userPoolArn],
+}));
 
 backend.addOutput({ custom: { apiUrl: apiUrl.url, region: backend.stack.region } });
