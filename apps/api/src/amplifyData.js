@@ -1,5 +1,6 @@
 // Thin GraphQL layer over the Amplify Data models (AppSync, IAM auth from the API function) - KAN-174.
-// Writes go through AppSync mutations so the dashboard's real-time subscriptions see them. Conditions make
+// Writes go through AppSync mutations so the dashboard's real-time subscriptions see them (mutations return every
+// field: a subscription payload only carries what the mutation selected, missing required fields null it). Conditions make
 // create-if-absent and state transitions atomic (AppSync returns ConditionalCheckFailedException otherwise).
 // JSON fields are sent as strings (AWSJSON) and parsed back; datetimes are ISO strings in the database and come
 // back to the routes as Timestamp-like objects ({ toMillis, toDate }) so route and report code stays unchanged.
@@ -51,14 +52,14 @@ export function amplifyData(graphql) {
     },
     // Returns true when written, false when the condition failed (e.g. the id already exists).
     async create(model, obj, condition) {
-      const r = await run(`mutation C($input: Create${model}Input!, $condition: Model${model}ConditionInput) { create${model}(input: $input, condition: $condition) { id } }`,
+      const r = await run(`mutation C($input: Create${model}Input!, $condition: Model${model}ConditionInput) { create${model}(input: $input, condition: $condition) { ${spec[model].selection} } }`,
         { input: encode(model, obj), condition: condition ?? null });
       if (isConditionFailure(r.errors)) return false;
       must(r, `create${model}`);
       return true;
     },
     async update(model, obj, condition) {
-      const r = await run(`mutation U($input: Update${model}Input!, $condition: Model${model}ConditionInput) { update${model}(input: $input, condition: $condition) { id } }`,
+      const r = await run(`mutation U($input: Update${model}Input!, $condition: Model${model}ConditionInput) { update${model}(input: $input, condition: $condition) { ${spec[model].selection} } }`,
         { input: encode(model, obj), condition: condition ?? null });
       if (isConditionFailure(r.errors)) return false;
       must(r, `update${model}`);
@@ -70,7 +71,7 @@ export function amplifyData(graphql) {
       return this.update(model, obj);
     },
     async remove(model, id) {
-      must(await run(`mutation D($input: Delete${model}Input!) { delete${model}(input: $input) { id } }`, { input: { id } }), `delete${model}`);
+      must(await run(`mutation D($input: Delete${model}Input!) { delete${model}(input: $input) { ${spec[model].selection} } }`, { input: { id } }), `delete${model}`);
     },
     // Index query (queryField from the schema) with a sort-key condition; follows nextToken up to `max` items.
     async query(model, queryField, args, { max = 10_000, sortDirection = "ASC", filter } = {}) {
