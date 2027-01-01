@@ -4,7 +4,7 @@ import { dayRange, defaultDays } from "./AnomalyHistory.jsx";
 import { download } from "./exporters.js";
 import IntersectionOptions from "./IntersectionOptions.jsx";
 
-const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+import { API_BASE as BASE } from "../data.js";
 export const TYPES = { HOURLY: "Hourly traffic (max 31 days)", DAILY: "Daily traffic (max 92 days)", WEEKLY: "Weekly summary (max 1 year)",
   MONTHLY: "Monthly summary (max 1 year)", ANOMALY: "Anomaly alerts (max 92 days)", EMERGENCY: "Emergency events (max 92 days)" };
 const MESSAGES = { range_too_long: (e) => `choose at most ${e.maxDays} days for this report`, rate_limited: () => "limit of 20 reports per hour reached" };

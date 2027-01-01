@@ -4,46 +4,19 @@
 // JSON fields are sent as strings (AWSJSON) and parsed back; datetimes are ISO strings in the database and come
 // back to the routes as Timestamp-like objects ({ toMillis, toDate }) so route and report code stays unchanged.
 
-// Fields per model (same as amplify/data/resource.ts); "j:" marks AWSJSON, "t:" marks AWSDateTime.
-export const MODELS = {
-  Intersection: "name area lat lng approaches j:links j:corridors active minGreenSec maxGreenSec",
-  Camera: "intersectionId approach name scheme rtspHost status t:lastHeartbeat j:calibration demoVideo t:previewRequestedUntil",
-  CameraPreview: "jpeg vehicles t:capturedAt expireAt",
-  TrafficState: "j:lanes j:classCounts density colour seq workerId bootId source t:capturedAt j:signal",
-  TrafficSnapshot: "intersectionId t:windowEnd j:lanes j:classCounts vehicles workerId expireAt",
-  HourlyAggregate: "intersectionId t:hourStart weekday hour vehicles j:classCounts sumDensity samples maxQueue source expireAt",
-  DailyAggregate: "intersectionId t:date dateKey vehicles j:classCounts hourly present maxQueue hoursWithData anomalies emergencies t:builtAt expireAt",
-  SignalEvent: "intersectionId seq t:ts type oldPhase newPhase source reason greenSec yellowSec allRedSec actorUid commandId workerId feed expireAt",
-  SignalCommand: "intersectionId type status createdBy j:payload t:createdAt t:validUntil t:deliveredAt t:appliedAt detail expireAt",
-  EmergencyEvent: "cameraId intersectionId approach laneId label confidence status j:route confirmedBy commandId t:createdAt t:routeConfirmedAt t:activatedAt t:releasedAt rejectedBy t:rejectedAt reason cancelledBy t:cancelledAt detail workerId expireAt",
-  AnomalyAlert: "intersectionId intersectionName laneId cameraId type rule severity status j:details t:detectedAt t:acknowledgedAt acknowledgedBy t:resolvedAt resolvedBy note t:upgradedAt workerId feed expireAt",
-  Report: "type format intersectionIds t:rangeStart t:rangeEnd requestedBy t:createdAt status rows sizeBytes durationMs storagePath expireAt",
-  AuditLog: "actorUid actorRole action target j:details t:at expireAt",
-  Setting: "emergencyThreshold emergencyFrames updatedBy",
-  UserProfile: "email displayName role active t:revokeTime",
-};
+import { MODELS, MODEL_FIELDS, decodeItem, timestamp } from "@tos/shared/models";
 
-const spec = Object.fromEntries(Object.entries(MODELS).map(([m, s]) => {
-  const fields = s.split(" ").map((f) => ({ name: f.replace(/^[jt]:/, ""), json: f.startsWith("j:"), time: f.startsWith("t:") }));
-  return [m, { fields, selection: ["id", ...fields.map((f) => f.name), "createdAt", "updatedAt"].filter((v, i, a) => a.indexOf(v) === i).join(" ") }];
-}));
+export { MODELS, timestamp };
+const spec = Object.fromEntries(Object.entries(MODEL_FIELDS).map(([m, fields]) => [m, {
+  fields, selection: ["id", ...fields.map((f) => f.name), "createdAt", "updatedAt"].filter((v, i, a) => a.indexOf(v) === i).join(" ") }]));
 
-export function timestamp(iso) {
-  if (iso == null) return null;
-  const ms = typeof iso === "number" ? iso : Date.parse(iso);
-  return { toMillis: () => ms, toDate: () => new Date(ms), toISOString: () => new Date(ms).toISOString() };
-}
 const toIso = (v) => (v == null ? v : typeof v === "number" ? new Date(v).toISOString() : v.toMillis ? new Date(v.toMillis()).toISOString()
   : v instanceof Date ? v.toISOString() : v);
 
 // Database item -> object for the routes (JSON parsed, datetimes as Timestamp-like).
 export function decode(model, item) {
   if (!item) return null;
-  const out = { ...item };
-  for (const f of spec[model].fields) {
-    if (f.json && typeof out[f.name] === "string") out[f.name] = JSON.parse(out[f.name]);
-    if (f.time) out[f.name] = timestamp(out[f.name]);
-  }
+  const { location, ...out } = decodeItem(model, item);          // routes add `location` themselves where needed
   return out;
 }
 

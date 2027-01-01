@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import { download } from "./exporters.js";
 import IntersectionOptions from "./IntersectionOptions.jsx";
 
-const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+import { API_BASE as BASE } from "../data.js";
 const PKT_MS = 5 * 3_600_000;
 const DAY_MS = 86_400_000;
 const TYPES = { CONGESTION: "Congestion", BREAKDOWN: "Breakdown", ACCIDENT: "Suspected accident", DATA_QUALITY: "Camera / data problem" };

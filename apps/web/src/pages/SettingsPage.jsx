@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { watchOne } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 
@@ -57,7 +56,7 @@ export function SettingsView({ settings, onSave }) {
 export default function SettingsPage() {
   const { getToken } = useAuth();
   const [settings, setSettings] = useState(null);
-  useEffect(() => onSnapshot(doc(db, "settings", "system"), (s) => setSettings(s.exists() ? s.data() : {})), []);
+  useEffect(() => watchOne("Setting", "system", (s) => setSettings(s || {})), []);
   const save = async (body) => apiFetch("/admin/settings", { method: "PATCH", token: await getToken(), body });
   return <SettingsView settings={settings} onSave={save} />;
 }

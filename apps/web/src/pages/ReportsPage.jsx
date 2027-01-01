@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { byId, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import HourlyChart from "../reports/HourlyChart.jsx";
@@ -10,7 +9,7 @@ import HeatMap from "../reports/HeatMap.jsx";
 import ReportExport from "../reports/ReportExport.jsx";
 import { download, rangeFor, svgToPng } from "../reports/exporters.js";
 
-const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+import { API_BASE as BASE } from "../data.js";
 const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
 
 // HR-01 hourly report: choose intersection and range, view the chart, export PNG or CSV. HR-02 heat map, HR-03 export (ADMIN, REPORTER) and AD-03 history below.
@@ -65,8 +64,7 @@ export default function ReportsPage() {
   const [params, setParams] = useState({ intersectionId: "", preset: "7d" });
   const [state, setState] = useState({ report: null, loading: false, error: null });
 
-  useEffect(() => onSnapshot(collection(db, "intersections"), (s) => {
-    const list = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id));
+  useEffect(() => watch("Intersection", { sort: byId }, (list) => {
     setIntersections(list);
     setParams((p) => (p.intersectionId ? p : { ...p, intersectionId: list[0]?.id || "" }));
   }), []);

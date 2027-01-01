@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { byId, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyList from "./EmergencyList.jsx";
@@ -8,7 +7,7 @@ import { useEmergencies } from "./useEmergencies.js";
 
 export function useIntersections() {
   const [list, setList] = useState([]);
-  useEffect(() => onSnapshot(collection(db, "intersections"), (s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() })))), []);
+  useEffect(() => watch("Intersection", { sort: byId }, setList), []);
   return list;
 }
 

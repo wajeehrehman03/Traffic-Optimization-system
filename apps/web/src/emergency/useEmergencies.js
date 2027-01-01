@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { newest, watch } from "../data.js";
 
 export const OPEN_STATUSES = ["PENDING_ROUTE", "ROUTE_CONFIRMED", "ACTIVE"];
 export const REMIND_AFTER_S = 20;     // Algorithm 12 step 5: alert again when no route is chosen within 20 s
@@ -16,13 +15,12 @@ export function describeEmergency(e, now = Date.now()) {
     activeForS: e.status === "ACTIVE" && activated ? Math.max(0, Math.floor((now - activated) / 1000)) : null };
 }
 
-// EV-02 (S5-5): open emergency events through a Firestore listener (index status + createdAt).
+// EV-02 (S5-5): open emergency events through an Amplify Data subscription, newest first.
 export function useEmergencies() {
   const [state, setState] = useState({ events: [], error: null });
   useEffect(() => {
-    const q = query(collection(db, "emergencyEvents"), where("status", "in", OPEN_STATUSES), orderBy("createdAt", "desc"), limit(20));
-    return onSnapshot(q, (s) => setState({ events: s.docs.map((d) => ({ id: d.id, ...d.data() })), error: null }),
-      (err) => setState({ events: [], error: err.code || "unknown" }));
+    return watch("EmergencyEvent", { filter: { or: OPEN_STATUSES.map((s) => ({ status: { eq: s } })) }, sort: newest("createdAt"), limit: 20 },
+      (events) => setState({ events, error: null }), (code) => setState({ events: [], error: code }));
   }, []);
   return state;
 }

@@ -1,27 +1,23 @@
 import { act, renderHook } from "@testing-library/react";
 
 const calls = {};
-vi.mock("../firebase.js", () => ({ db: {} }));
-vi.mock("firebase/firestore", () => ({
-  collection: (_db, name) => name,
-  where: (f, op, v) => ({ f, op, v }),
-  orderBy: (f, d) => ({ orderBy: f, d }),
-  limit: (n) => ({ limit: n }),
-  query: (c, ...parts) => ({ c, parts }),
-  onSnapshot: (q, next, fail) => { calls.q = q; calls.next = next; calls.fail = fail; return () => { calls.unsub = true; }; },
+vi.mock("../data.js", () => ({
+  newest: (f) => (a, b) => b[f] - a[f],
+  watch: (model, opts, next, fail) => { Object.assign(calls, { model, opts, next, fail }); return () => { calls.unsub = true; }; },
 }));
 
 const { useEmergencies, describeEmergency, OPEN_STATUSES } = await import("./useEmergencies.js");
 
 test("listens to open emergencies, newest first", () => {
   const { result, unmount } = renderHook(() => useEmergencies());
-  expect(calls.q.c).toBe("emergencyEvents");
-  expect(calls.q.parts[0]).toEqual({ f: "status", op: "in", v: OPEN_STATUSES });
-  expect(calls.q.parts[1]).toEqual({ orderBy: "createdAt", d: "desc" });
-  act(() => calls.next({ docs: [{ id: "e1", data: () => ({ status: "PENDING_ROUTE" }) }] }));
+  expect(calls.model).toBe("EmergencyEvent");
+  expect(calls.opts.filter).toEqual({ or: OPEN_STATUSES.map((s) => ({ status: { eq: s } })) });
+  expect(calls.opts.limit).toBe(20);
+  expect([{ createdAt: 1 }, { createdAt: 3 }].sort(calls.opts.sort)[0].createdAt).toBe(3);      // newest first
+  act(() => calls.next([{ id: "e1", status: "PENDING_ROUTE" }]));
   expect(result.current.events).toEqual([{ id: "e1", status: "PENDING_ROUTE" }]);
-  act(() => calls.fail({ code: "permission-denied" }));
-  expect(result.current.error).toBe("permission-denied");
+  act(() => calls.fail("Unauthorized"));
+  expect(result.current.error).toBe("Unauthorized");
   unmount();
   expect(calls.unsub).toBe(true);
 });

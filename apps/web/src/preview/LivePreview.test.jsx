@@ -1,16 +1,15 @@
 import { act, render, screen } from "@testing-library/react";
 import { AuthContext } from "../auth/AuthContext.jsx";
 
-const listeners = {};
-vi.mock("../firebase.js", () => ({ db: {} }));
-vi.mock("firebase/firestore", () => ({
-  doc: (_db, col, id) => `${col}/${id}`,
-  onSnapshot: (path, cb) => { listeners[path] = cb; return () => { delete listeners[path]; }; },
-}));
+const { frames, getOne } = vi.hoisted(() => {
+  const frames = {};
+  return { frames, getOne: vi.fn(async (model, id) => frames[`${model}/${id}`] ?? null) };
+});
+vi.mock("../data.js", () => ({ getOne }));
 const apiFetch = vi.fn().mockResolvedValue({});
 vi.mock("../api.js", () => ({ apiFetch: (...a) => apiFetch(...a) }));
 
-const { default: LivePreview, PreviewFrame, previewAge, RENEW_MS } = await import("./LivePreview.jsx");
+const { default: LivePreview, PreviewFrame, previewAge, RENEW_MS, POLL_MS } = await import("./LivePreview.jsx");
 
 const auth = { getToken: vi.fn().mockResolvedValue("tok") };
 const mount = () => render(<AuthContext.Provider value={auth}><LivePreview camera={{ id: "CAM-001-N", status: "ACTIVE" }} /></AuthContext.Provider>);
@@ -34,13 +33,15 @@ test("flags a preview older than 4 s as delayed", () => {
   expect(screen.getByText(/6.0 s ago \(delayed\)/)).toBeInTheDocument();
 });
 
-test("requests the preview on open, renews it, listens to the frame and stops on close", async () => {
+test("requests the preview on open, renews it, polls the frame and stops on close", async () => {
   const view = mount();
   await act(async () => {});
   expect(apiFetch).toHaveBeenCalledWith("/cameras/CAM-001-N/preview", { method: "POST", token: "tok", body: { action: "start" } });
   expect(screen.getByText("Waiting for the camera...")).toBeInTheDocument();
 
-  act(() => listeners["cameraPreviews/CAM-001-N"]({ data: () => ({ jpeg: "BBBB", vehicles: 2, capturedAt: Date.now() }) }));
+  frames["CameraPreview/CAM-001-N"] = { jpeg: "BBBB", vehicles: 2, capturedAt: Date.now() };
+  await act(async () => { vi.advanceTimersByTime(POLL_MS); });
+  expect(getOne).toHaveBeenCalledWith("CameraPreview", "CAM-001-N");
   expect(screen.getByAltText("Annotated live view of CAM-001-N")).toBeInTheDocument();
 
   await act(async () => { vi.advanceTimersByTime(RENEW_MS); });
@@ -49,7 +50,9 @@ test("requests the preview on open, renews it, listens to the frame and stops on
   view.unmount();
   await act(async () => {});
   expect(apiFetch).toHaveBeenLastCalledWith("/cameras/CAM-001-N/preview", { method: "POST", token: "tok", body: { action: "stop" } });
-  expect(listeners["cameraPreviews/CAM-001-N"]).toBeUndefined();
+  const polls = getOne.mock.calls.length;
+  await act(async () => { vi.advanceTimersByTime(5 * POLL_MS); });
+  expect(getOne.mock.calls.length).toBe(polls);                            // polling stopped
 });
 
 const CLIP = "https://assets.mixkit.co/videos/57/57-360.mp4";

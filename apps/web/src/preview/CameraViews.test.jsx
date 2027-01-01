@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CameraViewsList } from "./CameraViews.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 vi.mock("./LivePreview.jsx", () => ({ default: ({ camera }) => <p>preview {camera.id}</p> }));
 
 const cameras = [

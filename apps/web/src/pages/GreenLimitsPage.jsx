@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { byId, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 
@@ -55,7 +54,7 @@ export function GreenLimitsView({ intersections, onSave }) {
 export default function GreenLimitsPage() {
   const { getToken } = useAuth();
   const [intersections, setIntersections] = useState([]);
-  useEffect(() => onSnapshot(collection(db, "intersections"), (s) => setIntersections(s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id)))), []);
+  useEffect(() => watch("Intersection", { sort: byId }, setIntersections), []);
   const save = async (id, body) => apiFetch(`/admin/intersections/${id}/green-limits`, { method: "PATCH", token: await getToken(), body });
   return <GreenLimitsView intersections={intersections} onSave={save} />;
 }

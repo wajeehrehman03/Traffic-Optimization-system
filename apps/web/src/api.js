@@ -1,5 +1,5 @@
 // Calls the TOS API with the current Firebase ID token in the Authorization header.
-const BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+import { API_BASE as BASE } from "./data.js";
 
 export async function apiFetch(path, { token, method = "GET", body } = {}) {
   const res = await fetch(`${BASE}${path}`, {

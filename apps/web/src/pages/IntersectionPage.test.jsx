@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { IntersectionView } from "./IntersectionPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 vi.mock("../preview/CameraViews.jsx", () => ({ default: ({ intersectionId }) => <p>cameras of {intersectionId}</p> }));
 vi.mock("../signals/OverridePanel.jsx", () => ({ default: () => <p>override panel</p> }));
 

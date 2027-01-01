@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { newest, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import DemoBadge from "../DemoBadge.jsx";
@@ -14,9 +13,8 @@ const fmt = (ts) => { const ms = ts?.toMillis?.() ?? ts; return ms ? new Date(ms
 export function useAnomalies() {
   const [state, setState] = useState({ alerts: [], error: null });
   useEffect(() => {
-    const q = query(collection(db, "anomalyAlerts"), where("status", "in", OPEN), orderBy("detectedAt", "desc"), limit(100));
-    return onSnapshot(q, (s) => setState({ alerts: s.docs.map((d) => ({ id: d.id, ...d.data() })), error: null }),
-      (err) => setState({ alerts: [], error: err.code || "unknown" }));
+    return watch("AnomalyAlert", { filter: { or: OPEN.map((s) => ({ status: { eq: s } })) }, sort: newest("detectedAt"), limit: 100 },
+      (alerts) => setState({ alerts, error: null }), (code) => setState({ alerts: [], error: code }));
   }, []);
   return state;
 }

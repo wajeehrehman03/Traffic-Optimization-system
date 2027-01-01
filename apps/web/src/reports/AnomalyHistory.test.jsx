@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AnomalyHistoryView, dayRange, defaultDays, historyQuery } from "./AnomalyHistory.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk" }, { id: "INT-002", name: "Kalma Chowk" }];
 const filters = { intersectionId: "", type: "", fromDay: "2026-12-14", toDay: "2026-12-20" };

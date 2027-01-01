@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { GreenLimitsView } from "./GreenLimitsPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk", minGreenSec: 12, maxGreenSec: 50 }, { id: "INT-002", name: "Khokhar Chowk" }];
 

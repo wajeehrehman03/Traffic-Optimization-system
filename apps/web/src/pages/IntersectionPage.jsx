@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { watchOne } from "../data.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { buildMapItems, COLOURS } from "../map/mapModel.js";
 import IntersectionSummary from "../map/IntersectionSummary.jsx";
@@ -12,9 +11,9 @@ import OverridePanel from "../signals/OverridePanel.jsx";
 function useIntersection(id) {
   const [data, setData] = useState({ intersection: undefined, state: undefined, error: null });
   useEffect(() => {
-    const fail = (err) => setData((d) => ({ ...d, error: err.code || "unknown" }));
-    const u1 = onSnapshot(doc(db, "intersections", id), (s) => setData((d) => ({ ...d, intersection: s.exists() ? { id, ...s.data() } : null })), fail);
-    const u2 = onSnapshot(doc(db, "currentTrafficState", id), (s) => setData((d) => ({ ...d, state: s.exists() ? s.data() : null })), fail);
+    const fail = (code) => setData((d) => ({ ...d, error: code }));
+    const u1 = watchOne("Intersection", id, (intersection) => setData((d) => ({ ...d, intersection })), fail);
+    const u2 = watchOne("TrafficState", id, (state) => setData((d) => ({ ...d, state })), fail);
     return () => { u1(); u2(); };
   }, [id]);
   return data;
