@@ -3,7 +3,8 @@
 // clearance times, so the countdown needs no further Firestore writes.
 
 const APPROACH_PHASE = { N: "NS", S: "NS", E: "EW", W: "EW" };
-const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? null);
+// Firestore Timestamp, epoch ms, or ISO string (Amplify Data keeps times inside the JSON signal field as strings).
+const millis = (t) => (typeof t === "number" ? t : typeof t === "string" ? (Number.isNaN(Date.parse(t)) ? null : Date.parse(t)) : t?.toMillis?.() ?? null);
 
 export function signalStage(signal, now = Date.now()) {
   const greenEnd = millis(signal?.greenEndsAt);

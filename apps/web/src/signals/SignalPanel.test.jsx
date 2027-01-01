@@ -41,3 +41,8 @@ test("panel says when there is no signal data", () => {
   render(<SignalPanel signal={undefined} now={T0} />);
   expect(screen.getByText("No signal data for this intersection.")).toBeInTheDocument();
 });
+
+test("accepts ISO strings (Amplify Data signal field)", () => {
+  const iso = { ...signal, greenStart: new Date(T0).toISOString(), greenEndsAt: new Date(T0 + 30_000).toISOString() };
+  expect(signalStage(iso, T0 + 1_000)).toMatchObject({ stage: "GREEN", remainingSec: 29 });
+});
