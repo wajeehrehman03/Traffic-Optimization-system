@@ -14,7 +14,7 @@ const SIGNAL_SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
 const SIGNAL_TYPES = ["PHASE_CHANGE", "EXTEND", "MODE_CHANGE"];
 const COMMAND_STATUS = ["APPLIED", "FAILED"];
 const EMERGENCY_LABELS = ["ambulance", "fire engine", "police vehicle"];
-const ANOMALY_TYPES = ["CONGESTION", "BREAKDOWN", "ACCIDENT", "DATA_QUALITY", "STATIONARY_VEHICLE", "WRONG_WAY", "SUDDEN_DROP", "ROAD_BLOCKAGE"];
+export const ANOMALY_TYPES = ["CONGESTION", "BREAKDOWN", "ACCIDENT", "DATA_QUALITY", "STATIONARY_VEHICLE", "WRONG_WAY", "SUDDEN_DROP", "ROAD_BLOCKAGE"];
 const SEVERITIES = ["LOW", "MEDIUM", "HIGH"];
 const num = (v, max = 1e6) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max;
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;

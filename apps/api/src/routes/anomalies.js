@@ -3,9 +3,11 @@
 // Actions: ACTIVE -> ACKNOWLEDGED -> RESOLVED (or ACTIVE -> RESOLVED); who and when are stored, and an audit entry is written.
 import { Router } from "express";
 import { requireAuth, requireRole } from "../auth.js";
+import { ANOMALY_TYPES } from "./ingest.js";
 
 const TRANSITIONS = { acknowledge: { from: ["ACTIVE"], to: "ACKNOWLEDGED" }, resolve: { from: ["ACTIVE", "ACKNOWLEDGED"], to: "RESOLVED" } };
-const TYPES = ["CONGESTION", "BREAKDOWN", "ACCIDENT", "DATA_QUALITY"];
+// Every type the ingest accepts can be searched, including the Demo Mode scenario types (KAN-203).
+const TYPES = ANOMALY_TYPES;
 const INTERSECTION = /^INT-\d{3}$/;
 const CURSOR = /^[A-Za-z0-9_-]{1,200}$/;
 export const MAX_RANGE_DAYS = 31;

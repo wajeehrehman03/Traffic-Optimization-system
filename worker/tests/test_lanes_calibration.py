@@ -109,3 +109,18 @@ def test_breakdown_inputs_from_stop_line_geometry():
     assert parked["stationaryS"] == 14.5 and parked["toStopLine"] == 250 and parked["gapAhead"] == 230
     assert queued["gapAhead"] == float("inf")          # nothing ahead of the first vehicle in the queue
     assert t.breakdown_tracks(14.5, {}) == []           # lanes without a stop line are skipped
+
+
+def test_wrong_way_input_is_the_distance_gained_from_the_stop_line():
+    t = LaneTracker([{"id": "N1", "polygon": [[0, 0], [100, 0], [100, 400], [0, 400]], "capacity": 8}])
+    line = {"N1": [[0, 400], [100, 400]]}
+    rows = []
+    for i in range(7):                                   # track 3 drives away from the stop line at 30 px/s
+        t.update([det(3, 50, 350 - 30 * i)], ts=float(i))
+        rows = t.breakdown_tracks(float(i), line)
+    assert rows[0]["trackId"] == 3 and rows[0]["awayPx"] == 180 and rows[0]["lengthPx"] == 400
+    t2 = LaneTracker([{"id": "N1", "polygon": [[0, 0], [100, 0], [100, 400], [0, 400]], "capacity": 8}])
+    for i in range(7):                                   # normal traffic approaches the line
+        t2.update([det(4, 50, 100 + 30 * i)], ts=float(i))
+        rows = t2.breakdown_tracks(float(i), line)
+    assert rows[0]["awayPx"] == 0
