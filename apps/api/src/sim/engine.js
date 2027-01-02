@@ -100,7 +100,7 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
     it.profile = sim.profile;
     it.blocked = activeEffect(effects, "accident", id, nowMs);
     const failed = activeEffect(effects, "camera_failure", id, nowMs);
-    const body = buildEnvelope(it, { nowMs, seq: seq + 1, bootId: sim.runId, rand, signals: !inCorridor.has(id), workerId: WORKER_ID });
+    const body = buildEnvelope(it, { nowMs, seq: seq + 1, bootId: sim.runId, rand, signals: !inCorridor.has(id), workerId: WORKER_ID, lookaheadMs: TICK_MS });
     its[id] = it;
     if (!body) continue;
     if (failed) { delete body.state; delete body.snapshots; delete body.cameras; }      // the camera is down: no data
