@@ -1,5 +1,5 @@
 // Uploads the demo traffic clips and their precomputed detections to the Amplify Storage bucket (KAN-180) and points
-// each demo camera at its clip. Runs with the account owner's AWS credentials (aws login), never in CI.
+// each demo camera at its clip. The next Amplify build copies demo/ into the site (/media/...). Runs with the account owner's AWS credentials (aws login), never in CI.
 //
 //   node scripts/upload-demo-media.mjs --media <dir with *.mp4 and detections/*.detections.json> [--assign] [--dry-run]
 //
