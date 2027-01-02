@@ -103,3 +103,26 @@ describe("simulation ticks", () => {
     expect(sim.state.its["INT-003"].stageEndsMs).toBe(T0 + 10_000 + 30_000);
   });
 });
+
+describe("anomaly scenarios (KAN-186)", () => {
+  test("each raises the detector's alert type through ingest; blockage raises demand, sudden drop lowers it", async () => {
+    const types = { stationary_vehicle: "STATIONARY_VEHICLE", road_blockage: "ROAD_BLOCKAGE", wrong_way: "WRONG_WAY", sudden_drop: "SUDDEN_DROP" };
+    for (const [scn, type] of Object.entries(types)) {
+      const { body } = scenario(running(), scn, { intersectionId: "INT-004", nowMs: T0, run: "r" });
+      expect(body.anomalies[0]).toMatchObject({ type, intersectionId: "INT-004", cameraId: "CAM-004-N" });
+    }
+    const traffic = fakeTraffic();
+    const MIDDAY = Date.parse("2027-01-02T07:00:00Z");                    // 12:00 PKT, away from the density ceiling
+    const start = { ...running(), until: MIDDAY + 60 * 60_000 };
+    const base = (await tick(start, { traffic, intersectionIds: ["INT-004"], nowMs: MIDDAY })).sim;
+    const level = async (scn) => {
+      const copy = structuredClone(base);                                  // ticks update the junction model in place
+      let out = scn ? scenario(copy, scn, { intersectionId: "INT-004", nowMs: MIDDAY, run: "r" }).sim : copy;
+      for (let k = 1; k <= 30; k++) out = (await tick(out, { traffic, intersectionIds: ["INT-004"], nowMs: MIDDAY + k * 10_000, rand: () => 0.5 })).sim;
+      return Object.values(out.state.its["INT-004"].lanes).reduce((a, b) => a + b, 0) / 4;
+    };
+    const [normal, blocked, dropped] = [await level(null), await level("road_blockage"), await level("sudden_drop")];
+    expect(blocked).toBeGreaterThan(normal);
+    expect(dropped).toBeLessThan(normal);
+  });
+});

@@ -24,7 +24,8 @@ test("REPORTER sees Demo Mode status but cannot control it", async () => {
   const { app } = setup();
   const res = await request(app).get("/api/simulation").set(as("rep"));
   expect(res.status).toBe(200);
-  expect(res.body).toMatchObject({ status: "STOPPED", scenarios: ["emergency", "accident", "camera_failure", "congestion"] });
+  expect(res.body.status).toBe("STOPPED");
+  expect(res.body.scenarios).toEqual(expect.arrayContaining(["emergency", "accident", "camera_failure", "congestion", "road_blockage", "wrong_way"]));
   expect((await request(app).post("/api/simulation").set(as("rep")).send({ action: "start" })).status).toBe(403);
   expect((await request(app).get("/api/simulation")).status).toBe(401);
 });
