@@ -32,7 +32,7 @@ export const INTERSECTIONS = [
 // Street- and pole-level South Asian junction clips (Pexels / Pixabay licences, docs/third-party-licences.md), stored in
 // Amplify Storage with their precomputed detections (scripts/upload-demo-media.mjs) and played by demo cameras.
 export const DEMO_VIDEOS = [
-  "pexels-17814090-lahore", "pexels-35549732-karachi", "pexels-41334808-dhaka-rickshaws", "pixabay-153283-kolkata",
+  "pexels-35549732-karachi", "pexels-41334808-dhaka-rickshaws", "pixabay-153283-kolkata",
   "pixabay-8698-india-crossroads", "pixabay-84223-india-intersection", "pixabay-84224-autorickshaw",
 ].map((clip) => `demo/videos/${clip}-360.mp4`);
 
