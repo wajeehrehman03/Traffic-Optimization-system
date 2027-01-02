@@ -47,14 +47,14 @@ export function simulationRouter({ auth, store, traffic, now = Date.now }) {
   });
 
   r.post("/scenario", requireRole("ADMIN", "OPERATOR"), async (req, res) => {
-    const { type, intersectionId } = req.body || {};
+    const { type, intersectionId, label, confidence, source } = req.body || {};
     const nowMs = now();
-    const out = scenario(await store.getSimulation(), type, { intersectionId, nowMs });
+    const out = scenario(await store.getSimulation(), type, { intersectionId, nowMs, label, confidence });
     if (out.error) return res.status(400).json({ error: out.error });
     const result = await processIngest(traffic, out.body);
     await store.putSimulation(out.sim);
     await store.addAudit({ actorUid: req.user.uid, actorRole: req.user.role, action: "SIMULATION_SCENARIO",
-      target: `intersections/${intersectionId}`, details: { type } });
+      target: `intersections/${intersectionId}`, details: { type, ...(source === "clip" ? { source: "clip detection", label, confidence } : {}) } });
     return res.status(201).json({ type, intersectionId, emergenciesCreated: result.emergenciesCreated, anomaliesWritten: result.anomaliesWritten,
       simulation: publicView(out.sim, nowMs) });
   });
