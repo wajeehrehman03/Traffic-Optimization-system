@@ -18,7 +18,7 @@ const open = async (page, path = "/") => {
 
 test("C1 sign in with valid credentials", async ({ page }) => {
   await login(page, "REPORTER");
-  await expect(page.getByText("(REPORTER)")).toBeVisible();
+  await expect(page.getByRole("banner").getByText("REPORTER", { exact: true })).toBeVisible();   // role badge
 });
 
 

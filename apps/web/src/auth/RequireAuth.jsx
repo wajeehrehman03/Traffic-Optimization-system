@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "./AuthContext.jsx";
+import { ErrorState } from "../ui/index.jsx";
 
 export const SLOW_AFTER_MS = 10_000;
 
-// Shown while the session is checked; after 10 s it explains the delay and offers a retry (KAN-168: the Firebase
+// Shown while the session is checked; after 10 s it explains the delay and offers a retry (KAN-168: the sign-in
 // session lookup can stall on a bad network, which used to leave "Loading..." on screen indefinitely).
 export function SessionLoading({ slowAfterMs = SLOW_AFTER_MS }) {
   const [slow, setSlow] = useState(false);
@@ -12,11 +13,16 @@ export function SessionLoading({ slowAfterMs = SLOW_AFTER_MS }) {
     const t = setTimeout(() => setSlow(true), slowAfterMs);
     return () => clearTimeout(t);
   }, [slowAfterMs]);
-  if (!slow) return <p className="p-8 text-slate-400">Loading...</p>;
+  if (!slow) {
+    return (
+      <div className="grid min-h-screen place-items-center">
+        <p className="flex items-center gap-3 text-sm text-ink-muted"><span className="size-4 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden />Loading...</p>
+      </div>
+    );
+  }
   return (
-    <div role="alert" className="p-8 space-y-3 text-slate-300">
-      <p>Still connecting to the sign-in service. Check the network connection.</p>
-      <button onClick={() => window.location.reload()} className="rounded-md border border-slate-600 px-3 py-1 text-sm">Retry</button>
+    <div className="grid min-h-screen place-items-center p-6">
+      <div className="max-w-md"><ErrorState title="Still connecting to the sign-in service" onRetry={() => window.location.reload()}>Check the network connection.</ErrorState></div>
     </div>
   );
 }
@@ -26,6 +32,6 @@ export default function RequireAuth({ roles, children }) {
   const { profile, loading } = useAuth();
   if (loading) return <SessionLoading />;
   if (!profile) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(profile.role)) return <p className="p-8 text-red-400">You do not have access to this page.</p>;
+  if (roles && !roles.includes(profile.role)) return <div className="p-8"><ErrorState title="You do not have access to this page." /></div>;
   return children;
 }

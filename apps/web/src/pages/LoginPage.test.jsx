@@ -52,7 +52,7 @@ test("redirects unauthenticated users from the dashboard to the login page", () 
 test("shows the signed-in user's name and server-verified role", () => {
   renderWith({ user: { uid: "op1" }, profile: { uid: "op1", displayName: "Operator 01", role: "OPERATOR" } }, "/");
   expect(screen.getByText("Operator 01")).toBeTruthy();
-  expect(screen.getByText("(OPERATOR)")).toBeTruthy();
+  expect(screen.getByText("OPERATOR")).toBeTruthy();       // role badge in the header
 });
 
 test("password reset message does not reveal whether the email exists", async () => {

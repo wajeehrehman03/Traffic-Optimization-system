@@ -51,3 +51,6 @@ playwright-report/
 .amplify/
 amplify_outputs*
 amplifyconfiguration*
+
+# UI review screenshots (e2e/screens.mjs)
+e2e/screens/
