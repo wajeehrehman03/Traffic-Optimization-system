@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Bell, Camera, FileBarChart2, Gauge, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
+import { Bell, Camera, Cctv, FileBarChart2, Gauge, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
 import { Badge } from "../ui/index.jsx";
@@ -10,6 +10,7 @@ const ALL = ["ADMIN", "OPERATOR", "REPORTER"];
 export const NAV = [
   { group: "Operations", items: [
     { to: "/", label: "City map", icon: Map, roles: ALL },
+    { to: "/monitoring", label: "Camera monitoring", icon: Cctv, roles: ["ADMIN", "OPERATOR"] },
     { to: "/alerts", label: "Alerts", icon: Bell, roles: ALL },
     { to: "/signals", label: "Signal log", icon: TrafficCone, roles: ALL },
   ] },
