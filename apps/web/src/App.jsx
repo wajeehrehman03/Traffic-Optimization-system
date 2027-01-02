@@ -12,6 +12,7 @@ import UsersPage from "./pages/UsersPage.jsx";
 import ReportsPage from "./pages/ReportsPage.jsx";
 import AlertsPage from "./pages/AlertsPage.jsx";
 import AppShell from "./layout/AppShell.jsx";
+import ControlRoomPage from "./camera/ControlRoomPage.jsx";
 import { ToastProvider } from "./ui/index.jsx";
 
 function Home() {
@@ -27,6 +28,7 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
       <Route path="/intersections/:id" element={<RequireAuth><Shell><IntersectionPage /></Shell></RequireAuth>} />
+      <Route path="/monitoring" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><ControlRoomPage /></Shell></RequireAuth>} />
       <Route path="/signals" element={<RequireAuth><Shell><SignalAuditPage /></Shell></RequireAuth>} />
       <Route path="/alerts" element={<RequireAuth><Shell><AlertsPage /></Shell></RequireAuth>} />
       <Route path="/reports" element={<RequireAuth><Shell><ReportsPage /></Shell></RequireAuth>} />
