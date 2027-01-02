@@ -5,6 +5,7 @@
 //   node scripts/migrate-to-aws.js                 dry run: reads Firestore, prints what would be written
 //   node scripts/migrate-to-aws.js --yes           create users and write all tables
 //   options: --only Intersection,Camera   --region ap-southeast-2   --accounts <file>
+//            --api-id <AppSync API id> --user-pool <id>   (required when the account has several Amplify branches)
 //
 // Needs Firebase Admin credentials (GOOGLE_APPLICATION_CREDENTIALS) and AWS credentials (aws login). New passwords
 // are written only to the accounts file (default ~/tos-secrets/test-accounts-aws.txt), never printed.
@@ -77,7 +78,7 @@ export function toItem(model, id, data, { uidMap = {}, now = new Date().toISOStr
 // Password accepted by the user pool policy (length 8+, lowercase, numbers).
 export const newPassword = () => `${randomBytes(12).toString("base64url")}a7`;
 
-async function findResources(region) {
+async function findResources(region, { apiId, userPoolId } = {}) {
   const { DynamoDBClient, ListTablesCommand } = await import("@aws-sdk/client-dynamodb");
   const { CognitoIdentityProviderClient, ListUserPoolsCommand, ListUserPoolClientsCommand } = await import("@aws-sdk/client-cognito-identity-provider");
   const ddb = new DynamoDBClient({ region });
@@ -88,10 +89,11 @@ async function findResources(region) {
     tables.push(...out.TableNames);
     start = out.LastEvaluatedTableName;
   } while (start);
-  const apiIds = [...new Set(tables.filter((t) => t.startsWith("Intersection-")).map((t) => t.split("-")[1]))];
+  const apiIds = apiId ? [apiId] : [...new Set(tables.filter((t) => t.startsWith("Intersection-")).map((t) => t.split("-")[1]))];
   if (apiIds.length !== 1) throw new Error(`expected one Amplify Data API, found ${apiIds.length}`);
   const cognito = new CognitoIdentityProviderClient({ region });
-  const pools = (await cognito.send(new ListUserPoolsCommand({ MaxResults: 60 }))).UserPools.filter((p) => /amplifyAuthUserPool/i.test(p.Name));
+  const pools = (await cognito.send(new ListUserPoolsCommand({ MaxResults: 60 }))).UserPools
+    .filter((p) => (userPoolId ? p.Id === userPoolId : /amplifyAuthUserPool/i.test(p.Name)));
   if (pools.length !== 1) throw new Error(`expected one Amplify user pool, found ${pools.length}`);
   const clients = (await cognito.send(new ListUserPoolClientsCommand({ UserPoolId: pools[0].Id, MaxResults: 10 }))).UserPoolClients;
   return { ddb, table: (model) => `${model}-${apiIds[0]}-NONE`, userPoolId: pools[0].Id, clientId: clients[0]?.ClientId, cognito };
@@ -119,7 +121,7 @@ async function main() {
 
   const { adminDb } = await import("../src/firebase.js");
   const fs = adminDb();
-  const aws = await findResources(region);
+  const aws = await findResources(region, { apiId: opt("--api-id"), userPoolId: opt("--user-pool") });
   console.log(`target: user pool ${aws.userPoolId}, tables ${aws.table("*")} (${yes ? "WRITE" : "dry run"})`);
 
   // 1. Users -> Cognito + UserProfile (old uid -> new sub for references in the data).
