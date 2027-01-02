@@ -18,7 +18,6 @@ export function useDetections(videoKey) {
 
 const ZOOMS = [1, 1.5, 2, 3];
 
-
 // CCTV-style player for a demo camera (KAN-189/190): looping muted clip, AI overlay synced to the frame the model
 // processed, play/pause, digital zoom, snapshot (video + overlay as PNG) and fullscreen. `onFrame(index)` reports
 // the current frame so the analytics panel follows playback.
