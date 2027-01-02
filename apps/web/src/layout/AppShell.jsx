@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Bell, Camera, Cctv, FileBarChart2, Gauge, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Bell, Camera, Cctv, FileBarChart2, FlaskConical, Gauge, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
 import { Badge } from "../ui/index.jsx";
+import { useSimulation } from "../pages/SimulationPage.jsx";
 
 const ALL = ["ADMIN", "OPERATOR", "REPORTER"];
 // Navigation by area; each page registers here with its roles (routes enforce the same roles).
@@ -18,6 +19,7 @@ export const NAV = [
     { to: "/reports", label: "Reports", icon: FileBarChart2, roles: ALL },
   ] },
   { group: "Administration", items: [
+    { to: "/simulation", label: "Demo Mode", icon: FlaskConical, roles: ["ADMIN", "OPERATOR"] },
     { to: "/cameras", label: "Cameras", icon: Camera, roles: ["ADMIN"] },
     { to: "/green-limits", label: "Green limits", icon: Gauge, roles: ["ADMIN"] },
     { to: "/users", label: "Users", icon: Users, roles: ["ADMIN"] },
@@ -26,6 +28,15 @@ export const NAV = [
 ];
 
 const ROLE_TONE = { ADMIN: "accent", OPERATOR: "ok", REPORTER: "neutral" };
+
+// Subtle Demo Mode marker in the header whenever the simulation engine is running or paused (KAN-196).
+function DemoIndicator({ role }) {
+  const sim = useSimulation();
+  if (!sim || sim.status === "STOPPED") return null;
+  const label = `Demo Mode · ${sim.status === "RUNNING" ? "simulated traffic" : "paused"}`;
+  const badge = <Badge tone="demo" dot>{label}</Badge>;
+  return ["ADMIN", "OPERATOR"].includes(role) ? <Link to="/simulation" title="Open Demo Mode controls">{badge}</Link> : badge;
+}
 
 function Sidebar({ role, onNavigate }) {
   return (
@@ -101,6 +112,7 @@ export default function AppShell({ children }) {
             <div className="lg:hidden"><Brand /></div>
           </div>
           <div className="flex items-center gap-3 text-sm">
+            <DemoIndicator role={profile.role} />
             <div className="hidden text-right leading-tight sm:block">
               <p className="font-medium">{profile.displayName || profile.email}</p>
               <p className="text-xs text-ink-faint">{profile.email}</p>

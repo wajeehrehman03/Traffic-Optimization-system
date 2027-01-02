@@ -15,6 +15,7 @@ export const MODELS = {
   Report: "type format intersectionIds t:rangeStart t:rangeEnd requestedBy t:createdAt status rows sizeBytes durationMs storagePath expireAt",
   AuditLog: "actorUid actorRole action target j:details t:at expireAt",
   Setting: "emergencyThreshold emergencyFrames updatedBy t:updatedAt",
+  Simulation: "status profile t:startedAt t:until runId seq updatedBy j:state",
   UserProfile: "email displayName role active t:revokeTime",
 };
 

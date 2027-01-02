@@ -6,9 +6,10 @@ import { data } from "./data/resource.js";
 import { storage } from "./storage/resource.js";
 import { api } from "./functions/api/resource.js";
 import { dailyAggregates } from "./functions/daily-aggregates/resource.js";
+import { simulator } from "./functions/simulator/resource.js";
 
 // AWS Amplify Gen 2 backend of the Traffic Optimization System (epic KAN-171), region ap-south-1.
-const backend = defineBackend({ auth, data, storage, api, dailyAggregates });
+const backend = defineBackend({ auth, data, storage, api, dailyAggregates, simulator });
 
 // No public sign-up: accounts are created by an ADMIN (Users page) through the API.
 const { cfnUserPool } = backend.auth.resources.cfnResources;
