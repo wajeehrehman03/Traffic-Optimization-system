@@ -10,7 +10,7 @@ const BASE = process.env.BASE_URL || "http://localhost:5173";
 const out = process.argv[2] || join(import.meta.dirname, "screens");
 const only = process.argv.slice(3);
 const PAGES = [
-  ["ADMIN", "/", "map"], ["OPERATOR", "/monitoring", "monitoring"], ["ADMIN", "/alerts", "alerts"], ["ADMIN", "/signals", "signals"], ["ADMIN", "/reports", "reports"],
+  ["ADMIN", "/map", "map"], ["ADMIN", "/", "overview"], ["OPERATOR", "/monitoring", "monitoring"], ["ADMIN", "/alerts", "alerts"], ["ADMIN", "/signals", "signals"], ["ADMIN", "/reports", "reports"],
   ["ADMIN", "/cameras", "cameras"], ["ADMIN", "/green-limits", "green-limits"], ["ADMIN", "/users", "users"],
   ["ADMIN", "/settings", "settings"], ["REPORTER", "/model", "model"], ["ADMIN", "/intersections/INT-007", "intersection"],
 ];
@@ -28,6 +28,12 @@ for (const [role, path, name] of PAGES.filter(([, p, n]) => !only.length || only
     await page.getByLabel("Traffic alerts").getByRole("row").nth(1).click().catch(() => {});
     await page.waitForTimeout(2500);
     await page.screenshot({ path: join(out, "alerts-detail.png"), fullPage: true });
+  }
+  if (name === "map") {                         // zoomed area with camera, signal and incident layers
+    await page.getByLabel("Area").selectOption("Gulberg").catch(() => {});
+    await page.getByRole("button", { name: /Liberty Chowk/ }).click().catch(() => {});
+    await page.waitForTimeout(4000);
+    await page.screenshot({ path: join(out, "map-area.png"), fullPage: true });
   }
   if (name === "monitoring") {                  // also the single-camera view with the AI overlay
     await page.getByRole("button", { name: /^Open CAM-/ }).nth(2).click();

@@ -1,13 +1,12 @@
 // Pure helpers that turn Firestore documents into map markers (kept separate from Leaflet so they are testable).
-import { densityColour } from "@tos/shared";
+import { TRAFFIC_LEVELS, trafficLevel } from "@tos/shared";
 
 // Data older than this is shown grey: the camera/feed for that intersection has stopped reporting.
 export const STALE_AFTER_MS = 90_000;   // > 2 heartbeats of the worker (30 s) and the demo feeder (60 s)
 
+// Four-level traffic scale (@tos/shared TRAFFIC_LEVELS) plus grey for junctions without recent data.
 export const COLOURS = {
-  green: { fill: "#22c55e", text: "Free flow" },
-  amber: { fill: "#f59e0b", text: "Moderate" },
-  red: { fill: "#ef4444", text: "Congested" },
+  ...Object.fromEntries(TRAFFIC_LEVELS.map((l) => [l.key, { fill: l.colour, text: l.label }])),
   stale: { fill: "#64748b", text: "No recent data" },
 };
 
@@ -22,7 +21,7 @@ export function buildMapItems(intersections, states, now = Date.now()) {
       const updated = millis(s?.updatedAt);
       const hasDensity = typeof s?.density === "number";
       const stale = !hasDensity || updated === null || now - updated > STALE_AFTER_MS;
-      const colour = stale ? "stale" : densityColour(s.density);
+      const colour = stale ? "stale" : trafficLevel(s.density).key;
       return {
         id: i.id,
         name: i.name,

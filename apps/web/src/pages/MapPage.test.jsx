@@ -7,6 +7,7 @@ import { buildMapItems } from "../map/mapModel.js";
 
 // Leaflet needs a real browser; render markers as a plain list instead.
 vi.mock("../map/CityMap.jsx", () => ({
+  EMERGENCY_BLUE: "#3b82f6",
   default: ({ items, selectedId }) => (
     <ul data-testid="map">{items.map((i) => <li key={i.id} data-selected={i.id === selectedId}>{i.id}</li>)}</ul>
   ),
@@ -30,7 +31,7 @@ const NOW = 1_000_000;
 const fresh = (density) => ({ density, updatedAt: NOW - 5_000 });
 
 test.each([
-  [0.2, "green"], [0.4, "amber"], [0.7, "amber"], [0.71, "red"],
+  [0.2, "normal"], [0.4, "moderate"], [0.69, "moderate"], [0.71, "heavy"], [0.9, "severe"],
 ])("density %s is coloured %s (DM-01 thresholds)", (density, colour) => {
   const [item] = buildMapItems([intersections[0]], { "INT-001": fresh(density) }, NOW);
   expect(item.colour).toBe(colour);
@@ -45,8 +46,8 @@ test("data older than 90 s, or missing, is shown as stale", () => {
 test("accepts Firestore Timestamps and sorts the busiest intersection first", () => {
   const ts = { toMillis: () => NOW - 1_000 };
   const items = buildMapItems(intersections, { "INT-001": { density: 0.3, updatedAt: ts }, "INT-002": fresh(0.8) }, NOW);
-  expect(items.map((i) => [i.id, i.colour])).toEqual([["INT-002", "red"], ["INT-001", "green"]]);
-  expect(items[0].label).toBe("80% · Congested");
+  expect(items.map((i) => [i.id, i.colour])).toEqual([["INT-002", "heavy"], ["INT-001", "normal"]]);
+  expect(items[0].label).toBe("80% · Heavy");
 });
 
 test("map page lists every intersection and places a marker for each (DM-01)", () => {
@@ -65,7 +66,7 @@ test("selecting an intersection in the list highlights its marker", () => {
 test("list shows live density labels and the legend", () => {
   render(<MapPage now={NOW} data={{ intersections, states: { "INT-001": fresh(0.55) }, error: null }} />);
   expect(screen.getByText("INT-001 · 55% · Moderate")).toBeInTheDocument();
-  expect(screen.getByLabelText("Legend")).toHaveTextContent("Congested");
+  expect(screen.getByLabelText("Legend")).toHaveTextContent("Severe");
 });
 
 test("selected intersection shows vehicles by type and per-lane metrics (VD-02)", () => {
@@ -112,5 +113,5 @@ test("updatedAt as an ISO string (Amplify Data) counts as fresh data", () => {
   const now = Date.parse("2027-01-02T10:00:00Z");
   const [item] = buildMapItems([{ id: "INT-001", name: "A", location: { lat: 1, lng: 2 } }],
     { "INT-001": { density: 0.5, updatedAt: "2027-01-02T09:59:30.000Z" } }, now);
-  expect(item.colour).toBe("amber");
+  expect(item.colour).toBe("moderate");
 });

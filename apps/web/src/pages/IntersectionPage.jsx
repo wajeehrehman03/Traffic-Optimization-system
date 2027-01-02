@@ -23,7 +23,7 @@ function useIntersection(id) {
 }
 
 const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
-const LEVEL_TONE = { green: "ok", amber: "warn", red: "crit", stale: "neutral" };
+const LEVEL_TONE = { normal: "ok", moderate: "warn", heavy: "high", severe: "crit", stale: "neutral" };
 
 // Demo camera of the junction with the AI overlay, or the live/LivePreview list for real cameras.
 function JunctionCamera({ intersectionId }) {

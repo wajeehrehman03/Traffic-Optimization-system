@@ -6,6 +6,8 @@ import { buildMapItems } from "../../web/src/map/mapModel.js";
 import { client, createUser, db, resetEmulators } from "./emulator.js";
 
 const DENSITIES = [0.2, 0.5, 0.8];
+// Spec colours -> the dashboard's four-level scale (KAN-195): green = normal, amber = moderate, red = heavy or severe.
+const SPEC = { normal: "green", moderate: "amber", heavy: "red", severe: "red" };
 const EXPECTED = { 0.2: "green", 0.5: "amber", 0.8: "red" };
 const ids = Array.from({ length: 12 }, (_, i) => `INT-${String(i + 1).padStart(3, "0")}`);
 const densityOf = (i) => DENSITIES[i % DENSITIES.length];
@@ -41,7 +43,7 @@ describe("TID12 - map colour coding follows density", () => {
     const items = buildMapItems(intersections, states);
 
     expect(items).toHaveLength(12);
-    for (const item of items) expect(item.colour).toBe(EXPECTED[item.density]);
+    for (const item of items) expect(SPEC[item.colour]).toBe(EXPECTED[item.density]);
   });
 
   it("a density change reaches the operator's listener within 3 s with the new colour", async () => {
@@ -59,6 +61,6 @@ describe("TID12 - map colour coding follows density", () => {
 
     expect(at - sentAt).toBeLessThanOrEqual(3_000);
     const [item] = buildMapItems([{ id: target, name: "t", location: { lat: 0, lng: 0 } }], { [target]: s });
-    expect(item.colour).toBe("red");
+    expect(SPEC[item.colour]).toBe("red");
   });
 });

@@ -18,8 +18,8 @@ const pktHour = (ms) => new Date(ms + 5 * 3_600_000).getUTCHours();
 // Traffic profiles of the simulation engine (KAN-196): `hour` pins the time-of-day level, `boost` scales demand.
 export const PROFILES = {
   normal: { label: "Normal (time of day)", hour: null, boost: 1 },
-  peak: { label: "Peak hour", hour: 18, boost: 1 },
-  heavy: { label: "Heavy congestion", hour: 18, boost: 1.4 },
+  peak: { label: "Peak hour", hour: 18, boost: 0.9 },
+  heavy: { label: "Heavy congestion", hour: 18, boost: 1.25 },
 };
 const levelAt = (it, nowMs) => {
   const p = PROFILES[it.profile] || PROFILES.normal;

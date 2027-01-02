@@ -9,11 +9,16 @@ const millis = (t) => (typeof t === "number" ? t : typeof t === "string" ? (Numb
 export function signalStage(signal, now = Date.now()) {
   const greenEnd = millis(signal?.greenEndsAt);
   if (!signal?.phase || greenEnd === null) return null;
-  // A green announced ahead of time (simulation engine): clearance (all red) until it starts.
+  // A green announced ahead of time (simulation engine): until it starts, the other phase of the two-phase plan
+  // finishes its green, then 3 s yellow and 2 s all-red (the announced start is the end of that clearance).
   const greenStart = millis(signal.greenStart);
   if (greenStart !== null && now < greenStart) {
-    return { phase: signal.phase, mode: signal.mode, stage: "ALL_RED", approaches: Object.fromEntries(Object.keys(APPROACH_PHASE).map((a) => [a, "RED"])),
-      remainingSec: Math.max(0, Math.ceil((greenStart - now) / 1000)), staleSec: 0 };
+    const previous = signal.phase === "NS" ? "EW" : "NS";
+    const redStart = greenStart - (signal.allRedSec ?? 2) * 1000;
+    const yellowStart = redStart - (signal.yellowSec ?? 3) * 1000;
+    const [stage, endsAt] = now < yellowStart ? ["GREEN", yellowStart] : now < redStart ? ["YELLOW", redStart] : ["ALL_RED", greenStart];
+    return { phase: previous, mode: signal.mode, stage, remainingSec: Math.max(0, Math.ceil((endsAt - now) / 1000)), staleSec: 0,
+      approaches: Object.fromEntries(Object.entries(APPROACH_PHASE).map(([a, p]) => [a, stage !== "ALL_RED" && p === previous ? stage : "RED"])) };
   }
   const yellowEnd = greenEnd + (signal.yellowSec ?? 3) * 1000;
   const allRedEnd = yellowEnd + (signal.allRedSec ?? 2) * 1000;

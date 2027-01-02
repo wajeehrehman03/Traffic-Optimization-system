@@ -47,8 +47,12 @@ test("accepts ISO strings (Amplify Data signal field)", () => {
   expect(signalStage(iso, T0 + 1_000)).toMatchObject({ stage: "GREEN", remainingSec: 29 });
 });
 
-test("a green announced ahead of time shows the all-red clearance until it starts", () => {
-  const s = signalStage({ ...signal, greenStart: T0 + 4_000, greenEndsAt: T0 + 34_000 }, T0);
-  expect(s).toMatchObject({ stage: "ALL_RED", remainingSec: 4 });
-  expect(Object.values(s.approaches)).toEqual(["RED", "RED", "RED", "RED"]);
+test("a green announced ahead of time: the other phase finishes green, yellow, all-red first", () => {
+  const next = { ...signal, phase: "NS", greenStart: T0 + 12_000, greenEndsAt: T0 + 42_000 };
+  expect(signalStage(next, T0)).toMatchObject({ phase: "EW", stage: "GREEN", remainingSec: 7 });
+  expect(signalStage(next, T0 + 8_000)).toMatchObject({ phase: "EW", stage: "YELLOW", remainingSec: 2 });
+  const red = signalStage(next, T0 + 11_000);
+  expect(red).toMatchObject({ stage: "ALL_RED", remainingSec: 1 });
+  expect(Object.values(red.approaches)).toEqual(["RED", "RED", "RED", "RED"]);
+  expect(signalStage(next, T0 + 13_000)).toMatchObject({ phase: "NS", stage: "GREEN" });
 });

@@ -66,7 +66,7 @@ test.describe("REPORTER", () => {
 
   test("C7 intersection markers and colour coding", async ({ page }) => {
     await expect.poll(() => page.locator("path.leaflet-interactive").count()).toBeGreaterThanOrEqual(20);
-    await expect(page.getByLabel("Legend")).toContainText("Congested");
+    await expect(page.getByLabel("Legend")).toContainText("Severe");
     await expect(page.getByText(/Intersections \(20\)/)).toBeVisible();
   });
 
