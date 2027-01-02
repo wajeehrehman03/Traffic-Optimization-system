@@ -1,0 +1,8 @@
+{
+  "source": "docs/results/sc01-controller-comparison.md (TID17) - SUMO, 4-junction corridor, 90 runs (3 controllers x 3 demand levels x 10 seeds), 1 h measured after 300 s warm-up",
+  "rows": [
+    { "demand": "50%", "fixed": { "wait": 39.8, "travel": 133.5, "queue": 12.2 }, "webster": { "wait": 15.2, "travel": 109.1, "queue": 4.7 }, "adaptive": { "wait": 7.2, "travel": 98.2, "queue": 2.2 } },
+    { "demand": "65%", "fixed": { "wait": 43.7, "travel": 138.7, "queue": 17.1 }, "webster": { "wait": 15.6, "travel": 110.5, "queue": 6.3 }, "adaptive": { "wait": 8.5, "travel": 101.1, "queue": 3.3 } },
+    { "demand": "80%", "fixed": { "wait": 48.8, "travel": 145.8, "queue": 22.6 }, "webster": { "wait": 16.0, "travel": 112.4, "queue": 7.9 }, "adaptive": { "wait": 10.2, "travel": 104.1, "queue": 5.0 } }
+  ]
+}
