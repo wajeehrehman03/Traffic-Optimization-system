@@ -123,3 +123,16 @@ def test_alert_can_repeat_only_after_the_condition_has_been_quiet():
     again = run(d, 60, jam, start=660 + (FORGET_AFTER_CLEAR_WINDOWS + 2) * WINDOW_S)
     assert len([a for a in first if a.type == "CONGESTION"]) == 1 and len([a for a in again if a.type == "CONGESTION"]) == 1
     assert MIN_BASELINE <= 12
+
+
+def test_wrong_way_when_a_vehicle_moves_away_from_the_stop_line():
+    d = detector()
+    run(d, 60, normal)
+    away = lambda t: [{"laneId": "N1", "trackId": 7, "stationaryS": 0, "toStopLine": 300, "gapAhead": 99, "metric": False,
+                       "awayPx": (t - 60) * 20, "lengthPx": 400}]
+    ww = [a for a in run(d, 10, normal, start=60, tracks=away) if a.type == "WRONG_WAY"]
+    assert len(ww) == 1 and ww[0].detected_at == 65 and ww[0].severity == "HIGH" and ww[0].details["trackId"] == 7   # 100 px = 25%
+    d2 = detector()
+    towards = lambda t: [{"laneId": "N1", "trackId": 8, "stationaryS": 0, "toStopLine": 200, "gapAhead": 99, "metric": False,
+                          "awayPx": 0.0, "lengthPx": 400}]
+    assert [a for a in run(d2, 20, normal, tracks=towards) if a.type == "WRONG_WAY"] == []

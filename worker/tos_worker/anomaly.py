@@ -15,6 +15,8 @@ Rules (Table 68):
   primary   CONGESTION     robust z-score of density > Z_T (4.0) in 2 consecutive windows           -> MEDIUM
   primary   BREAKDOWN      a vehicle stationary >= 15 s, > 15 m before the stop line, no vehicle within 30 m
                            ahead (uncalibrated cameras: 10% and 20% of the lane length)              -> HIGH
+  primary   WRONG_WAY      a tracked vehicle moves away from its approach lane's stop line by >= 25% of the lane
+                           length within 6 s (approach lanes only carry traffic towards the junction) -> HIGH
   primary   DATA_QUALITY   no frames in 2 consecutive windows; other rules suspended for that camera
   secondary queue growth   queue rising in 6 consecutive windows and above 0.6 x capacity -> CONGESTION HIGH
   secondary low speed      mean speed below 2 m/s in 12 consecutive windows while the lane had green -> ACCIDENT
@@ -38,6 +40,7 @@ LOW_SPEED_WINDOWS = 12
 BREAKDOWN_STATIONARY_S = 15
 BREAKDOWN_STOPLINE_M, BREAKDOWN_GAP_M = 15, 30
 BREAKDOWN_STOPLINE_SHARE, BREAKDOWN_GAP_SHARE = 0.10, 0.20
+WRONG_WAY_SHARE = 0.25            # share of the lane length (image pixels) a vehicle must move away from the stop line
 FORGET_AFTER_CLEAR_WINDOWS = 30   # a lane can raise the same alert type again after 5 quiet minutes
 SEVERITY_RANK = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
 
@@ -170,11 +173,13 @@ class AnomalyDetector:
 
     # --- windows ------------------------------------------------------------------------------------------------
     def tick(self, now: float, tracks: list[dict] | None = None) -> list[Alert]:
-        """Advance one second. `tracks`: [{laneId, stationaryS, toStopLine, gapAhead, metric}] for the breakdown rule."""
+        """Advance one second. `tracks`: [{laneId, stationaryS, toStopLine, gapAhead, metric, awayPx, lengthPx}] for the
+        breakdown and wrong-way rules."""
         out: list[Alert] = []
         self.seconds += 1
         if tracks and not self.no_frames >= 2:
             self._breakdowns(out, now, tracks)
+            self._wrong_way(out, now, tracks)
         if self.seconds % WINDOW_S == 0:
             self._close_windows(out, now)
         return out
@@ -193,6 +198,16 @@ class AnomalyDetector:
                 self.breakdowns_seen.add((t["laneId"], "BREAKDOWN"))
                 self._raise(out, now, t["laneId"], "BREAKDOWN", "stationary_vehicle", "HIGH",
                             stationaryS=round(t["stationaryS"]), toStopLine=round(t["toStopLine"], 1))
+
+    def _wrong_way(self, out, now, tracks) -> None:
+        for t in tracks:
+            lane = self.lanes.get(t["laneId"])
+            length = t.get("lengthPx") or (lane or {}).get("lengthPx", 0)
+            if lane is None or not length or t.get("awayPx", 0) < WRONG_WAY_SHARE * length:
+                continue
+            self.breakdowns_seen.add((t["laneId"], "WRONG_WAY"))
+            self._raise(out, now, t["laneId"], "WRONG_WAY", "moving_away_from_stop_line", "HIGH",
+                        trackId=t.get("trackId"), awayPx=round(t["awayPx"]))
 
     def _close_windows(self, out, now) -> None:
         windows = {l: w.close() for l, w in self.windows.items()}

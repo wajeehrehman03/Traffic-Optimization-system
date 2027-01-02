@@ -18,6 +18,7 @@ from .detector import Detection
 
 METRES_PER_QUEUED_VEHICLE = 7.5
 STATIONARY_WINDOW_S = 2.0
+WRONG_WAY_WINDOW_S = 6.0          # span over which a track's distance to the stop line is compared (wrong-way rule)
 STATIONARY_METRES = 0.5
 STATIONARY_LANE_FRACTION = 0.01
 
@@ -72,6 +73,7 @@ class LaneTracker:
         self.weights = weights or {}
         self.history: dict[int, deque] = defaultdict(lambda: deque(maxlen=64))
         self.current: dict[str, list[Detection]] = {lane.id: [] for lane in self.lanes}
+        self.line_dist: dict[int, deque] = defaultdict(lambda: deque(maxlen=32))   # (ts, px to stop line) per track
 
     def lane_of(self, det: Detection) -> Lane | None:
         return next((lane for lane in self.lanes if lane.contains(det.ground_point)), None)
@@ -169,9 +171,20 @@ class LaneTracker:
                 gap = min((float(np.hypot(o.ground_point[0] - d.ground_point[0], o.ground_point[1] - d.ground_point[1]))
                            for o in ahead), default=float("inf"))
                 limit = STATIONARY_METRES if self.metric else STATIONARY_LANE_FRACTION * lane.length_px
-                out.append({"laneId": lane.id, "stationaryS": self.stationary_seconds(d.track_id, now, limit),
-                            "toStopLine": dist, "gapAhead": gap, "metric": self.metric})
+                out.append({"laneId": lane.id, "trackId": d.track_id, "stationaryS": self.stationary_seconds(d.track_id, now, limit),
+                            "toStopLine": dist, "gapAhead": gap, "metric": self.metric,
+                            "awayPx": self._moved_away(d.track_id, now, dist), "lengthPx": lane.length_px})
         return out
+
+    def _moved_away(self, track_id: int, now: float, dist: float) -> float:
+        """Pixels the track moved away from its lane's stop line over the last WRONG_WAY_WINDOW_S (0 if it approached or
+        the track is younger than 2 s). Approach lanes end at the stop line, so traffic in them should only get closer."""
+        hist = self.line_dist[track_id]
+        hist.append((now, dist))
+        window = [p for p in hist if now - p[0] <= WRONG_WAY_WINDOW_S]
+        if len(window) < 2 or window[-1][0] - window[0][0] < 2.0:
+            return 0.0
+        return max(0.0, dist - window[0][1])
 
     def drain_seen(self) -> dict[str, int]:
         """Unique vehicles per lane since the last call (each track ID counted once per lane)."""
@@ -183,3 +196,5 @@ class LaneTracker:
     def prune(self, now: float, max_age_s: float = 10.0) -> None:
         for tid in [t for t, h in self.history.items() if not h or now - h[-1][0] > max_age_s]:
             del self.history[tid]
+        for tid in [t for t, h in self.line_dist.items() if not h or now - h[-1][0] > max_age_s]:
+            del self.line_dist[tid]
