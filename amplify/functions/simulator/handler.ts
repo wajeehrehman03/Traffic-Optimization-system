@@ -22,7 +22,7 @@ const db = amplifyData(async (query: string, variables: Record<string, unknown>)
 });
 const store = amplifyStore(db);
 const traffic = amplifyTrafficStore(db);
-const RUN_MS = 40_000;              // 4 ticks, inside the 55 s timeout and before the next run
+const RUN_MS = 52_000;              // ticks at 0, 10, ... 50 s; no sleep after the last one (58 s timeout)
 
 export const handler = async () => {
   let sim: any = await (store as any).getSimulation();
@@ -40,7 +40,8 @@ export const handler = async () => {
     sim = out.sim;
     await (store as any).putSimulation(sim);
     ticks += 1;
-    if (out.expired) break;
+    const nextTickAt = t0 - start + TICK_MS;                             // offset of the next tick in this run
+    if (out.expired || nextTickAt > RUN_MS) break;
     await new Promise((r) => setTimeout(r, Math.max(0, TICK_MS - (Date.now() - t0))));
   }
   console.log(`simulator: ${ticks} ticks, status ${sim?.status}`);

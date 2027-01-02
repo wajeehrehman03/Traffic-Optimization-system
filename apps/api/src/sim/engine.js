@@ -12,6 +12,7 @@ import { PROFILES, buildEnvelope, createRandom, newIntersection } from "./demoTr
 export const SIM_ID = "demo";
 export const WORKER_ID = "demo-sim";
 export const TICK_MS = 10_000;
+export const LOOKAHEAD_MS = 15_000;          // covers the pause between two scheduled simulator runs
 export const MAX_MINUTES = 180;               // Demo Mode always switches itself off (bounded cost)
 export const EFFECT_MS = 5 * 60_000;          // accident / camera failure last 5 minutes
 export const CORRIDOR_MS = 45_000;            // a demo corridor holds the route green for 45 s
@@ -100,7 +101,7 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
     it.profile = sim.profile;
     it.blocked = activeEffect(effects, "accident", id, nowMs);
     const failed = activeEffect(effects, "camera_failure", id, nowMs);
-    const body = buildEnvelope(it, { nowMs, seq: seq + 1, bootId: sim.runId, rand, signals: !inCorridor.has(id), workerId: WORKER_ID, lookaheadMs: TICK_MS });
+    const body = buildEnvelope(it, { nowMs, seq: seq + 1, bootId: sim.runId, rand, signals: !inCorridor.has(id), workerId: WORKER_ID, lookaheadMs: LOOKAHEAD_MS });
     its[id] = it;
     if (!body) continue;
     if (failed) { delete body.state; delete body.snapshots; delete body.cameras; }      // the camera is down: no data
