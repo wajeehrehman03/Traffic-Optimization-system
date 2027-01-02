@@ -2,7 +2,7 @@
 // Same as amplify/data/resource.ts; "j:" marks AWSJSON, "t:" marks AWSDateTime.
 export const MODELS = {
   Intersection: "name area lat lng approaches j:links j:corridors active minGreenSec maxGreenSec",
-  Camera: "intersectionId approach name scheme rtspHost status t:lastHeartbeat j:calibration demoVideo t:previewRequestedUntil",
+  Camera: "intersectionId approach name scheme rtspHost status t:lastHeartbeat j:calibration demoVideo demoScenario t:previewRequestedUntil",
   CameraPreview: "jpeg vehicles t:capturedAt expireAt",
   TrafficState: "j:lanes j:classCounts density colour seq workerId bootId source t:capturedAt j:signal",
   TrafficSnapshot: "intersectionId t:windowEnd j:lanes j:classCounts vehicles workerId expireAt",

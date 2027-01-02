@@ -8,6 +8,8 @@
 // --assign sets Camera.demoVideo = "demo/videos/<clip>" for the demo cameras in the order of --clips (or all clips);
 // --api-id <AppSync API id> picks the backend when the account has several Amplify branches.
 // --also <id,...> includes other cameras in the rotation (e.g. --also CAM-001-N for the worker camera's fallback clip).
+// --scenarios <json> assigns clips by what they show instead of round-robin (KAN-205): { "CAM-007-N": { "clip":
+// "x-360.mp4", "scenario": "emergency" }, ... }; cameras it does not list keep the round-robin clip and no scenario.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -28,8 +30,10 @@ export function planUploads(mediaDir, clips) {
 }
 
 // Demo cameras get clips round-robin (cameras sorted by id), so neighbouring junctions show different footage.
-export function assignClips(cameraIds, clipKeys) {
-  return [...cameraIds].sort().map((id, k) => ({ id, demoVideo: clipKeys[k % clipKeys.length] }));
+export function assignClips(cameraIds, clipKeys, scenarios = {}) {
+  return [...cameraIds].sort().map((id, k) => (scenarios[id]
+    ? { id, demoVideo: `demo/videos/${scenarios[id].clip}`, demoScenario: scenarios[id].scenario }
+    : { id, demoVideo: clipKeys[k % clipKeys.length] }));
 }
 
 async function main() {
@@ -63,11 +67,15 @@ async function main() {
     const also = arg("--also", "").split(",").map((s) => s.trim()).filter((id) => id && items.some((i) => i.id.S === id));
     const demo = [...items.filter((i) => i.scheme?.S === "demo").map((i) => i.id.S), ...also];
     const keys = uploads.filter((u) => u.type === "video/mp4").map((u) => u.key);
-    for (const { id, demoVideo } of assignClips(demo, keys)) {
-      console.log(`  ${id} -> ${demoVideo}`);
+    const scenarios = arg("--scenarios") ? JSON.parse(readFileSync(arg("--scenarios"), "utf-8")) : {};
+    const missing = Object.values(scenarios).map((v) => `demo/videos/${v.clip}`).filter((k) => !keys.includes(k));
+    if (missing.length) throw new Error(`scenario clips not in --media: ${missing.join(", ")}`);
+    for (const { id, demoVideo, demoScenario } of assignClips(demo, keys, scenarios)) {
+      console.log(`  ${id} -> ${demoVideo}${demoScenario ? ` (${demoScenario})` : ""}`);
       if (!has("--dry-run")) {
-        await ddb.send(new UpdateItemCommand({ TableName: table, Key: { id: { S: id } }, UpdateExpression: "SET demoVideo = :v, updatedAt = :t",
-          ExpressionAttributeValues: { ":v": { S: demoVideo }, ":t": { S: new Date().toISOString() } } }));
+        await ddb.send(new UpdateItemCommand({ TableName: table, Key: { id: { S: id } },
+          UpdateExpression: demoScenario ? "SET demoVideo = :v, demoScenario = :s, updatedAt = :t" : "SET demoVideo = :v, updatedAt = :t REMOVE demoScenario",
+          ExpressionAttributeValues: { ":v": { S: demoVideo }, ":t": { S: new Date().toISOString() }, ...(demoScenario ? { ":s": { S: demoScenario } } : {}) } }));
       }
     }
   }

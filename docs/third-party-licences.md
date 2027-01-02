@@ -5,8 +5,10 @@ own licences and are **not redistributed** here. No project licence has been cho
 
 ## Demo traffic footage (Pexels, Pixabay)
 
-The camera monitoring page plays 6 street-level and pole-level clips of South Asian junctions (Pakistan, Bangladesh,
-India), chosen to resemble fixed CCTV views - no drone or timelapse footage. They are used under the
+The camera monitoring page plays 13 clips: 6 street- and pole-level daytime clips and 3 elevated night clips of South
+Asian roads (Pakistan, Bangladesh, India), and 4 emergency-vehicle clips from other countries (no street-level South
+Asian emergency-vehicle footage exists on Pexels or Pixabay). They were chosen to resemble fixed CCTV views - no drone
+or timelapse footage. They are used under the
 [Pexels License](https://www.pexels.com/license/) and the [Pixabay Content License](https://pixabay.com/service/license-summary/)
 (free to use, no attribution required; not to be redistributed or sold on a standalone basis). Each clip was cut to
 20 s and re-encoded to 640x360. The clips are stored privately in the project's AWS Amplify Storage bucket, served
@@ -20,6 +22,13 @@ only inside the dashboard, and not committed to the repository.
 | pixabay-8698-india-crossroads | India | https://pixabay.com/videos/india-crossroads-traffic-busy-road-8698/ |
 | pixabay-84223-india-intersection | India | https://pixabay.com/videos/india-street-traffic-intersection-84223/ |
 | pixabay-84224-autorickshaw | India | https://pixabay.com/videos/traffic-jam-auto-rickshaw-tuk-tuk-84224/ |
+| pexels-26147899-dhaka-night-road | Dhaka, Bangladesh (night) | https://www.pexels.com/video/dhaka-at-night-26147899/ |
+| pexels-35041521-dhaka-night-street | Bangladesh (night) | https://www.pexels.com/video/vibrant-city-night-traffic-scene-35041521/ |
+| pexels-31660468-dhaka-night-highway | Dhaka, Bangladesh (night) | https://www.pexels.com/video/night-traffic-on-dhaka-highway-bustling-urban-scene-31660468/ |
+| pexels-3759216-fire-engine-nyc | New York, USA (emergency) | https://www.pexels.com/video/firetrucks-passing-through-the-street-3759216/ |
+| pexels-31806613-fire-trucks-street | Czech Republic (emergency; Czech fire service markings) | https://www.pexels.com/video/emergency-vehicles-on-city-street-31806613/ |
+| pexels-35684315-ambulance-manila | Philippines (emergency; filmed from a following car) | https://www.pexels.com/video/ambulance-in-heavy-traffic-on-busy-urban-road-35684315/ |
+| pexels-7143207-ambulance-night | not stated (emergency, night) | https://www.pexels.com/video/ambulance-passing-by-7143207/ |
 
 Earlier versions used Mixkit clips (Mixkit Stock Video Free License); they were replaced on 2 January 2027 because
 they were mostly aerial shots of Western cities. The dashboard labels every demo feed "Demo feed"; the clips are not

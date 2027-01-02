@@ -30,8 +30,8 @@ Dashboard: https://main.d2l5uhpki316tz.amplifyapp.com · test accounts: `~/tos-s
 | 8 | Congestion map | City map | Four-level colours, area filter, zoom in for cameras and signal phases |
 | 9 | Adaptive signals | City map > Liberty Chowk > Open detail view | Animated heads, countdown, recommended vs current green, controller decision, history, SUMO comparison |
 | 10 | Manual override | Intersection page (OPERATOR) | Override NS for 1 minute; the engine executes it; history shows a yellow (manual) bar |
-| 11 | Emergency | Demo Mode > Emergency vehicle at Akbar Chowk | Banner on every page |
-| 12 | Emergency priority | Alerts > Choose route > INT-001 > 002 > 003 > Confirm | Corridor goes ACTIVE (blue route on the map, EMERGENCY greens), released after 45 s |
+| 11 | Emergency detection | Camera monitoring > **CAM-007-N Liberty Chowk** (tag "Emergency vehicle"), Demo Mode running | The fire engine appears about 16 s into playback: a dashed "?" box until the EV-03 rule is met, then a solid red box and "Emergency vehicle in frame" with the model's own class and confidence (real YOLOE output, "fire engine" up to 88 %). Press **Raise emergency alert**: the banner appears on every page |
+| 12 | Emergency priority | Banner > Choose route > Liberty Chowk > next linked junctions > Confirm | Corridor goes ACTIVE (blue route on the map, EMERGENCY greens), released after 45 s; Alerts > Emergency history lists the completed event |
 | 13 | Anomaly | Demo Mode > Road blockage at Liberty Chowk | Alert appears live; map shows the blockage marker |
 | 14 | Incident handling | Alerts > the incident | Detail, description, camera view, acknowledge with a note, resolve; history timeline |
 | 15 | History | Reports > Last 90 days | Daily trend, weekday pattern, peak hours, incident counts, demo share |
@@ -40,6 +40,22 @@ Dashboard: https://main.d2l5uhpki316tz.amplifyapp.com · test accounts: `~/tos-s
 | 18 | Roles | Sign in as REPORTER | No admin pages, no override, no camera feeds; reports still available |
 | 19 | Deployment | AWS Amplify console | Branch main, backend + hosting pipeline |
 | 20 | Project work | GitHub (PRs by each member) and Jira (KAN board) | Work split by story owner; every PR reviewed |
+
+### Emergency cameras and fallback
+
+| Camera | Clip | What the model does |
+|---|---|---|
+| CAM-007-N Liberty Chowk | FDNY fire engine, New York (Pexels 3759216) | "fire engine" confirmed on 2 tracks (72-88 %) - main demo camera |
+| CAM-012-N Model Town Mor | fire engines towards a fixed camera (Pexels 31806613) | "fire engine" confirmed on 8 tracks (62-79 %), from the first seconds |
+| CAM-017-N | ambulance in Manila traffic, filmed from a following car (Pexels 35684315) | detected as an emergency vehicle but labelled "police vehicle" (ambulance class only 9 boxes) |
+| CAM-020-N | ambulance with lights at night (Pexels 7143207) | detected as an emergency vehicle but labelled "police vehicle" |
+
+Pexels and Pixabay have no street-level South Asian emergency-vehicle footage, so these four clips are from other
+countries (stated on the licence page). If the detection is missed during the demo, use **Demo Mode > Emergency vehicle
+at Liberty Chowk**: the scripted event (labelled Demo) runs the same route, corridor and history steps.
+
+Other cameras show one scenario each (tag on the camera tile): heavy traffic (Dhaka rickshaws, India crossroads),
+normal traffic (Karachi, Kolkata, India) and night traffic (three Dhaka clips).
 
 ## After the demo
 

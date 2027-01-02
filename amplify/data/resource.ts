@@ -37,6 +37,7 @@ const schema = a.schema({
     lastHeartbeat: a.datetime(),
     calibration: a.json(),
     demoVideo: a.string(),
+    demoScenario: a.string(),                // what the demo clip shows: emergency | heavy | normal | night (KAN-205)
     previewRequestedUntil: a.datetime(),
   }).secondaryIndexes((index) => [index("intersectionId").queryField("camerasByIntersection")])
     .authorization(staff),

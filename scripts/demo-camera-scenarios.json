@@ -1,0 +1,82 @@
+{
+  "CAM-001-N": {
+    "clip": "pexels-35549732-karachi-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-002-N": {
+    "clip": "pexels-41334808-dhaka-rickshaws-360.mp4",
+    "scenario": "heavy"
+  },
+  "CAM-003-N": {
+    "clip": "pixabay-153283-kolkata-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-004-N": {
+    "clip": "pixabay-84223-india-intersection-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-005-N": {
+    "clip": "pexels-26147899-dhaka-night-road-360.mp4",
+    "scenario": "night"
+  },
+  "CAM-006-N": {
+    "clip": "pixabay-84224-autorickshaw-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-007-N": {
+    "clip": "pexels-3759216-fire-engine-nyc-360.mp4",
+    "scenario": "emergency"
+  },
+  "CAM-008-N": {
+    "clip": "pixabay-8698-india-crossroads-360.mp4",
+    "scenario": "heavy"
+  },
+  "CAM-009-N": {
+    "clip": "pexels-35549732-karachi-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-010-N": {
+    "clip": "pexels-35041521-dhaka-night-street-360.mp4",
+    "scenario": "night"
+  },
+  "CAM-011-N": {
+    "clip": "pixabay-153283-kolkata-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-012-N": {
+    "clip": "pexels-31806613-fire-trucks-street-360.mp4",
+    "scenario": "emergency"
+  },
+  "CAM-013-N": {
+    "clip": "pixabay-84223-india-intersection-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-014-N": {
+    "clip": "pexels-41334808-dhaka-rickshaws-360.mp4",
+    "scenario": "heavy"
+  },
+  "CAM-015-N": {
+    "clip": "pexels-31660468-dhaka-night-highway-360.mp4",
+    "scenario": "night"
+  },
+  "CAM-016-N": {
+    "clip": "pixabay-84224-autorickshaw-360.mp4",
+    "scenario": "normal"
+  },
+  "CAM-017-N": {
+    "clip": "pexels-35684315-ambulance-manila-360.mp4",
+    "scenario": "emergency"
+  },
+  "CAM-018-N": {
+    "clip": "pixabay-8698-india-crossroads-360.mp4",
+    "scenario": "heavy"
+  },
+  "CAM-019-N": {
+    "clip": "pexels-26147899-dhaka-night-road-360.mp4",
+    "scenario": "night"
+  },
+  "CAM-020-N": {
+    "clip": "pexels-7143207-ambulance-night-360.mp4",
+    "scenario": "emergency"
+  }
+}
