@@ -14,7 +14,7 @@ export const detectionsKey = (videoKey) => (videoKey && !isUrl(videoKey)
   ? videoKey.replace("/videos/", "/detections/").replace(/\.mp4$/, ".detections.json") : null);
 
 export function useMediaUrl(key) {
-  return { url: mediaUrl(key), error: null };
+  return { url: mediaUrl(key) };
 }
 
 // Demo clips play slower than recorded so the traffic reads like a live CCTV feed; the AI overlay follows the

@@ -10,7 +10,9 @@ import { CLASS_STYLE, GROUPS, statsAt } from "./overlay.js";
 const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? (typeof t === "string" ? Date.parse(t) : null));
 const ago = (ms, now) => (ms ? `${Math.max(0, Math.round((now - ms) / 1000))} s ago` : "–");
 const HEALTH = { ACTIVE: ["ok", "Online"], PENDING: ["warn", "Pending"], OFFLINE: ["crit", "Offline"], ERROR: ["crit", "Error"] };
-export const cameraHealth = (c) => (c.scheme === "demo" && c.demoVideo ? ["demo", "Demo feed"] : HEALTH[c.status] || ["neutral", c.status || "Unknown"]);
+// A failure report (OFFLINE/ERROR) wins over "Demo feed", so Demo Mode's camera_failure is visible here (KAN-201).
+export const cameraHealth = (c) => (c.status === "OFFLINE" || c.status === "ERROR" ? HEALTH[c.status]
+  : c.scheme === "demo" && c.demoVideo ? ["demo", "Demo feed"] : HEALTH[c.status] || ["neutral", c.status || "Unknown"]);
 
 const GROUP_LABEL = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", emergency: "Emergency", other: "Other" };
 const GROUP_COLOUR = { car: CLASS_STYLE.car.colour, motorcycle: CLASS_STYLE.motorcycle.colour, bus: CLASS_STYLE.bus.colour,
