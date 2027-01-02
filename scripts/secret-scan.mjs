@@ -50,7 +50,8 @@ export function secretValues(dir) {
 
 // Test files deliberately contain fake credentials (e.g. rtsp://user:pass@10.0.5.21 in TID3, which checks that the
 // password is stripped); the pattern checks skip them, the real-secret check still covers every file.
-export const TEST_FILE = /(\.test\.|\.it\.js|(^|\/)tests?\/)/;
+// The scanner itself documents an example fake credential in a comment, so it is treated like a test file.
+export const TEST_FILE = /(\.test\.|\.it\.js|(^|\/)tests?\/|^scripts\/secret-scan\.mjs$)/;
 
 export function scan(text, values, { patterns = true } = {}) {
   const hits = patterns ? PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name) : [];
