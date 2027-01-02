@@ -74,7 +74,15 @@ describe("heat map and daily rows (HR-02)", () => {
   it("lists daily aggregates", async () => {
     store.dailyAggregates = async () => [{ dateKey: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }];
     const res = await request(app).get(`/api/reports/daily?${range}`).set("Authorization", "Bearer r1:REPORTER");
-    expect(res.body.rows).toEqual([{ date: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0 }]);
+    expect(res.body.rows).toEqual([{ date: "20261202", vehicles: 900, classCounts: { car: 900 }, hourly: Array(24).fill(1), maxQueue: 4, anomalies: 1, emergencies: 0,
+      demoHours: null }]);                                                     // hoursWithData is undefined in this fixture
+  });
+
+  it("daily summaries accept ranges up to 92 days (KAN-187 90-day preset)", async () => {
+    store.dailyAggregates = async () => [];
+    const get = (from) => request(app).get(`/api/reports/daily?intersectionId=INT-001&from=${from}&to=2027-01-01T19:00:00.000Z`).set("Authorization", "Bearer r1:REPORTER");
+    expect((await get("2026-10-03T19:00:00.000Z")).status).toBe(200);
+    expect((await get("2026-09-01T19:00:00.000Z")).body.error).toBe("range_too_long");
   });
 });
 
