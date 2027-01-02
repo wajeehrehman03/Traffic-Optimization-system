@@ -11,7 +11,8 @@ export const COLOURS = {
   stale: { fill: "#64748b", text: "No recent data" },
 };
 
-const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? null);
+// Epoch ms, Timestamp-like or ISO string (Amplify Data returns updatedAt as an ISO string).
+const millis = (t) => (typeof t === "number" ? t : typeof t === "string" ? (Number.isNaN(Date.parse(t)) ? null : Date.parse(t)) : t?.toMillis?.() ?? null);
 
 export function buildMapItems(intersections, states, now = Date.now()) {
   return intersections

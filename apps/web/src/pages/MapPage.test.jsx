@@ -107,3 +107,10 @@ test("area filter shows only that area's intersections on the map and in the lis
   expect(screen.getByTestId("map")).not.toHaveTextContent("INT-001");
   expect(screen.getByRole("button", { name: /Liberty Chowk/ })).toHaveTextContent("Gulberg");
 });
+
+test("updatedAt as an ISO string (Amplify Data) counts as fresh data", () => {
+  const now = Date.parse("2027-01-02T10:00:00Z");
+  const [item] = buildMapItems([{ id: "INT-001", name: "A", location: { lat: 1, lng: 2 } }],
+    { "INT-001": { density: 0.5, updatedAt: "2027-01-02T09:59:30.000Z" } }, now);
+  expect(item.colour).toBe("amber");
+});
