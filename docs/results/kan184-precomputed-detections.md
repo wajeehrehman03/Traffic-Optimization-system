@@ -15,16 +15,43 @@ laptop, and the per-frame output is stored next to the clip (Amplify Storage `de
 | Runtime | OpenVINO export (`yoloe-11l-seg_openvino_model-640`), Intel Iris Xe integrated GPU, 640 px input, confidence >= 0.25 |
 | Tracker | ByteTrack (Ultralytics default settings), new tracker per clip |
 | Counting line | 62 % of the frame height; a crossing = a track's bottom-centre moving across the line |
-| Footage | 12 Mixkit stock clips at 360p (Mixkit licence, see `docs/media-licences.md`) |
+| Footage | 6 street- and pole-level South Asian junction clips (Pexels / Pixabay licences, see `docs/third-party-licences.md`), cut to 20 s, 640x360, 25 FPS |
 
-YOLOE-11S (the live worker's model on this laptop) was tried first: on the aerial clips it found far fewer vehicles
-(e.g. mixkit-2034: 7 tracks vs 25 with 11L), so the offline run uses the larger model. Clips mixkit-1755 and
-mixkit-36261 were dropped (7 and 2 tracks: too few vehicles for a useful overlay).
+YOLOE-11S (the live worker's model on this laptop) was tried first on the earlier aerial footage and found far fewer
+vehicles (e.g. mixkit-2034: 7 tracks vs 25 with 11L), so the offline run uses the larger model.
 
 ## Results per clip (raw model output)
 
-Classes: car / motorcycle / bus / truck / emergency (ambulance + fire engine + police vehicle), counted as unique
-ByteTrack tracks. Timing = model inference per frame on the laptop, mean / p95 in ms (first 3 frames excluded).
+Classes: car / motorcycle / bus / truck / auto rickshaw / emergency (ambulance + fire engine + police vehicle),
+counted as unique ByteTrack tracks. "Confirmed emergency" applies the EV-03 rule the worker uses (Algorithm 3: the
+same track at >= 50 % for 3 consecutive frames), which is also what the dashboard uses for its emergency alert.
+Timing = model inference per frame on the laptop, mean / p95 in ms (first 3 frames excluded). Run 2 January 2027.
+
+| Clip | Frames | FPS | Tracks | car / moto / bus / truck / rickshaw / emerg. | Mean conf. | Max in frame | Crossings | Confirmed emergency | ms/frame |
+|---|---|---|---|---|---|---|---|---|---|
+| pexels-35549732-karachi-360.mp4 | 319 | 25 | 86 | 28 / 47 / 1 / 8 / 0 / 2 | 52.7% | 9 | 10 | 1 track (3 frames) | 177.6 / 213.9 |
+| pexels-41334808-dhaka-rickshaws-360.mp4 | 379 | 25 | 115 | 17 / 46 / 15 / 12 / 21 / 4 | 41.7% | 24 | 1 | 1 track (213 frames) | 209.5 / 245.9 |
+| pixabay-153283-kolkata-360.mp4 | 500 | 25 | 49 | 24 / 4 / 16 / 3 / 0 / 2 | 68.3% | 11 | 9 | none | 182.0 / 211.7 |
+| pixabay-84223-india-intersection-360.mp4 | 220 | 25 | 26 | 10 / 3 / 3 / 3 / 3 / 4 | 45.6% | 7 | 0 | none | 168.4 / 195.9 |
+| pixabay-84224-autorickshaw-360.mp4 | 190 | 25 | 22 | 10 / 4 / 2 / 3 / 0 / 3 | 45.5% | 7 | 1 | none | 166.1 / 186.6 |
+| pixabay-8698-india-crossroads-360.mp4 | 500 | 25 | 169 | 56 / 43 / 37 / 26 / 5 / 2 | 51.8% | 14 | 28 | none | 173.1 / 195.5 |
+
+None of the clips contains an emergency vehicle. Every emergency-class track above is a false positive, and two
+survive the confirmation rule:
+- **Dhaka:** a green CNG auto-rickshaw is reported as "police vehicle" (up to 54 %) for most of the clip, so the
+  dashboard shows "Emergency vehicle in frame" on that feed. This is the model's real behaviour with the auto
+  rickshaw, a class it was never evaluated on (no labelled data, see `vd01-vd02-accuracy.md`).
+- **Karachi:** one car is confirmed for 3 frames.
+- A Lahore clip (Pexels 17814090) was processed as well and dropped: it was filmed from inside traffic rather than
+  from a fixed position, and the model labelled the pickup in front as "police vehicle" in 300 of 500 frames.
+
+Auto rickshaws are found on the Dhaka clip (21 tracks) but mostly reported as car or truck on the Indian clips,
+including the auto-rickshaw queue (0 of its rickshaws labelled as such).
+
+## Earlier run (Mixkit footage, replaced 2 January 2027)
+
+The first version used 12 Mixkit clips, mostly aerial views of Western cities; replaced after user feedback (too
+fast, not South Asian, not CCTV-like). Results kept for reference:
 
 | Clip | Frames | FPS | Tracks | car / moto / bus / truck / emerg. | Mean conf. | Max in frame | Crossings | ms/frame |
 |---|---|---|---|---|---|---|---|---|
@@ -53,5 +80,5 @@ ByteTrack tracks. Timing = model inference per frame on the laptop, mean / p95 i
 - **Timing** is what the laptop measured while processing (~170-250 ms/frame for 11L at 640 px). The live worker
   uses YOLOE-11S at 384-480 px (22-56 FPS, TID9); the offline run trades speed for better boxes.
 
-Reproduce: `python -m tos_worker.precompute <clips...> --model <openvino dir> --imgsz 640 --out <dir>`, then
+Clips were prepared with ffmpeg (`-t 20 -vf scale=640:360,fps=25,format=yuv420p`, H.264). Reproduce: `python -m tos_worker.precompute <clips...> --model <openvino dir> --imgsz 640 --out <dir>`, then
 `node scripts/upload-demo-media.mjs --media <dir> --assign`.

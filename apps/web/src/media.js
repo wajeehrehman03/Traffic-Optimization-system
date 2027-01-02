@@ -16,3 +16,7 @@ export const detectionsKey = (videoKey) => (videoKey && !isUrl(videoKey)
 export function useMediaUrl(key) {
   return { url: mediaUrl(key), error: null };
 }
+
+// Demo clips play slower than recorded so the traffic reads like a live CCTV feed; the AI overlay follows the
+// video's own clock (currentTime), so detections stay in sync at any speed.
+export const PLAYBACK_RATE = 0.6;

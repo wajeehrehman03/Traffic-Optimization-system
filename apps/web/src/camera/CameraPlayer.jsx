@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera as CameraIcon, Eye, EyeOff, Maximize2, Pause, Play, ZoomIn, ZoomOut } from "lucide-react";
-import { detectionsKey, mediaUrl, useMediaUrl } from "../media.js";
+import { detectionsKey, mediaUrl, useMediaUrl, PLAYBACK_RATE } from "../media.js";
+import { watchOne } from "../data.js";
 import { drawOverlay, frameAt } from "./overlay.js";
 
 // Loads the precomputed detections that belong to a stored clip (null while loading or when none exist).
@@ -16,6 +17,17 @@ export function useDetections(videoKey) {
   return data;
 }
 
+// Emergency confirmation rule from Settings (EV-03), the same one the worker applies; defaults until it loads.
+export function useEmergencyRule() {
+  const [rule, setRule] = useState({ threshold: 0.5, frames: 3 });
+  useEffect(() => {
+    try {
+      return watchOne("Setting", "system", (s) => setRule({ threshold: s?.emergencyThreshold ?? 0.5, frames: s?.emergencyFrames ?? 3 }), () => {});
+    } catch { return undefined; }
+  }, []);
+  return rule;
+}
+
 const ZOOMS = [1, 1.5, 2, 3];
 
 // CCTV-style player for a demo camera (KAN-189/190): looping muted clip, AI overlay synced to the frame the model
@@ -29,6 +41,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
   const [playing, setPlaying] = useState(true);
   const [zoom, setZoom] = useState(1);
   const lastFrame = useRef(-1);
+  const emergencyRule = useEmergencyRule();
 
   // Redraw whenever the displayed frame changes (requestVideoFrameCallback where supported, else animation frames).
   useEffect(() => {
@@ -46,7 +59,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
         lastFrame.current = i;
         const ctx = c.getContext("2d");
         if (ctx) {
-          if (overlay && detections) drawOverlay(ctx, detections, i, w, h, { showLabels: !compact });
+          if (overlay && detections) drawOverlay(ctx, detections, i, w, h, { showLabels: !compact, emergencyRule });
           else ctx.clearRect(0, 0, w, h);
         }
         onFrame?.(i);
@@ -64,7 +77,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
       if (v.cancelVideoFrameCallback && handle) v.cancelVideoFrameCallback(handle);
       else cancelAnimationFrame(handle);
     };
-  }, [detections, overlay, compact, onFrame, url]);
+  }, [detections, overlay, compact, onFrame, url, emergencyRule]);
 
   const toggle = () => {
     const v = video.current;
@@ -84,7 +97,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
       const layer = document.createElement("canvas");
       layer.width = out.width;
       layer.height = out.height;
-      drawOverlay(layer.getContext("2d"), detections, frameAt(v.currentTime, detections), out.width, out.height);
+      drawOverlay(layer.getContext("2d"), detections, frameAt(v.currentTime, detections), out.width, out.height, { emergencyRule });
       ctx.drawImage(layer, 0, 0);
     }
     const a = document.createElement("a");
@@ -100,6 +113,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
       <div className="absolute inset-0 origin-center transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
         {url && (
           <video ref={video} src={url} autoPlay muted loop playsInline aria-label={`Camera feed ${camera.id}`}
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = PLAYBACK_RATE; }}
             className="h-full w-full object-fill" />
         )}
         <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />

@@ -1,4 +1,4 @@
-import { frameAt, frameDetections, groupOf, statsAt } from "./overlay.js";
+import { confirmedEmergencies, frameAt, frameDetections, groupOf, statsAt } from "./overlay.js";
 
 const data = {
   fps: 10, frameCount: 4, countLineY: 0.6,
@@ -30,8 +30,20 @@ test("groups emergency classes and unknown classes", () => {
 
 test("statistics at a frame: now in frame, unique tracks so far, crossings and emergency flag", () => {
   const s = statsAt(data, 2);
-  expect(s).toMatchObject({ inFrame: 2, activeTracks: 2, meanConfidence: 60, emergencyInFrame: true, uniqueSoFar: 3, crossings: 1 });
+  // the ambulance box is a single frame at 55 %: a candidate, not a confirmed emergency (needs 3 frames by default)
+  expect(s).toMatchObject({ inFrame: 2, activeTracks: 2, meanConfidence: 60, emergencyInFrame: false, emergencyCandidates: 1, uniqueSoFar: 3, crossings: 1 });
+  expect(statsAt(data, 2, { threshold: 0.5, frames: 1 })).toMatchObject({ emergencyInFrame: true, emergencyCandidates: 0 });
   expect(s.perGroup).toMatchObject({ car: 1, bus: 1, emergency: 1 });
   expect(statsAt(data, 3).inFrame).toBe(0);
   expect(statsAt(null, 0)).toBeNull();
+});
+
+test("emergency tracks are confirmed as in the worker: N consecutive frames at or above the threshold", () => {
+  const clip = { ...data, frames: [[[7, 7, 60, 0, 0, 10, 10]], [[7, 7, 45, 0, 0, 10, 10]], [[7, 7, 70, 0, 0, 10, 10]],
+    [[7, 7, 72, 0, 0, 10, 10]], [[7, 7, 80, 0, 0, 10, 10]], [[8, 0, 90, 0, 0, 10, 10]]], frameCount: 6 };
+  expect([...confirmedEmergencies(clip)]).toEqual([[7, 4]]);            // the 45 % frame breaks the first run
+  expect([...confirmedEmergencies(clip, { threshold: 0.4, frames: 3 })]).toEqual([[7, 2]]);
+  expect(statsAt(clip, 3).emergencyInFrame).toBe(false);
+  expect(statsAt(clip, 4).emergencyInFrame).toBe(true);
+  expect(confirmedEmergencies(null).size).toBe(0);
 });

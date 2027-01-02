@@ -29,8 +29,12 @@ export const INTERSECTIONS = [
   { id: "INT-020", area: "DHA", name: "Packages Mall Chowk", lat: 31.4720, lng: 74.3570 },
 ];
 
-// Free stock traffic clips (Mixkit licence, https://mixkit.co/license/#videoFree), played by demo cameras.
-export const DEMO_VIDEOS = [4401, 57, 1755, 36261, 35807, 100, 2034].map((id) => `https://assets.mixkit.co/videos/${id}/${id}-360.mp4`);
+// Street- and pole-level South Asian junction clips (Pexels / Pixabay licences, docs/third-party-licences.md), stored in
+// Amplify Storage with their precomputed detections (scripts/upload-demo-media.mjs) and played by demo cameras.
+export const DEMO_VIDEOS = [
+  "pexels-35549732-karachi", "pexels-41334808-dhaka-rickshaws", "pixabay-153283-kolkata",
+  "pixabay-8698-india-crossroads", "pixabay-84223-india-intersection", "pixabay-84224-autorickshaw",
+].map((clip) => `demo/videos/${clip}-360.mp4`);
 
 const APPROACHES = ["N", "E", "S", "W"];
 

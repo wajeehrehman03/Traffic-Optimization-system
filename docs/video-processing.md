@@ -20,7 +20,7 @@ python -m tos_worker.precompute <clips...>.mp4 --model ../../tos-models/yoloe-11
 ```
 
 For every frame: boxes (normalised 0..1000), class, confidence and ByteTrack id; plus counting-line crossings,
-a per-clip summary and the inference time measured on the machine. Results for the 12 demo clips:
+a per-clip summary and the inference time measured on the machine. Results for the 6 demo clips:
 [results/kan184-precomputed-detections.md](results/kan184-precomputed-detections.md).
 
 ## 3. Upload and assign to cameras
@@ -39,7 +39,10 @@ media bucket (inline policy `tos-demo-media-read`).
 `apps/web/src/camera/overlay.js` maps the video time to the frame the model processed
 (`floor(currentTime x fps) mod frameCount`) and draws that frame's boxes on a canvas, redrawn per video frame
 (`requestVideoFrameCallback`). Pausing, looping and switching cameras keep the overlay in sync because it is
-always derived from the video's own clock. Class colours: car blue, motorcycle yellow, bus purple, truck orange,
+always derived from the video's own clock. Clips play at 0.6x (`PLAYBACK_RATE` in `media.js`) so the traffic reads
+like a live CCTV feed. Emergency-class boxes are highlighted and raise "Emergency vehicle in frame" only once the
+track meets the EV-03 rule from Settings (default >= 50 % for 3 consecutive frames, as in the worker); unconfirmed
+ones are drawn dashed with a "?". Class colours: car blue, motorcycle yellow, bus purple, truck orange,
 emergency red, other green.
 
 ## What the numbers mean

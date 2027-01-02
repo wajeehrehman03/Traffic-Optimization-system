@@ -4,7 +4,7 @@ import { byId, watch } from "../data.js";
 import { useTrafficData } from "../map/useTrafficData.js";
 import LivePreview from "../preview/LivePreview.jsx";
 import { Badge, Card, EmptyState, PageHeader, inputClass, trafficLevel } from "../ui/index.jsx";
-import CameraPlayer, { useDetections } from "./CameraPlayer.jsx";
+import CameraPlayer, { useDetections, useEmergencyRule } from "./CameraPlayer.jsx";
 import { CLASS_STYLE, GROUPS, statsAt } from "./overlay.js";
 
 const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? (typeof t === "string" ? Date.parse(t) : null));
@@ -43,8 +43,8 @@ function Row({ label, children }) {
 }
 
 // Live analytics for the selected clip, following playback (values derived from the model's detections).
-function AnalyticsPanel({ detections, frame }) {
-  const s = statsAt(detections, frame);
+function AnalyticsPanel({ detections, frame, emergencyRule }) {
+  const s = statsAt(detections, frame, emergencyRule);
   if (!detections) return <Card title="AI video analytics"><EmptyState icon={Cpu} title="No detections for this feed">This camera has no precomputed model output.</EmptyState></Card>;
   const max = Math.max(1, ...GROUPS.map((g) => s.perGroup[g]));
   return (
@@ -69,6 +69,9 @@ function AnalyticsPanel({ detections, frame }) {
         ))}
       </div>
       {s.emergencyInFrame && <p className="mt-3 flex items-center gap-2 rounded-lg border border-crit/40 bg-crit/10 px-3 py-2 text-sm text-crit"><Siren size={15} aria-hidden />Emergency vehicle in frame</p>}
+      {!s.emergencyInFrame && s.emergencyCandidates > 0 && (
+        <p className="mt-3 text-xs text-ink-faint">{s.emergencyCandidates} emergency-class {s.emergencyCandidates === 1 ? "box" : "boxes"} (dashed) not confirmed - confirmation needs at least {Math.round((emergencyRule?.threshold ?? 0.5) * 100)} % for {emergencyRule?.frames ?? 3} frames in a row (EV-03 rule)</p>
+      )}
       <div className="mt-4 rounded-lg border border-line bg-raised/50 p-3 text-xs">
         <p className="mb-1 font-medium text-ink">Inference performance (measured)</p>
         <p className="text-ink-muted tabular">{detections.timing.meanMs} ms/frame mean · p95 {detections.timing.p95Ms} ms · {detections.timing.fps} FPS · {detections.imgsz} px</p>
@@ -137,7 +140,8 @@ export default function ControlRoomPage() {
   const int = selected ? byInt[selected.intersectionId] : null;
   const state = selected ? states[selected.intersectionId] : null;
   const level = trafficLevel(state?.density);
-  const stats = statsAt(detections, frame);
+  const emergencyRule = useEmergencyRule();
+  const stats = statsAt(detections, frame, emergencyRule);
 
   return (
     <div>
@@ -209,7 +213,7 @@ export default function ControlRoomPage() {
                 <Row label="Last updated"><span className="flex items-center gap-1.5"><Activity size={13} className="text-ok" aria-hidden />{ago(millis(state?.updatedAt), now)}</span></Row>
               </dl>
             </Card>
-            <AnalyticsPanel detections={detections} frame={frame} />
+            <AnalyticsPanel detections={detections} frame={frame} emergencyRule={emergencyRule} />
           </div>
         </div>
       ) : (
