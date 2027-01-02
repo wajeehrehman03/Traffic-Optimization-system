@@ -1,0 +1,163 @@
+{
+ "source": "docs/results/vd01-vd02-accuracy.md (TID6/TID8), report-480-0.json",
+ "dataset": "COCO 2017 - 2,050 human-labelled images with vehicles, test split of 1640 images, IoU 0.5",
+ "measuredOn": "30 Dec 2026",
+ "target": {
+  "mAP50": 0.7
+ },
+ "mAP5095": null,
+ "models": [
+  {
+   "model": "YOLOE-11S-seg",
+   "runtime": "OpenVINO, Intel Iris Xe iGPU, 480 px",
+   "role": "Live camera worker (deployed)",
+   "mAP50": 0.5389,
+   "images": 1640,
+   "iou": 0.5,
+   "classes": {
+    "car": {
+     "precision": 0.7744,
+     "recall": 0.4176,
+     "f1": 0.5425,
+     "ap50": 0.4767,
+     "tp": 1613,
+     "fp": 470,
+     "fn": 2250,
+     "instances": 3863,
+     "threshold": 0.2
+    },
+    "motorcycle": {
+     "precision": 0.7468,
+     "recall": 0.5685,
+     "f1": 0.6456,
+     "ap50": 0.6094,
+     "tp": 469,
+     "fp": 159,
+     "fn": 356,
+     "instances": 825,
+     "threshold": 0.2
+    },
+    "bus": {
+     "precision": 0.8286,
+     "recall": 0.6561,
+     "f1": 0.7324,
+     "ap50": 0.7374,
+     "tp": 353,
+     "fp": 73,
+     "fn": 185,
+     "instances": 538,
+     "threshold": 0.45
+    },
+    "truck": {
+     "precision": 0.6149,
+     "recall": 0.3329,
+     "f1": 0.432,
+     "ap50": 0.332,
+     "tp": 281,
+     "fp": 176,
+     "fn": 563,
+     "instances": 844,
+     "threshold": 0.2
+    }
+   },
+   "confusion": {
+    "car": {
+     "car": 1595,
+     "missed": 2192,
+     "auto rickshaw": 5,
+     "truck": 57,
+     "bus": 6,
+     "motorcycle": 8
+    },
+    "motorcycle": {
+     "missed": 352,
+     "motorcycle": 466,
+     "car": 7
+    },
+    "bus": {
+     "truck": 35,
+     "bus": 341,
+     "missed": 158,
+     "car": 3,
+     "auto rickshaw": 1
+    },
+    "truck": {
+     "missed": 442,
+     "truck": 247,
+     "car": 115,
+     "bus": 28,
+     "auto rickshaw": 12
+    }
+   }
+  },
+  {
+   "model": "YOLOE-11L-seg",
+   "runtime": "PyTorch FP16, NVIDIA T4 (Colab), 640 px",
+   "role": "Offline overlays of the demo clips (OpenVINO on the laptop)",
+   "mAP50": 0.624,
+   "images": 1640,
+   "iou": 0.5,
+   "classes": {
+    "car": {
+     "precision": 0.786,
+     "recall": 0.53,
+     "f1": 0.633,
+     "ap50": 0.612,
+     "instances": 3863,
+     "threshold": 0.2
+    },
+    "motorcycle": {
+     "precision": 0.812,
+     "recall": 0.659,
+     "f1": 0.728,
+     "ap50": 0.731,
+     "instances": 825,
+     "threshold": 0.25
+    },
+    "bus": {
+     "precision": 0.865,
+     "recall": 0.74,
+     "f1": 0.798,
+     "ap50": 0.797,
+     "instances": 538,
+     "threshold": 0.4
+    },
+    "truck": {
+     "precision": 0.636,
+     "recall": 0.357,
+     "f1": 0.457,
+     "ap50": 0.356,
+     "instances": 844,
+     "threshold": 0.2
+    }
+   },
+   "confusion": null
+  }
+ ],
+ "speed": [
+  {
+   "model": "YOLOE-11S",
+   "setting": "1 stream, iGPU, 480 px",
+   "value": "37 ms/frame, 22 FPS",
+   "source": "TID9"
+  },
+  {
+   "model": "YOLOE-11S",
+   "setting": "4 streams, 640x360, 384 px, parallel",
+   "value": "56 FPS total",
+   "source": "TID9"
+  },
+  {
+   "model": "YOLOE-11L",
+   "setting": "Colab T4, 640 px, FP16",
+   "value": "32.8 ms/frame",
+   "source": "TID9"
+  },
+  {
+   "model": "YOLOE-11L",
+   "setting": "laptop iGPU, 640 px (demo clip precompute)",
+   "value": "165-250 ms/frame",
+   "source": "KAN-184"
+  }
+ ]
+}

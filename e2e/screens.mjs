@@ -12,7 +12,7 @@ const only = process.argv.slice(3);
 const PAGES = [
   ["ADMIN", "/", "map"], ["OPERATOR", "/monitoring", "monitoring"], ["ADMIN", "/alerts", "alerts"], ["ADMIN", "/signals", "signals"], ["ADMIN", "/reports", "reports"],
   ["ADMIN", "/cameras", "cameras"], ["ADMIN", "/green-limits", "green-limits"], ["ADMIN", "/users", "users"],
-  ["ADMIN", "/settings", "settings"], ["ADMIN", "/intersections/INT-007", "intersection"],
+  ["ADMIN", "/settings", "settings"], ["REPORTER", "/model", "model"], ["ADMIN", "/intersections/INT-007", "intersection"],
 ];
 
 mkdirSync(out, { recursive: true });
