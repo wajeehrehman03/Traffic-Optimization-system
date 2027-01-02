@@ -141,19 +141,19 @@ test.describe("OPERATOR", () => {
 
   test("C10 signal state indicator and countdown update", async ({ page }) => {
     await page.goto("/intersections/INT-007");
-    const remaining = page.getByLabel("Remaining");
+    const remaining = page.getByLabel("Remaining", { exact: true });          // the countdown ring has its own label
     await expect(remaining).toBeVisible({ timeout: 60_000 });
     const first = await remaining.textContent();
     await expect.poll(() => remaining.textContent(), { timeout: 10_000 }).not.toBe(first);
   });
 
 
-  test("C11 camera view shows video (demo camera)", async ({ page, browserName }) => {
+  test("C11 camera view shows video with the AI overlay (demo camera)", async ({ page, browserName }) => {
     await page.goto("/intersections/INT-007");
-    await page.getByRole("button", { name: /Camera view N/ }).click();
-    const video = page.getByLabel("Demo video for CAM-007-N");
-    await expect(video).toBeVisible();
-    await expect(page.getByText("Demo video", { exact: true })).toBeVisible();
+    // The intersection page plays its demo camera directly, with the AI overlay (KAN-191).
+    const video = page.getByLabel("Camera feed CAM-007-N");
+    await expect(video).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Demo feed", { exact: true })).toBeVisible();
     // Playwright's Firefox build has no H.264 decoder; branded Chrome and Edge play the clip.
     if (browserName !== "firefox") await expect.poll(() => video.evaluate((v) => v.currentTime), { timeout: 20_000 }).toBeGreaterThan(0);
   });
