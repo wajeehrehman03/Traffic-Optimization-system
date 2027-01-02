@@ -12,6 +12,7 @@ import { emergencyRouter } from "./routes/emergency.js";
 import { anomaliesRouter } from "./routes/anomalies.js";
 import { cronRouter } from "./routes/cron.js";
 import { simulationRouter } from "./routes/simulation.js";
+import { overviewRouter } from "./routes/overview.js";
 
 // Builds the Express application. Dependencies (Firebase Auth, Firestore store) are injected so tests can use
 // fakes; when omitted they are created lazily from the Firebase Admin SDK.
@@ -40,6 +41,7 @@ export function createApp({ corsOrigins = process.env.CORS_ORIGINS, deps } = {})
   app.use("/api/emergency", emergencyRouter(lazy));
   app.use("/api/anomalies", anomaliesRouter(lazy));
   app.use("/api/simulation", simulationRouter(lazy));
+  app.use("/api/overview", overviewRouter(lazy));
   app.use("/api/cron", cronRouter({ ...lazy, cronSecret: deps?.cronSecret ?? process.env.CRON_SECRET }));
   app.use("/api/traffic", ingestRouter({ ...lazy, workerToken: deps?.workerToken ?? process.env.WORKER_TOKEN }));
 

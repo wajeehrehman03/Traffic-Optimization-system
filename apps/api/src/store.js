@@ -51,6 +51,18 @@ export function firestoreStore(db) {
       const snap = await db.collection("settings").doc("system").get();
       return snap.exists ? snap.data() : {};
     },
+    async listStates() {
+      return (await db.collection("currentTrafficState").get()).docs.map((d) => ({ id: d.id, ...d.data(), updatedAtMs: d.data().updatedAt?.toMillis?.() ?? null }));
+    },
+    async listCameraHealth() {
+      return (await db.collection("cameras").get()).docs.map((d) => ({ id: d.id, intersectionId: d.data().intersectionId, status: d.data().status,
+        scheme: d.data().scheme, demoVideo: d.data().demoVideo || null, lastHeartbeatMs: d.data().lastHeartbeat?.toMillis?.() ?? null }));
+    },
+    async signalEventsBetween(fromMs, toMs) {
+      const { Timestamp } = await import("firebase-admin/firestore");
+      const snap = await db.collection("signalEvents").where("ts", ">=", Timestamp.fromMillis(fromMs)).where("ts", "<", Timestamp.fromMillis(toMs)).get();
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    },
     async getSimulation() {
       const snap = await db.collection("simulation").doc("demo").get();
       return snap.exists ? snap.data() : null;

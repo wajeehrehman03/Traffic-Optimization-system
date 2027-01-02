@@ -76,6 +76,17 @@ export function amplifyStore(db, { now = () => Date.now() } = {}) {
     async listIntersectionIds() {
       return (await db.list("Intersection")).map((i) => i.id).sort();
     },
+    // Overview dashboard (KAN-194): current state of every junction, camera health and the newest signal changes.
+    async listStates() {
+      return (await db.list("TrafficState")).map((s) => ({ ...s, updatedAtMs: s.updatedAt ? Date.parse(s.updatedAt) : null }));
+    },
+    async listCameraHealth() {
+      return (await db.list("Camera")).map((c) => ({ id: c.id, intersectionId: c.intersectionId, status: c.status, scheme: c.scheme,
+        demoVideo: c.demoVideo || null, lastHeartbeatMs: c.lastHeartbeat?.toMillis?.() ?? null }));
+    },
+    async signalEventsBetween(fromMs, toMs) {
+      return (await db.query("SignalEvent", "signalEventsByTime", { feed: key("all"), ts: range(fromMs, toMs) }, { max: 5000 })).items;
+    },
     async countEvents(intersectionId, fromMs, toMs) {
       const [a, e] = await Promise.all([
         db.query("AnomalyAlert", "alertsByIntersection", { intersectionId: key(intersectionId), detectedAt: range(fromMs, toMs) }),
