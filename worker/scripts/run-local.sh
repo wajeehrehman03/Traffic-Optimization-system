@@ -9,7 +9,7 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 
 PYTHON="${TOS_PYTHON:-$here/.venv/bin/python}"
 TOKEN_FILE="${TOKEN_FILE:-$HOME/tos-secrets/worker_token.txt}"
-export API_BASE_URL="${API_BASE_URL:-https://tos-api.vercel.app/api}"
+export API_BASE_URL="${API_BASE_URL:-https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api}"
 export WORKER_ID="${WORKER_ID:-linux-1}"
 export WORKER_CAMERA_CONFIG="${WORKER_CAMERA_CONFIG:-$here/config/CAM-001-N.json}"
 export WORKER_SUMO="${WORKER_SUMO-$here/../sim/junction/junction.sumocfg}"

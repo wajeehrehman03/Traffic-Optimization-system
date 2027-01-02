@@ -19,7 +19,7 @@ export function requireCronSecret(secret) {
 }
 
 // Builds dailyAggregates: one given day (`date`, YYYY-MM-DD) or yesterday plus missing days of the last 7.
-// Shared by the HTTP route (Vercel Cron) and the AWS EventBridge scheduled Lambda (src/lambda.js).
+// Shared by the HTTP route (local / emulator runs) and the daily-aggregates Amplify Function (EventBridge schedule).
 export async function runDailyAggregates(store, { date, nowMs = Date.now() } = {}) {
   let days;
   if (date !== undefined) {

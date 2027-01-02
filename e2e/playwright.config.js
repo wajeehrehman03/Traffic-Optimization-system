@@ -13,7 +13,7 @@ export default defineConfig({
   workers: 1,                       // the checks share one production project; run them one after another
   retries: 1,
   reporter: [["list"], ["json", { outputFile: "results/results.json" }]],
-  use: { baseURL: process.env.BASE_URL || "https://tos-web-chi.vercel.app", trace: "retain-on-failure", acceptDownloads: true },
+  use: { baseURL: process.env.BASE_URL || "https://main.d2l5uhpki316tz.amplifyapp.com", trace: "retain-on-failure", acceptDownloads: true },
   projects: [
     { name: "setup", testMatch: /auth\.setup\.js/, use: { ...browsers.chrome } },
     ...Object.entries(browsers).flatMap(([b, device]) => Object.entries(sizes).map(([s, viewport]) => ({

@@ -118,7 +118,7 @@ export function buildEnvelope(it, { nowMs, seq, bootId, rand, signals = true }) 
 
 function parseArgs(argv) {
   const a = { minutes: 60, skip: [], skipSignals: [], area: null, intersections: null, dryRun: false,
-    api: process.env.API_BASE_URL || "https://tos-api.vercel.app/api", tokenFile: join(homedir(), "tos-secrets", "worker_token.txt"), tickMs: 5_000 };
+    api: process.env.API_BASE_URL || "https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api", tokenFile: join(homedir(), "tos-secrets", "worker_token.txt"), tickMs: 5_000 };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = () => argv[++i];

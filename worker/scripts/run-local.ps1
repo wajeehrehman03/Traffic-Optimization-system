@@ -17,7 +17,7 @@ param(
   [string]$CameraConfig = $(Join-Path $PSScriptRoot "..\config\CAM-001-N.json"),
   [string]$Sumo = $(Join-Path $PSScriptRoot "..\..\sim\junction\junction.sumocfg"),
   [string]$CorridorSumo = $(Join-Path $PSScriptRoot "..\..\sim\corridor\corridor.sumocfg"),
-  [string]$ApiBaseUrl = $(if ($env:API_BASE_URL) { $env:API_BASE_URL } else { "https://tos-api.vercel.app/api" }),
+  [string]$ApiBaseUrl = $(if ($env:API_BASE_URL) { $env:API_BASE_URL } else { "https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api" }),
   [string]$TokenFile = $(Join-Path $env:USERPROFILE "tos-secrets\worker_token.txt"),
   [string]$Device = $(if ($env:YOLOE_DEVICE) { $env:YOLOE_DEVICE } else { "intel:gpu" }),
   [string]$WorkerId = $(if ($env:WORKER_ID) { $env:WORKER_ID } else { "laptop-1" }),

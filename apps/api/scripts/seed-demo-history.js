@@ -91,7 +91,7 @@ async function main() {
   }
   console.log();
   if (args.includes("--no-daily")) return;
-  const api = process.env.API_BASE_URL || "https://tos-api.vercel.app/api";
+  const api = process.env.API_BASE_URL || "https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api";
   const secret = (process.env.CRON_SECRET || readFileSync(join(homedir(), "tos-secrets", "cron_secret.txt"), "utf-8")).trim();
   for (let d = days; d >= 1; d--) {
     const date = new Date(today - d * DAY_MS + 5 * H).toISOString().slice(0, 10);

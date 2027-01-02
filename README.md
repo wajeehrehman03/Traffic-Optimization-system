@@ -11,9 +11,9 @@ traffic anomalies with statistical rules, and shows everything on a real-time we
 
 | Part | Technology | Hosting |
 |---|---|---|
-| Web dashboard | React 19, Vite, Tailwind CSS, Leaflet, Firebase JS SDK | Vercel (AWS Amplify planned) |
-| Backend API | Node.js 24, Express 5, Firebase Admin SDK | Vercel (AWS Lambda planned) |
-| Identity and data | Firebase Authentication, Cloud Firestore | Firebase (Spark plan) |
+| Web dashboard | React 19, Vite, Tailwind CSS, Leaflet, Amplify JS (Auth + Data) | AWS Amplify Hosting |
+| Backend API | Node.js 24, Express 5 (serverless-http) | AWS Lambda (Amplify Function, Function URL) |
+| Identity and data | Amplify Auth (Cognito), Amplify Data (AppSync + DynamoDB) | AWS, ap-southeast-2 |
 | Inference worker | Python 3.12, pretrained YOLOE (OpenVINO), OpenCV, ByteTrack | Local machine |
 | Simulation | SUMO with TraCI | Local machine |
 
@@ -29,7 +29,7 @@ No model is trained or fine-tuned: YOLOE runs from its published pretrained weig
 
 ```
 apps/web/        React dashboard
-apps/api/        Express API (Vercel Function)
+apps/api/        Express API (Amplify Function)
 worker/          Python inference, emergency, anomaly and signal-control services
 sim/             SUMO corridor network and configuration
 firebase/        Firestore rules, indexes, emulator configuration
