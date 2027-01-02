@@ -1,4 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { vi } from "vitest";
+
+vi.mock("../data.js", () => ({ watchOne: () => () => {} }));
 import CameraPlayer from "./CameraPlayer.jsx";
 import { PLAYBACK_RATE } from "../media.js";
 

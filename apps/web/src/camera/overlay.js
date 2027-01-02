@@ -33,11 +33,39 @@ export function frameDetections(data, index, width = 1000, height = 1000) {
   });
 }
 
+// Emergency confirmation as in the worker (Algorithm 3, Settings): a track counts as an emergency vehicle only after
+// `frames` consecutive frames with an emergency class at or above `threshold`. Returns track -> frame of confirmation.
+const confirmCache = new WeakMap();
+export function confirmedEmergencies(data, { threshold = 0.5, frames = 3 } = {}) {
+  if (!data?.frames) return new Map();
+  const key = `${threshold}/${frames}`;
+  const cached = confirmCache.get(data);
+  if (cached?.key === key) return cached.map;
+  const confirmed = new Map();
+  let run = new Map();
+  data.frames.forEach((boxes, i) => {
+    const next = new Map();
+    for (const [track, c, conf] of boxes) {
+      if (track < 0 || !EMERGENCY.has(data.classes[c]) || conf < threshold * 100) continue;
+      const n = (run.get(track) || 0) + 1;
+      next.set(track, n);
+      if (n >= frames && !confirmed.has(track)) confirmed.set(track, i);
+    }
+    run = next;
+  });
+  confirmCache.set(data, { key, map: confirmed });
+  return confirmed;
+}
+
+// An emergency-class box whose track is confirmed by this frame (otherwise it is only a candidate).
+const isConfirmed = (confirmed, d, index) => d.group === "emergency" && confirmed.has(d.track) && confirmed.get(d.track) <= index;
+
 // Statistics for the live analytics panel at a given frame: what is in the frame now, and what the model has seen
 // from the start of the clip up to this frame (unique tracks per class, counting-line crossings).
-export function statsAt(data, index) {
+export function statsAt(data, index, emergencyRule) {
   if (!data?.frames) return null;
   const now = frameDetections(data, index);
+  const confirmed = confirmedEmergencies(data, emergencyRule);
   const seen = new Map();
   for (let i = 0; i <= index; i++) {
     for (const [track, c] of data.frames[i]) if (track >= 0 && !seen.has(track)) seen.set(track, data.classes[c]);
@@ -50,7 +78,8 @@ export function statsAt(data, index) {
     inFrame: now.length,
     activeTracks: now.filter((d) => d.track >= 0).length,
     meanConfidence: now.length ? Math.round(now.reduce((a, d) => a + d.conf, 0) / now.length) : null,
-    emergencyInFrame: now.some((d) => d.group === "emergency"),
+    emergencyInFrame: now.some((d) => isConfirmed(confirmed, d, index)),
+    emergencyCandidates: now.filter((d) => d.group === "emergency" && !isConfirmed(confirmed, d, index)).length,
     uniqueSoFar: seen.size,
     perGroup,
     crossings: crossed,
@@ -60,7 +89,7 @@ export function statsAt(data, index) {
 }
 
 // Draws one frame's boxes, labels (class, confidence, track id), counting line and the emergency highlight.
-export function drawOverlay(ctx, data, index, width, height, { showLabels = true } = {}) {
+export function drawOverlay(ctx, data, index, width, height, { showLabels = true, emergencyRule } = {}) {
   ctx.clearRect(0, 0, width, height);
   if (!data) return;
   const lineY = (data.countLineY ?? 0.62) * height;
@@ -73,17 +102,21 @@ export function drawOverlay(ctx, data, index, width, height, { showLabels = true
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.font = "600 11px Inter, Segoe UI, sans-serif";
+  const confirmed = confirmedEmergencies(data, emergencyRule);
   for (const d of frameDetections(data, index, width, height)) {
     const { colour } = CLASS_STYLE[d.cls] || CLASS_STYLE["auto rickshaw"];
-    ctx.lineWidth = d.group === "emergency" ? 3 : 2;
+    const candidate = d.group === "emergency" && !isConfirmed(confirmed, d, index);
+    ctx.lineWidth = d.group === "emergency" && !candidate ? 3 : 2;
     ctx.strokeStyle = colour;
+    if (candidate) ctx.setLineDash([4, 3]);   // unconfirmed emergency class: shown, but not treated as an emergency
     ctx.strokeRect(d.x, d.y, d.w, d.h);
-    if (d.group === "emergency") {
+    ctx.setLineDash([]);
+    if (d.group === "emergency" && !candidate) {
       ctx.fillStyle = "rgba(239, 68, 68, 0.15)";
       ctx.fillRect(d.x, d.y, d.w, d.h);
     }
     if (showLabels) {
-      const text = `${CLASS_STYLE[d.cls]?.label || d.cls} ${d.conf}%${d.track >= 0 ? ` #${d.track}` : ""}`;
+      const text = `${CLASS_STYLE[d.cls]?.label || d.cls}${candidate ? "?" : ""} ${d.conf}%${d.track >= 0 ? ` #${d.track}` : ""}`;
       const tw = ctx.measureText(text).width + 8;
       const ty = d.y > 16 ? d.y - 16 : d.y;
       ctx.fillStyle = colour;
