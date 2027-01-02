@@ -10,7 +10,7 @@ const BASE = process.env.BASE_URL || "http://localhost:5173";
 const out = process.argv[2] || join(import.meta.dirname, "screens");
 const only = process.argv.slice(3);
 const PAGES = [
-  ["ADMIN", "/", "map"], ["ADMIN", "/alerts", "alerts"], ["ADMIN", "/signals", "signals"], ["ADMIN", "/reports", "reports"],
+  ["ADMIN", "/", "map"], ["OPERATOR", "/monitoring", "monitoring"], ["ADMIN", "/alerts", "alerts"], ["ADMIN", "/signals", "signals"], ["ADMIN", "/reports", "reports"],
   ["ADMIN", "/cameras", "cameras"], ["ADMIN", "/green-limits", "green-limits"], ["ADMIN", "/users", "users"],
   ["ADMIN", "/settings", "settings"], ["ADMIN", "/intersections/INT-007", "intersection"],
 ];
@@ -24,6 +24,11 @@ for (const [role, path, name] of PAGES.filter(([, p, n]) => !only.length || only
   await page.getByRole("banner").waitFor({ timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(3000);
   await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
+  if (name === "monitoring") {                  // also the single-camera view with the AI overlay
+    await page.getByRole("button", { name: /^Open CAM-/ }).nth(2).click();
+    await page.waitForTimeout(7000);
+    await page.screenshot({ path: join(out, "monitoring-single.png"), fullPage: true });
+  }
   console.log(`${name}.png`);
   await ctx.close();
 }

@@ -173,8 +173,8 @@ export default function ControlRoomPage() {
       ) : !shown.length ? (
         <Card><EmptyState icon={Cctv} title="No cameras match">Change the search or filters.</EmptyState></Card>
       ) : selected ? (
-        <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
-          <div className="space-y-4">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="min-w-0 space-y-4">
             {selected.demoVideo
               ? <CameraPlayer camera={selected} detections={detections} overlay={overlay} onToggleOverlay={() => setOverlay((o) => !o)} onFrame={onFrame} />
               : <LivePreview camera={selected} />}

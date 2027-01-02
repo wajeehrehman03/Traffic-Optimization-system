@@ -10,7 +10,7 @@ export function useDetections(videoKey) {
     const key = detectionsKey(videoKey);
     if (!key) { setData(null); return undefined; }
     let live = true;
-    mediaUrl(key).then((url) => fetch(url)).then((r) => (r.ok ? r.json() : null)).then((d) => live && setData(d), () => live && setData(null));
+    fetch(mediaUrl(key)).then((r) => (r.ok ? r.json() : null)).then((d) => live && setData(d), () => live && setData(null));
     return () => { live = false; };
   }, [videoKey]);
   return data;
@@ -99,7 +99,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
     <div ref={wrap} className="group relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-black">
       <div className="absolute inset-0 origin-center transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
         {url && (
-          <video ref={video} src={url} autoPlay muted loop playsInline crossOrigin="anonymous" aria-label={`Camera feed ${camera.id}`}
+          <video ref={video} src={url} autoPlay muted loop playsInline aria-label={`Camera feed ${camera.id}`}
             className="h-full w-full object-fill" />
         )}
         <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
