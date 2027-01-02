@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth/AuthContext.jsx";
 import RequireAuth from "./auth/RequireAuth.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
@@ -11,47 +11,15 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import UsersPage from "./pages/UsersPage.jsx";
 import ReportsPage from "./pages/ReportsPage.jsx";
 import AlertsPage from "./pages/AlertsPage.jsx";
-import EmergencyAlerts from "./emergency/EmergencyAlerts.jsx";
-
-const NAV = [
-  { to: "/", label: "City map", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
-  { to: "/alerts", label: "Alerts", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
-  { to: "/signals", label: "Signal log", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
-  { to: "/reports", label: "Reports", roles: ["ADMIN", "OPERATOR", "REPORTER"] },
-  { to: "/cameras", label: "Cameras", roles: ["ADMIN"] },
-  { to: "/green-limits", label: "Green limits", roles: ["ADMIN"] },
-  { to: "/users", label: "Users", roles: ["ADMIN"] },
-  { to: "/settings", label: "Settings", roles: ["ADMIN"] },
-];
+import AppShell from "./layout/AppShell.jsx";
+import { ToastProvider } from "./ui/index.jsx";
 
 function Home() {
   const { profile } = useAuth();
   return <MapPage canViewCameras={["ADMIN", "OPERATOR"].includes(profile.role)} />;
 }
 
-function Shell({ children }) {
-  const { profile, signOut } = useAuth();
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="flex items-center justify-between px-6 py-3 border-b border-slate-800">
-        <div className="flex items-center gap-6">
-          <h1 className="font-semibold">Traffic Optimization System</h1>
-          <nav className="flex gap-4 text-sm">
-            {NAV.filter((n) => n.roles.includes(profile.role)).map((n) => (
-              <NavLink key={n.to} to={n.to} end className={({ isActive }) => (isActive ? "text-sky-400" : "text-slate-400 hover:text-slate-200")}>{n.label}</NavLink>
-            ))}
-          </nav>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="text-slate-300">{profile.displayName} <span className="text-slate-500">({profile.role})</span></span>
-          <button onClick={signOut} className="rounded-md border border-slate-700 px-3 py-1 hover:bg-slate-800">Sign out</button>
-        </div>
-      </header>
-      <div className="px-4 pt-3"><EmergencyAlerts compact /></div>
-      <main className="p-4">{children}</main>
-    </div>
-  );
-}
+const Shell = AppShell;
 
 export function AppRoutes() {
   return (
@@ -74,7 +42,9 @@ export function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AppRoutes />
+      <ToastProvider>
+        <AppRoutes />
+      </ToastProvider>
     </BrowserRouter>
   );
 }

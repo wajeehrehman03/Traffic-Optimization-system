@@ -1,1 +1,37 @@
 @import "tailwindcss";
+
+/* TOS design tokens (KAN-179): a dark control-room palette. Surfaces step up in lightness; one accent (cyan) for
+   interaction; status colours are reserved for traffic/health states and always paired with a label or icon. */
+@theme {
+  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, monospace;
+
+  --color-canvas: #0a0f1a;        /* page background */
+  --color-panel: #111827;         /* cards, sidebar */
+  --color-raised: #172033;        /* inputs, hover rows, nested panels */
+  --color-line: #233047;          /* borders and dividers */
+  --color-ink: #e6edf7;           /* primary text */
+  --color-ink-muted: #9aa8bd;     /* secondary text */
+  --color-ink-faint: #66758c;     /* captions, axis labels */
+  --color-accent: #22b8e6;        /* links, focus, primary buttons */
+  --color-accent-strong: #0ea5d6;
+
+  --color-ok: #22c55e;            /* normal traffic / healthy */
+  --color-warn: #eab308;          /* moderate */
+  --color-high: #f97316;          /* heavy */
+  --color-crit: #ef4444;          /* severe / critical */
+  --color-emergency: #3b82f6;     /* emergency vehicles and routes */
+  --color-demo: #a78bfa;          /* simulated / demo data marker */
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
+}
+
+@layer components {
+  .tabular { font-variant-numeric: tabular-nums; }
+  .skeleton { @apply animate-pulse rounded-md bg-raised; }
+}

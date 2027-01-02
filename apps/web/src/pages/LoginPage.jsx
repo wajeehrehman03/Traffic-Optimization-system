@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
+import { Activity, ShieldCheck, Siren, TrafficCone } from "lucide-react";
 import { loginErrorMessage, useAuth } from "../auth/AuthContext.jsx";
+import { Button, Field, inputClass } from "../ui/index.jsx";
 
-// PID1 - Login page (DM-04): email/password sign-in through Firebase Authentication.
+// PID1 - Login page (DM-04): email/password sign-in through Amplify Auth (Cognito).
 export default function LoginPage() {
   const { profile, error, signIn, resetPassword } = useAuth();
   const [email, setEmail] = useState("");
@@ -37,35 +39,49 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
-      <form onSubmit={onSubmit} className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-xl p-8 space-y-5">
-        <div className="text-center">
-          <h1 className="text-2xl font-semibold text-slate-100">Traffic Optimization System</h1>
-          <p className="text-sm text-slate-400 mt-1">Sign in to the operations dashboard</p>
+    <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <section aria-hidden className="relative hidden overflow-hidden border-r border-line bg-panel lg:flex lg:flex-col lg:justify-between lg:p-10">
+        <div className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-lg bg-accent/15 text-accent"><ShieldCheck size={20} /></span>
+          <span className="font-semibold">Traffic Optimization System</span>
         </div>
-        <label className="block">
-          <span className="text-sm text-slate-300">Email</span>
-          <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
-        </label>
-        <label className="block">
-          <span className="text-sm text-slate-300">Password</span>
-          <input type="password" required autoComplete="current-password" value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
-        </label>
-        {shown && (
-          <p role={shown.type === "error" ? "alert" : "status"}
-            className={shown.type === "error" ? "text-sm text-red-400" : "text-sm text-sky-300"}>{shown.text}</p>
-        )}
-        <button type="submit" disabled={busy}
-          className="w-full rounded-md bg-sky-600 hover:bg-sky-500 disabled:opacity-60 py-2 font-medium text-white">
-          {busy ? "Signing in..." : "Sign in"}
-        </button>
-        <button type="button" onClick={onReset} className="w-full text-sm text-slate-400 hover:text-slate-200">
-          Forgot password?
-        </button>
-      </form>
+        <div className="space-y-6">
+          <h2 className="max-w-md text-3xl font-semibold leading-tight tracking-tight">Adaptive signals, live detection and emergency priority for Lahore's intersections.</h2>
+          <ul className="space-y-3 text-sm text-ink-muted">
+            <li className="flex items-center gap-3"><Activity size={16} className="text-accent" />Live density from YOLOE detection on every approach</li>
+            <li className="flex items-center gap-3"><TrafficCone size={16} className="text-accent" />Priority-score signal timing with operator override</li>
+            <li className="flex items-center gap-3"><Siren size={16} className="text-emergency" />Emergency corridors confirmed by the operator</li>
+          </ul>
+        </div>
+        <p className="text-xs text-ink-faint">University of Management and Technology · Final Year Project</p>
+      </section>
+
+      <section className="flex items-center justify-center p-6">
+        <form onSubmit={onSubmit} className="w-full max-w-sm space-y-5">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Traffic Optimization System</h1>
+            <p className="mt-1 text-sm text-ink-muted">Sign in to the operations dashboard</p>
+          </div>
+          <Field label="Email">
+            <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)}
+              className={`${inputClass} w-full`} placeholder="name@organisation.pk" />
+          </Field>
+          <Field label="Password">
+            <input type="password" required autoComplete="current-password" value={password}
+              onChange={(e) => setPassword(e.target.value)} className={`${inputClass} w-full`} />
+          </Field>
+          {shown && (
+            <p role={shown.type === "error" ? "alert" : "status"}
+              className={`rounded-lg border px-3 py-2 text-sm ${shown.type === "error" ? "border-crit/40 bg-crit/5 text-crit" : "border-accent/40 bg-accent/5 text-accent"}`}>{shown.text}</p>
+          )}
+          <Button type="submit" variant="primary" disabled={busy} className="w-full">
+            {busy ? "Signing in..." : "Sign in"}
+          </Button>
+          <button type="button" onClick={onReset} className="w-full text-sm text-ink-muted hover:text-ink">
+            Forgot password?
+          </button>
+        </form>
+      </section>
     </main>
   );
 }
