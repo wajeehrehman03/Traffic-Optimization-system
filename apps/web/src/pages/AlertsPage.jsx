@@ -1,18 +1,19 @@
+import { Bell } from "lucide-react";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
 import AnomalyAlerts from "../alerts/AnomalyAlerts.jsx";
+import { Card, PageHeader } from "../ui/index.jsx";
 
-// PID5 - Alert centre: emergency vehicles (EV-02) and traffic anomaly alerts with acknowledge / resolve (AD-02).
+// PID5 - Alert centre: emergency vehicles (EV-02) and incident management for traffic anomalies (AD-02, KAN-192).
 export default function AlertsPage() {
   return (
-    <div className="space-y-6">
-      <section className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
-        <h2 className="font-semibold">Emergency vehicles</h2>
+    <div className="space-y-5">
+      <PageHeader icon={Bell} title="Alerts and incidents" subtitle="Emergency vehicles awaiting a route and open traffic incidents, updated live" />
+      <Card title="Emergency vehicles" subtitle="Confirm the route to start the green corridor">
         <EmergencyAlerts />
-      </section>
-      <section className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3">
-        <h2 className="font-semibold">Traffic alerts</h2>
+      </Card>
+      <Card title="Traffic incidents" subtitle="Select an incident for its details, evidence and history">
         <AnomalyAlerts />
-      </section>
+      </Card>
     </div>
   );
 }

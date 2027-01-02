@@ -41,3 +41,12 @@ test("empty list", () => {
   render(<AnomalyList alerts={[]} canAct onAction={vi.fn()} />);
   expect(screen.getByText("No open traffic alerts.")).toBeInTheDocument();
 });
+
+test("incident ids, descriptions and filters (KAN-192)", async () => {
+  const { describe: describeIncident, filterIncidents, incidentId } = await import("./AnomalyAlerts.jsx");
+  expect(incidentId({ id: "demo-sim_x_abc123-acc" })).toBe("INC-123ACC");
+  expect(describeIncident({ type: "ACCIDENT", intersectionName: "Liberty Chowk", laneId: "E1", details: { lanesBlocked: 1, stationaryS: 75 } }))
+    .toBe("Possible collision on Liberty Chowk lane E1, 1 lane blocked, vehicles stopped 75 s.");
+  expect(filterIncidents(alerts, { severity: "HIGH" }).map((a) => a.id)).toEqual(["a1"]);
+  expect(filterIncidents(alerts, { query: "akbar" })).toHaveLength(alerts.filter((a) => a.intersectionName === "Akbar Chowk").length);
+});

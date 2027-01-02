@@ -24,6 +24,11 @@ for (const [role, path, name] of PAGES.filter(([, p, n]) => !only.length || only
   await page.getByRole("banner").waitFor({ timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(3000);
   await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
+  if (name === "alerts") {                      // incident detail panel
+    await page.getByLabel("Traffic alerts").getByRole("row").nth(1).click().catch(() => {});
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: join(out, "alerts-detail.png"), fullPage: true });
+  }
   if (name === "monitoring") {                  // also the single-camera view with the AI overlay
     await page.getByRole("button", { name: /^Open CAM-/ }).nth(2).click();
     await page.waitForTimeout(7000);
