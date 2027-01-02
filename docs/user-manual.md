@@ -18,7 +18,11 @@ The sidebar only shows the pages your role can open.
 
 1. Open the dashboard, enter your email and password, then click **Sign in**.
 2. **Forgot password?** sends a password reset email.
-3. Click **Sign out** (top right) when you finish. Sessions survive a page reload.
+3. Click **Sign out** (top right; an icon on phones) when you finish. Sessions survive a page reload.
+
+**Notifications:** the bell in the header shows how many alerts and emergency events you have not seen yet. Click
+it for the latest 30 (newest first, with severity and junction). Opening one takes you to the Alerts page and marks
+it read; **Mark all as read** clears the count. Read state is remembered per user in this browser.
 
 If the page shows *"Still connecting to the sign-in service"*, check the network and click **Retry**.
 
@@ -56,6 +60,9 @@ exported reports. The 90-day history in the reports is also simulated (labelled 
     motorcycle yellow, bus purple, truck orange, emergency red, other green. The dashed line is the counting line.
   - An emergency-class box is only highlighted (solid red, "Emergency vehicle in frame") once the emergency rule from
     Settings is met; before that it is drawn dashed with a "?".
+- A camera that reports a failure shows **Offline** and "No signal" instead of its video, until it reconnects (in
+  Demo Mode the camera failure scenario lasts 5 minutes, and stopping or resetting Demo Mode brings cameras back). A
+  clip that cannot be loaded shows "Video unavailable" with **Retry**.
 - Demo feeds play licensed clips of South Asian junctions at 0.6x speed with the detector's real output for each
   frame, computed offline. They are not live video from the junction they are assigned to.
 - The analytics panel follows playback: vehicles in frame, unique vehicles so far by class, counting-line
@@ -87,6 +94,8 @@ exported reports. The 90-day history in the reports is also simulated (labelled 
 3. **Confirm route and start corridor:** the junctions on the route turn green one after another and are released
    after the vehicle passes (in Demo Mode after 45 s).
 4. **Reject (false detection)** dismisses a wrong detection. **Cancel corridor** stops an active corridor.
+5. **Emergency history** lists the latest closed events: completed corridors, rejected detections (with the reason)
+   and cancelled corridors, with the time to the route decision and how long the corridor ran.
 
 **Incidents** (congestion, accident, breakdown, stationary vehicle, road blockage, wrong-way driving, sudden drop,
 camera or data problem):
@@ -115,7 +124,7 @@ fixed fallback) and reason. Filter by intersection and source.
 
   Each type has a maximum range, and each user can make 20 exports per hour. Files that include simulated data say
   so.
-- **Anomaly history:** filter, **Search**, **Load more** for older alerts, **Export CSV** for exactly the rows found.
+- **Anomaly history:** filter by junction, any of the eight incident types and dates, **Search**, **Load more** for older alerts, **Export CSV** for exactly the rows found.
 
 ## Model performance
 
