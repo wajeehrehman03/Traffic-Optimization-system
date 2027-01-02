@@ -101,3 +101,22 @@ Defects found and fixed during this work (each with a test):
 | Security headers (CSP, X-Frame-Options, ...) never sent by Amplify Hosting | headers moved to `customHttp.yml`; `e2e/csp.spec.js` asserts them (KAN-200) |
 | Demo traffic indistinguishable from camera data in aggregates | hourly `source`, daily `demoHours`, export data-source line (KAN-187/188) |
 | Map and cards used different congestion thresholds | one shared four-level scale (KAN-195) |
+
+### Audit round 3 (2 January 2027)
+
+Baseline before changes: API smoke 36/36 on production; Chrome e2e 27/28 locally (the new header test cannot pass
+on a server without the headers). After changes: Chrome e2e 28/28 on merged main with the production CSP enforced by
+`vite preview` (C9 needs Demo Mode running; C13 passed on retry), unit tests web 118, API 197, worker 123.
+
+| Finding | Severity | Fix | Verified |
+|---|---|---|---|
+| Camera failure invisible on Camera monitoring ("Demo feed" label won); broken clip = black box; camera left OFFLINE when Demo Mode stopped mid-failure | Medium | "No signal" + Offline, "Video unavailable" + Retry, camera recovery on stop/reset/expiry (KAN-201, #85) | Chrome: camera_failure on INT-003 -> tile and single view show No signal |
+| No notification history or read/unread state | Medium | header bell with unread count, history, mark read (KAN-202, #88) | Chrome: 30 unread -> Mark all as read -> 0 |
+| Header overflowed 85 px at 390 px with Demo Mode on (found after #88) | Low | compact phone header (KAN-202, #90) | 0 px overflow at 360/390/768 px on 5 pages |
+| Anomaly history filter offered 4 of 8 types; no wrong-way rule in the worker | Medium | shared type list; WRONG_WAY rule (25% of lane length away from the stop line in 6 s) (KAN-203, #86) | unit tests; filter options checked in Chrome |
+| No list of past emergency events | Low | Emergency history table (KAN-204, #87) | Chrome: 24 closed events listed |
+| Local preview served no security headers | Low | `vite preview` reads `customHttp.yml` (KAN-206, #89) | curl: six headers present |
+
+Not executed: production browser checks after round 3 (the signed-in Chrome session on the production site had
+expired; passwords are not typed on the production host by automation), and new emergency/night footage (KAN-205,
+downloads awaiting approval).
