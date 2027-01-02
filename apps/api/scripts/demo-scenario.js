@@ -40,7 +40,7 @@ async function main() {
     console.error("usage: node scripts/demo-scenario.js anomalies|emergency|all");
     process.exit(1);
   }
-  const api = process.env.API_BASE_URL || "https://tos-api.vercel.app/api";
+  const api = process.env.API_BASE_URL || "https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api";
   const token = (process.env.WORKER_TOKEN || readFileSync(join(homedir(), "tos-secrets", "worker_token.txt"), "utf-8")).trim();
   const run = `scn-${Date.now().toString(36)}`;
   const res = await fetch(`${api}/traffic/ingest`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

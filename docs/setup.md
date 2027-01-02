@@ -42,13 +42,12 @@ npm run simulate -w @tos/api    # simulated density every 5 s (writes only on ch
 
 The simulated feed stands in for the inference worker until VD-01 is connected; documents carry `source: "simulated"`.
 
-## Firebase and Vercel
+## Hosting (AWS Amplify)
 
-- Firebase project: `tos-fyp` (Spark plan), Firestore in `asia-south1`. Rules and indexes live in `firebase/` and
-  are deployed with `npm run rules:deploy`. Day-to-day development uses the emulators so the free quota is kept
-  for demonstrations.
-- Vercel: `apps/web` (Vite build, SPA fallback) and `apps/api` (Express, region `bom1`) are separate Vercel
-  projects. Secrets are set as Vercel environment variables, never committed; see the `.env.example` files.
+- Production runs on AWS Amplify Gen 2 in ap-southeast-2: Cognito (sign-in), AppSync + DynamoDB (data), Lambda
+  (API and daily job), Amplify Hosting (dashboard). Setup, secrets and checks: [aws-deployment.md](aws-deployment.md).
+- Local development still uses the Firebase emulators (`npm run emulators`): the API's Firebase adapters remain
+  for the emulator integration and rules tests. The Vercel/Firebase production deployment was retired on 2 Jan 2027.
 
 ## Running the inference worker locally against production (S6-5)
 
@@ -64,7 +63,7 @@ on `http://localhost:7860/`.
 
 - The worker token is read from `%USERPROFILE%\tos-secrets\worker_token.txt` (or `WORKER_TOKEN`). It must equal
   the `WORKER_TOKEN` of the tos-api Vercel project. It is never printed or committed.
-- Defaults: API `https://tos-api.vercel.app/api`, camera `worker/config/CAM-001-N.json`, SUMO junction
+- Defaults: API `https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api`, camera `worker/config/CAM-001-N.json`, SUMO junction
   `sim/junction`, Intel iGPU (`intel:gpu`; use `-Device cpu` without one), 5 frames/s, uplink every 5 s.
 - To start the worker automatically at logon on Windows, create a scheduled task that runs the same command
   (Task Scheduler, "At log on", "Run only when user is logged on").

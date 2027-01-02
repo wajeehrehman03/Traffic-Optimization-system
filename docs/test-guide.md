@@ -1,6 +1,6 @@
 # Testing the deployed system
 
-Dashboard: **https://tos-web-chi.vercel.app** (Chrome, Edge or Firefox). API health: https://tos-api.vercel.app/api/health
+Dashboard: **https://main.d2l5uhpki316tz.amplifyapp.com** (Chrome, Edge or Firefox). API health: https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api/health
 
 Test accounts exist for each role (ADMIN, OPERATOR, REPORTER). Their passwords are kept outside the repository
 and are given to testers directly; never commit or post them.

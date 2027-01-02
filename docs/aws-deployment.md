@@ -17,10 +17,10 @@ changes through AppSync subscriptions. Camera preview frames are polled (AppSync
 
 ## Current environment
 
-- App `tos` (id `d2l5uhpki316tz`), branch `feature/KAN-167-amplify-hosting` until the switch-over PRs are merged.
-- Dashboard: https://feature-kan-167-amplify-hosting.d2l5uhpki316tz.amplifyapp.com
-- API: `https://sznykeyu6aq7mvwuszoawbjfri0waiul.lambda-url.ap-southeast-2.on.aws/api` (also in
-  `amplify_outputs.json` → `custom.apiUrl`)
+- App `tos` (id `d2l5uhpki316tz`), production branch `main` (own backend: user pool `ap-southeast-2_j9VDiJ6uT`).
+- Dashboard: https://main.d2l5uhpki316tz.amplifyapp.com
+- API: `https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api` (also in `amplify_outputs.json` → `custom.apiUrl`)
+- Test accounts: `~/tos-secrets/test-accounts-aws.txt` (never committed).
 
 ## How it was set up (account owner steps marked *)
 
@@ -53,8 +53,8 @@ Results on 2 Jan 2027: smoke test 36/36; Chrome 1366 all checks pass after three
 
 ## Worker
 
-Point the laptop/Colab worker at the AWS API: `API_BASE_URL=<API>/api` (same worker token). The default in
-`worker/scripts/run-local.*` changes to the AWS URL at switch-over.
+The laptop/Colab worker uses the AWS API by default (`worker/scripts/run-local.*`); the worker token is the
+`WORKER_TOKEN` Amplify secret.
 
 ## Switch-over (after the checks pass)
 

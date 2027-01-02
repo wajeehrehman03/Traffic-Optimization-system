@@ -51,7 +51,7 @@ node scripts/seed-demo-history.js           # ~8.8k writes, then builds daily ag
    cd apps/api
    node scripts/demo-feed.js --minutes 90 --skip INT-001 --skip-signals INT-002,INT-003,INT-004
    ```
-3. Open https://tos-web-chi.vercel.app (the AWS address after migration) and sign in. The map should show all
+3. Open https://main.d2l5uhpki316tz.amplifyapp.com and sign in. The map should show all
    20 intersections coloured within one minute.
 
 ## Demo script

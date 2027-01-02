@@ -1,7 +1,7 @@
 // API smoke test (KAN-89, also part of TID28): runs against a deployed API with the three test accounts.
 // Credentials are read from local files outside the repository and never printed.
 //
-//   node scripts/smoke-api.mjs [--api https://tos-api.vercel.app/api] [--origin https://tos-web-chi.vercel.app]
+//   node scripts/smoke-api.mjs [--api https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api] [--origin https://main.d2l5uhpki316tz.amplifyapp.com]
 //   AWS: add --user-pool <id> --cognito-client <app client id> --accounts test-accounts-aws.txt
 // Files: ~/tos-secrets/test-accounts.txt (role, email, password per line), ~/tos-secrets/firebase-web.json (apiKey).
 import { readFileSync } from "node:fs";
@@ -9,11 +9,13 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
-const API = arg("--api", "https://tos-api.vercel.app/api");
-const ORIGIN = arg("--origin", "https://tos-web-chi.vercel.app");
+const API = arg("--api", "https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api");
+const ORIGIN = arg("--origin", "https://main.d2l5uhpki316tz.amplifyapp.com");
 const SECRETS = join(homedir(), "tos-secrets");
-const COGNITO_CLIENT = arg("--cognito-client", null);
-const USER_POOL = arg("--user-pool", null);
+// AWS (default): Cognito user pool + app client of the main branch (public ids, also in the dashboard bundle).
+// --firebase signs in through Firebase instead (old Vercel deployment).
+const COGNITO_CLIENT = process.argv.includes("--firebase") ? null : arg("--cognito-client", "pc2c6pil7spck37uloriagl1k");
+const USER_POOL = arg("--user-pool", "ap-southeast-2_j9VDiJ6uT");
 
 export function parseAccounts(text) {
   const out = {};
@@ -62,7 +64,7 @@ const call = (path, { token, method = "GET", body, headers = {} } = {}) => fetch
   body: body ? JSON.stringify(body) : undefined });
 
 async function main() {
-  const accounts = parseAccounts(readFileSync(join(SECRETS, arg("--accounts", "test-accounts.txt")), "utf-8"));
+  const accounts = parseAccounts(readFileSync(join(SECRETS, arg("--accounts", COGNITO_CLIENT ? "test-accounts-aws.txt" : "test-accounts.txt")), "utf-8"));
   const { apiKey } = COGNITO_CLIENT ? {} : JSON.parse(readFileSync(join(SECRETS, "firebase-web.json"), "utf-8"));
   const tok = {};
   for (const role of ["ADMIN", "OPERATOR", "REPORTER"]) tok[role] = await signIn(apiKey, accounts[role]);

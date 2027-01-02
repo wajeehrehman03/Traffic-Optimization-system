@@ -8,10 +8,10 @@ on:
     inputs:
       web_url:
         description: Dashboard URL
-        default: https://tos-web-chi.vercel.app
+        default: https://main.d2l5uhpki316tz.amplifyapp.com
       api_url:
         description: API health URL
-        default: https://tos-api.vercel.app/api/health
+        default: https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api/health
 
 permissions:
   contents: read
