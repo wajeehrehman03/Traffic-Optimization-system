@@ -2,6 +2,7 @@
 // stay consistent. Colours come from the tokens in index.css.
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, Inbox, X } from "lucide-react";
+import { trafficLevel as sharedTrafficLevel } from "@tos/shared";
 
 const cx = (...c) => c.filter(Boolean).join(" ");
 
@@ -190,11 +191,9 @@ export function ToastProvider({ children }) {
   );
 }
 
-// Density 0..1 -> traffic level shared by map, cards, badges and charts.
+// Density 0..1 -> traffic level (same scale as the map, @tos/shared) with the badge tone.
+const LEVEL_TONE = { normal: "ok", moderate: "warn", heavy: "high", severe: "crit" };
 export function trafficLevel(density) {
-  if (density == null) return { key: "none", label: "No data", tone: "neutral" };
-  if (density < 0.35) return { key: "normal", label: "Normal", tone: "ok" };
-  if (density < 0.6) return { key: "moderate", label: "Moderate", tone: "warn" };
-  if (density < 0.8) return { key: "heavy", label: "Heavy", tone: "high" };
-  return { key: "severe", label: "Severe", tone: "crit" };
+  const l = sharedTrafficLevel(density);
+  return l ? { key: l.key, label: l.label, tone: LEVEL_TONE[l.key], colour: l.colour } : { key: "none", label: "No data", tone: "neutral", colour: "#475569" };
 }

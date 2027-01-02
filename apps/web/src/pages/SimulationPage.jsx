@@ -9,7 +9,7 @@ import { Badge, Button, Card, Field, PageHeader, inputClass, useToast } from "..
 const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? null);
 export const STATUS_TONE = { RUNNING: "ok", PAUSED: "warn", STOPPED: "neutral" };
 const PROFILES = [["normal", "Normal", "Follows the Lahore time-of-day curve"], ["peak", "Peak hour", "Evening rush-hour demand"],
-  ["heavy", "Heavy congestion", "Rush hour with 40 % more demand"]];
+  ["heavy", "Heavy congestion", "Rush hour with 25 % more demand"]];
 const SCENARIOS = [
   ["emergency", "Emergency vehicle", Siren, "Ambulance detected on the west approach; confirm its route in Alerts to run the green corridor."],
   ["accident", "Accident", AlertOctagon, "Blocks a lane for 5 minutes and raises a high-severity alert."],
