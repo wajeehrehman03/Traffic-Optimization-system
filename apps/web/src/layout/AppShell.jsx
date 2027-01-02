@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { Bell, BrainCircuit, Camera, HeartPulse, Cctv, FileBarChart2, FlaskConical, Gauge, LayoutDashboard, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
+import NotificationBell from "./NotificationBell.jsx";
 import { Badge } from "../ui/index.jsx";
 import { useSimulation } from "../pages/SimulationPage.jsx";
 
@@ -116,6 +117,7 @@ export default function AppShell({ children }) {
           </div>
           <div className="flex items-center gap-3 text-sm">
             <DemoIndicator role={profile.role} />
+            <NotificationBell user={profile.email} />
             <div className="hidden text-right leading-tight sm:block">
               <p className="font-medium">{profile.displayName || profile.email}</p>
               <p className="text-xs text-ink-faint">{profile.email}</p>
