@@ -24,15 +24,16 @@ export function parseExport({ type, format, intersectionId, from, to }) {
 }
 
 export const MAX_RANGE_HOURS = 744;
+export const MAX_DAILY_HOURS = 92 * 24;          // daily summaries: up to 92 days (analytics presets up to 90 days)
 const INTERSECTION = /^INT-\d{3}$/;
 const CLASSES = ["car", "motorcycle", "bus", "truck", "autoRickshaw"];
 
-export function parseRange({ intersectionId, from, to }) {
+export function parseRange({ intersectionId, from, to }, maxHours = MAX_RANGE_HOURS) {
   if (!INTERSECTION.test(intersectionId || "")) return { error: "invalid_intersection" };
   const f = Date.parse(from);
   const t = Date.parse(to);
   if (Number.isNaN(f) || Number.isNaN(t) || f >= t) return { error: "invalid_range" };
-  if ((t - f) / 3_600_000 > MAX_RANGE_HOURS) return { error: "range_too_long" };
+  if ((t - f) / 3_600_000 > maxHours) return { error: "range_too_long" };
   return { intersectionId, fromMs: f, toMs: t };
 }
 
@@ -95,11 +96,12 @@ export function reportsRouter({ auth, store }) {
   });
 
   r.get("/daily", async (req, res) => {
-    const range = parseRange(req.query);
+    const range = parseRange(req.query, MAX_DAILY_HOURS);
     if (range.error) return res.status(400).json({ error: range.error });
-    const days = await store.dailyAggregates(range.intersectionId, range.fromMs, range.toMs);
+    const days = await store.dailyAggregates(range.intersectionId, range.fromMs, range.toMs, 100);
     return res.json({ intersectionId: range.intersectionId, rows: days.map((d) => ({ date: d.dateKey, vehicles: d.vehicles,
-      classCounts: d.classCounts, hourly: d.hourly, maxQueue: d.maxQueue, anomalies: d.anomalies, emergencies: d.emergencies })) });
+      classCounts: d.classCounts, hourly: d.hourly, maxQueue: d.maxQueue, anomalies: d.anomalies, emergencies: d.emergencies,
+      demoHours: d.demoHours ?? null, hoursWithData: d.hoursWithData })) });
   });
 
   // Algorithm 10: role and per-user rate limit, aggregates only, file generated in the function, reports/{id} record.

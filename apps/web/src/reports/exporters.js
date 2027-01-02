@@ -29,9 +29,25 @@ export function svgToPng(svg, scale = 2) {
   });
 }
 
-export function rangeFor(preset, now = Date.now()) {
-  const hour = 3_600_000;
-  const end = Math.ceil(now / hour) * hour;
-  const hours = { "24h": 24, "7d": 168, "28d": 672, "30d": 720 }[preset];
-  return { from: new Date(end - hours * hour).toISOString(), to: new Date(end).toISOString() };
+const PKT_MS = 5 * 3_600_000;
+const HOUR = 3_600_000;
+export const PRESETS = [["today", "Today"], ["yesterday", "Yesterday"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["90d", "Last 90 days"], ["custom", "Custom range"]];
+const localMidnight = (ms) => Math.floor((ms + PKT_MS) / (24 * HOUR)) * 24 * HOUR - PKT_MS;
+
+// Report range for a preset (PKT calendar days for today / yesterday / custom); custom = { from: "YYYY-MM-DD", to }.
+export function rangeFor(preset, now = Date.now(), custom = {}) {
+  const end = Math.ceil(now / HOUR) * HOUR;
+  const iso = (ms) => new Date(ms).toISOString();
+  if (preset === "today") return { from: iso(localMidnight(now)), to: iso(end) };
+  if (preset === "yesterday") return { from: iso(localMidnight(now) - 24 * HOUR), to: iso(localMidnight(now)) };
+  if (preset === "custom" && custom.from && custom.to) {
+    const f = Date.parse(`${custom.from}T00:00:00Z`) - PKT_MS;
+    const t = Date.parse(`${custom.to}T00:00:00Z`) - PKT_MS + 24 * HOUR;
+    return { from: iso(f), to: iso(Math.min(t, end)) };
+  }
+  const hours = { "24h": 24, "7d": 168, "28d": 672, "30d": 720, "90d": 2160 }[preset] ?? 168;
+  return { from: iso(end - hours * HOUR), to: iso(end) };
 }
+
+// Hourly bars for ranges up to 8 days, daily summaries beyond.
+export const usesDaily = ({ from, to }) => Date.parse(to) - Date.parse(from) > 8 * 24 * HOUR;
