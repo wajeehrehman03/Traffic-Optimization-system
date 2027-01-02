@@ -4,8 +4,10 @@
 //   node scripts/upload-demo-media.mjs --media <dir with *.mp4 and detections/*.detections.json> [--assign] [--dry-run]
 //
 // Bucket and region come from amplify_outputs.json (npx ampx generate outputs --app-id <id> --branch main).
+// Uploads use the AWS CLI (`--aws <path>` if it is not on PATH), so the repository needs no extra S3 SDK.
 // --assign sets Camera.demoVideo = "demo/videos/<clip>" for the demo cameras in the order of --clips (or all clips);
 // --api-id <AppSync API id> picks the backend when the account has several Amplify branches.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 
@@ -38,13 +40,12 @@ async function main() {
   const uploads = planUploads(media, clips);
   console.log(`bucket ${bucket} (${region}): ${uploads.length} objects${has("--dry-run") ? " (dry run)" : ""}`);
 
-  const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
-  const s3 = new S3Client({ region, forcePathStyle: true });
+  const aws = arg("--aws", "aws");
   for (const u of uploads) {
     console.log(`  ${u.key}`);
     if (!has("--dry-run")) {
-      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: u.key, Body: readFileSync(u.file), ContentType: u.type,
-        CacheControl: "public, max-age=86400" }));
+      execFileSync(aws, ["s3", "cp", u.file, `s3://${bucket}/${u.key}`, "--region", region, "--content-type", u.type,
+        "--cache-control", "public, max-age=86400", "--only-show-errors"], { stdio: "inherit" });
     }
   }
 
