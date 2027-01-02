@@ -62,7 +62,7 @@ on `http://localhost:7860/`.
 ```
 
 - The worker token is read from `%USERPROFILE%\tos-secrets\worker_token.txt` (or `WORKER_TOKEN`). It must equal
-  the `WORKER_TOKEN` of the tos-api Vercel project. It is never printed or committed.
+  the Amplify secret `WORKER_TOKEN` of the `main` branch (Amplify console > Secrets). It is never printed or committed.
 - Defaults: API `https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api`, camera `worker/config/CAM-001-N.json`, SUMO junction
   `sim/junction`, Intel iGPU (`intel:gpu`; use `-Device cpu` without one), 5 frames/s, uplink every 5 s.
 - To start the worker automatically at logon on Windows, create a scheduled task that runs the same command
