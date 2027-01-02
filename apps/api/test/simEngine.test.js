@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CORRIDOR_MS, control, emptySimulation, scenario, tick } from "../src/sim/engine.js";
+import { CORRIDOR_MS, cameraRecovery, control, emptySimulation, scenario, tick } from "../src/sim/engine.js";
 
 const T0 = Date.parse("2027-01-02T13:00:00Z");
 
@@ -66,6 +66,16 @@ describe("simulation ticks", () => {
     expect(body.anomalies[0]).toMatchObject({ type: "DATA_QUALITY", intersectionId: "INT-002" });
     await tick(sim, { traffic, intersectionIds: ["INT-001", "INT-002"], nowMs: T0 + 1000 });
     expect(named(traffic.calls, "applyState").map((c) => c[1].intersectionId)).toEqual(["INT-001"]);
+  });
+
+  test("failed cameras are reported ACTIVE again when Demo Mode expires (KAN-201)", async () => {
+    const traffic = fakeTraffic();
+    const { sim } = scenario(running(), "camera_failure", { intersectionId: "INT-002", nowMs: T0, run: "r1" });
+    expect(cameraRecovery(sim, T0 + 1000).cameras).toEqual([{ id: "CAM-002-N", status: "ACTIVE", lastFrameAt: new Date(T0 + 1000).toISOString() }]);
+    expect(cameraRecovery(running(), T0)).toBeNull();
+    const out = await tick({ ...sim, until: T0 + 2000 }, { traffic, intersectionIds: ["INT-002"], nowMs: T0 + 2000 });
+    expect(out.expired).toBe(true);
+    expect(named(traffic.calls, "updateCameraStatus").map((c) => c.slice(1))).toContainEqual(expect.arrayContaining([expect.objectContaining({ id: "CAM-002-N", status: "ACTIVE" })]));
   });
 
   test("scenarios need a running simulation and a valid junction", () => {
