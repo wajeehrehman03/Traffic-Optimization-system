@@ -60,6 +60,15 @@ export function amplifyStore(db, { now = () => Date.now() } = {}) {
     async updateSettings(change, uid) {
       await db.put("Setting", { id: "system", ...change, updatedBy: uid });
     },
+    // Simulation record (KAN-196); datetimes come back Timestamp-like and are returned as epoch ms.
+    async getSimulation() {
+      const s = await db.get("Simulation", "demo");
+      return s ? { ...s, startedAt: s.startedAt?.toMillis?.() ?? null, until: s.until?.toMillis?.() ?? null } : null;
+    },
+    async putSimulation(sim) {
+      const { createdAt, updatedAt, ...rest } = sim;
+      await db.put("Simulation", { ...rest, id: "demo" });
+    },
     async hourlyAggregates(intersectionId, fromMs, toMs) {
       const { items } = await db.query("HourlyAggregate", "hourlyByIntersection", { intersectionId: key(intersectionId), hourStart: range(fromMs, toMs) });
       return items.map((h) => ({ ...h, hourStartMs: h.hourStart.toMillis() }));

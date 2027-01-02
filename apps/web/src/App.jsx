@@ -14,6 +14,7 @@ import AlertsPage from "./pages/AlertsPage.jsx";
 import AppShell from "./layout/AppShell.jsx";
 import ControlRoomPage from "./camera/ControlRoomPage.jsx";
 import { ToastProvider } from "./ui/index.jsx";
+import SimulationPage from "./pages/SimulationPage.jsx";
 
 function Home() {
   const { profile } = useAuth();
@@ -29,6 +30,7 @@ export function AppRoutes() {
       <Route path="/" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
       <Route path="/intersections/:id" element={<RequireAuth><Shell><IntersectionPage /></Shell></RequireAuth>} />
       <Route path="/monitoring" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><ControlRoomPage /></Shell></RequireAuth>} />
+      <Route path="/simulation" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><SimulationPage /></Shell></RequireAuth>} />
       <Route path="/signals" element={<RequireAuth><Shell><SignalAuditPage /></Shell></RequireAuth>} />
       <Route path="/alerts" element={<RequireAuth><Shell><AlertsPage /></Shell></RequireAuth>} />
       <Route path="/reports" element={<RequireAuth><Shell><ReportsPage /></Shell></RequireAuth>} />

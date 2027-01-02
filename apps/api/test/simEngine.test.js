@@ -1,0 +1,105 @@
+import { describe, expect, test } from "vitest";
+import { CORRIDOR_MS, control, emptySimulation, scenario, tick } from "../src/sim/engine.js";
+
+const T0 = Date.parse("2027-01-02T13:00:00Z");
+
+// Traffic store stand-in that records every call processIngest makes.
+function fakeTraffic(commands = []) {
+  const calls = [];
+  const rec = (name, ret) => async (...a) => { calls.push([name, ...a]); return ret; };
+  let pending = [...commands];
+  return {
+    calls,
+    queue: (c) => pending.push(c),
+    extendGreen: rec("extendGreen", {}), applyModeChange: rec("applyModeChange", {}), applySignal: rec("applySignal", { duplicate: false }),
+    createEmergency: rec("createEmergency", { duplicate: false }), upsertAnomaly: rec("upsertAnomaly", { written: true }),
+    updateEmergencyStatus: rec("updateEmergencyStatus", true), recordCommandResult: rec("recordCommandResult", true),
+    takeCommands: async (ids) => { calls.push(["takeCommands", ids]); if (!ids?.length) return []; const out = pending; pending = []; return out; },
+    applyState: rec("applyState", { duplicate: false }), applySnapshot: rec("applySnapshot", { duplicate: false }),
+    updateCameraStatus: rec("updateCameraStatus", true), previewCameras: async () => [], writePreview: rec("writePreview"),
+  };
+}
+const named = (calls, n) => calls.filter((c) => c[0] === n);
+const running = (over = {}) => ({ ...control(emptySimulation(), "start", { minutes: 30, uid: "u1", nowMs: T0 }), ...over });
+
+describe("simulation controls (KAN-196)", () => {
+  test("start, pause, resume, stop, reset and profile changes", () => {
+    const s = running();
+    expect(s).toMatchObject({ status: "RUNNING", profile: "normal", until: T0 + 30 * 60_000, updatedBy: "u1" });
+    expect(control(s, "pause", { uid: "u2", nowMs: T0 }).status).toBe("PAUSED");
+    expect(control(control(s, "pause", { nowMs: T0 }), "resume", { nowMs: T0 + 1000 }).status).toBe("RUNNING");
+    expect(control(s, "stop", { nowMs: T0 }).status).toBe("STOPPED");
+    expect(control(s, "reset", { nowMs: T0 })).toMatchObject({ status: "STOPPED", runId: null, state: { its: {}, effects: [], corridors: [] } });
+    expect(control(s, "profile", { profile: "heavy", nowMs: T0 }).profile).toBe("heavy");
+  });
+
+  test("rejects bad input and limits the duration", () => {
+    expect(control(emptySimulation(), "start", { minutes: 500, nowMs: T0 }).error).toBe("invalid_minutes");
+    expect(control(emptySimulation(), "start", { profile: "rush", nowMs: T0 }).error).toBe("invalid_profile");
+    expect(control(emptySimulation(), "pause", { nowMs: T0 }).error).toBe("not_running");
+    expect(control(emptySimulation(), "jump", { nowMs: T0 }).error).toBe("invalid_action");
+  });
+});
+
+describe("simulation ticks", () => {
+  test("first tick sends state for every intersection through the ingest path, labelled demo-sim", async () => {
+    const traffic = fakeTraffic();
+    const { sim, sent } = await tick(running(), { traffic, intersectionIds: ["INT-001", "INT-002", "INT-003"], nowMs: T0 });
+    expect(sent).toBe(3);
+    expect(named(traffic.calls, "applyState").map((c) => c[1].intersectionId)).toEqual(["INT-001", "INT-002", "INT-003"]);
+    expect(named(traffic.calls, "applyState")[0][2]).toMatchObject({ workerId: "demo-sim" });
+    expect(Object.keys(sim.state.its)).toHaveLength(3);
+    expect(sim.seq).toBeGreaterThan(3);
+  });
+
+  test("does nothing when paused and stops itself at the end time", async () => {
+    const traffic = fakeTraffic();
+    expect((await tick({ ...running(), status: "PAUSED" }, { traffic, intersectionIds: ["INT-001"], nowMs: T0 })).sent).toBe(0);
+    const out = await tick(running(), { traffic, intersectionIds: ["INT-001"], nowMs: T0 + 31 * 60_000 });
+    expect(out).toMatchObject({ expired: true, sim: { status: "STOPPED" } });
+  });
+
+  test("camera failure scenario: camera reported offline, then no data from that junction", async () => {
+    const traffic = fakeTraffic();
+    const { sim, body } = scenario(running(), "camera_failure", { intersectionId: "INT-002", nowMs: T0, run: "r1" });
+    expect(body.cameras).toEqual([{ id: "CAM-002-N", status: "OFFLINE", lastFrameAt: new Date(T0).toISOString() }]);
+    expect(body.anomalies[0]).toMatchObject({ type: "DATA_QUALITY", intersectionId: "INT-002" });
+    await tick(sim, { traffic, intersectionIds: ["INT-001", "INT-002"], nowMs: T0 + 1000 });
+    expect(named(traffic.calls, "applyState").map((c) => c[1].intersectionId)).toEqual(["INT-001"]);
+  });
+
+  test("scenarios need a running simulation and a valid junction", () => {
+    expect(scenario(emptySimulation(), "accident", { intersectionId: "INT-001", nowMs: T0 }).error).toBe("simulation_not_running");
+    expect(scenario(running(), "flood", { intersectionId: "INT-001", nowMs: T0 }).error).toBe("invalid_scenario");
+    expect(scenario(running(), "emergency", { intersectionId: "x", nowMs: T0 }).error).toBe("invalid_intersection");
+    expect(scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, run: "r" }).body.emergencies[0])
+      .toMatchObject({ intersectionId: "INT-007", cameraId: "CAM-007-N", label: "ambulance" });
+  });
+
+  test("emergency corridor (KAN-197): confirmed route goes ACTIVE with EMERGENCY greens, then RELEASED and APPLIED", async () => {
+    const route = [{ intersectionId: "INT-001", phase: "EW" }, { intersectionId: "INT-002", phase: "EW" }];
+    const traffic = fakeTraffic([{ id: "cmd1", intersectionId: "INT-001", type: "CORRIDOR", payload: { eventId: "ev1", route } }]);
+    const ids = ["INT-001", "INT-002"];
+    let { sim } = await tick(running(), { traffic, intersectionIds: ids, nowMs: T0 });
+    expect(named(traffic.calls, "updateEmergencyStatus")[0][1]).toMatchObject({ eventId: "ev1", status: "ACTIVE" });
+    const greens = named(traffic.calls, "applySignal").filter((c) => c[1].source === "EMERGENCY");
+    expect(greens.map((c) => [c[1].intersectionId, c[1].newPhase])).toEqual([["INT-001", "EW"], ["INT-002", "EW"]]);
+    expect(sim.state.corridors).toHaveLength(1);
+
+    ({ sim } = await tick(sim, { traffic, intersectionIds: ids, nowMs: T0 + CORRIDOR_MS + 1 }));
+    expect(named(traffic.calls, "updateEmergencyStatus").at(-1)[1]).toMatchObject({ eventId: "ev1", status: "RELEASED" });
+    expect(named(traffic.calls, "recordCommandResult").at(-1)[1]).toMatchObject({ id: "cmd1", status: "APPLIED" });
+    expect(sim.state.corridors).toHaveLength(0);
+  });
+
+  test("operator override on a simulated junction becomes a MANUAL phase change", async () => {
+    const traffic = fakeTraffic();
+    let { sim } = await tick(running(), { traffic, intersectionIds: ["INT-003"], nowMs: T0 });
+    traffic.queue({ id: "ov1", intersectionId: "INT-003", type: "OVERRIDE", createdBy: "op1", payload: { phase: "NS", durationSec: 30, reason: "clear queue" } });
+    ({ sim } = await tick(sim, { traffic, intersectionIds: ["INT-003"], nowMs: T0 + 10_000 }));
+    const manual = named(traffic.calls, "applySignal").find((c) => c[1].source === "MANUAL");
+    expect(manual[1]).toMatchObject({ intersectionId: "INT-003", newPhase: "NS", greenSec: 30, commandId: "ov1", actorUid: "op1" });
+    expect(named(traffic.calls, "recordCommandResult").at(-1)[1]).toMatchObject({ id: "ov1", status: "APPLIED" });
+    expect(sim.state.its["INT-003"].stageEndsMs).toBe(T0 + 10_000 + 30_000);
+  });
+});

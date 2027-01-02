@@ -51,6 +51,13 @@ export function firestoreStore(db) {
       const snap = await db.collection("settings").doc("system").get();
       return snap.exists ? snap.data() : {};
     },
+    async getSimulation() {
+      const snap = await db.collection("simulation").doc("demo").get();
+      return snap.exists ? snap.data() : null;
+    },
+    async putSimulation(sim) {
+      await db.collection("simulation").doc("demo").set({ ...sim, id: "demo" });
+    },
     async updateSettings(change, uid) {
       await db.collection("settings").doc("system").set({ ...change, updatedBy: uid,
         updatedAt: FieldValue.serverTimestamp() }, { merge: true });

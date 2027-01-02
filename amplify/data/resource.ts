@@ -1,6 +1,7 @@
 import { a, defineData, type ClientSchema } from "@aws-amplify/backend";
 import { api } from "../functions/api/resource.js";
 import { dailyAggregates } from "../functions/daily-aggregates/resource.js";
+import { simulator } from "../functions/simulator/resource.js";
 
 // Amplify Data (AppSync + DynamoDB) - replaces Cloud Firestore (KAN-173). One model per former collection, with
 // the same document IDs and fields. The dashboard reads (and subscribes) according to the user's Cognito group;
@@ -240,6 +241,19 @@ const schema = a.schema({
     updatedBy: a.string(),
   }).authorization(anyRole),
 
+  // Demo Mode / simulation engine (KAN-196): one record "demo" with the control state and the engine's model state.
+  Simulation: a.model({
+    id: a.id().required(),                   // "demo"
+    status: a.string(),                      // RUNNING | PAUSED | STOPPED
+    profile: a.string(),                     // normal | peak | heavy
+    startedAt: a.datetime(),
+    until: a.datetime(),
+    runId: a.string(),
+    seq: a.integer(),
+    updatedBy: a.string(),
+    state: a.json(),                         // per-intersection model, scenario effects, running corridors
+  }).authorization(anyRole),
+
   UserProfile: a.model({
     id: a.id().required(),                   // Cognito sub
     email: a.string(),
@@ -248,7 +262,7 @@ const schema = a.schema({
     active: a.boolean(),
     revokeTime: a.datetime(),
   }).authorization(apiOnly),
-}).authorization((allow) => [allow.resource(api), allow.resource(dailyAggregates)]);   // all writes: the functions (IAM)
+}).authorization((allow) => [allow.resource(api), allow.resource(dailyAggregates), allow.resource(simulator)]);   // all writes: the functions (IAM)
 
 export type Schema = ClientSchema<typeof schema>;
 
