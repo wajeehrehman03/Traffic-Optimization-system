@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getOne } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
+import { useMediaUrl } from "../media.js";
 
 export const POLL_MS = 1_000;        // preview frames exceed the AppSync subscription size, so they are polled
 export const RENEW_MS = 30_000;      // renew the 60 s preview request while the component is open
@@ -32,12 +33,14 @@ export function PreviewFrame({ preview, now, cameraId }) {
   );
 }
 
-// Demo camera view: a looping free stock clip (Mixkit licence), clearly labelled as not a live feed.
+// Demo camera view: a looping free stock clip (Mixkit licence), clearly labelled as not a live feed. `src` is a
+// storage key (signed URL fetched on demand, KAN-180) or a full URL.
 export function DemoVideo({ src, cameraId, reason = "Demo video - stock footage, not a live camera feed" }) {
+  const { url } = useMediaUrl(src);
   return (
     <figure className="space-y-1">
       <div className="relative aspect-video w-full overflow-hidden rounded-md bg-slate-950 border border-slate-800">
-        <video src={src} autoPlay muted loop playsInline aria-label={`Demo video for ${cameraId}`} className="h-full w-full object-cover" />
+        <video src={url || undefined} autoPlay muted loop playsInline aria-label={`Demo video for ${cameraId}`} className="h-full w-full object-cover" />
         <span className="absolute left-2 top-2 rounded bg-violet-700/90 px-1.5 text-[10px] uppercase tracking-wide">Demo video</span>
       </div>
       <figcaption className="text-xs text-slate-400">{cameraId} · {reason}</figcaption>
