@@ -15,6 +15,7 @@ import AppShell from "./layout/AppShell.jsx";
 import ControlRoomPage from "./camera/ControlRoomPage.jsx";
 import { ToastProvider } from "./ui/index.jsx";
 import SimulationPage from "./pages/SimulationPage.jsx";
+import HealthPage from "./pages/HealthPage.jsx";
 import OverviewPage from "./pages/OverviewPage.jsx";
 import ModelPerformancePage from "./pages/ModelPerformancePage.jsx";
 
@@ -33,6 +34,7 @@ export function AppRoutes() {
       <Route path="/map" element={<RequireAuth><Shell><Home /></Shell></RequireAuth>} />
       <Route path="/intersections/:id" element={<RequireAuth><Shell><IntersectionPage /></Shell></RequireAuth>} />
       <Route path="/monitoring" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><ControlRoomPage /></Shell></RequireAuth>} />
+      <Route path="/health" element={<RequireAuth roles={["ADMIN"]}><Shell><HealthPage /></Shell></RequireAuth>} />
       <Route path="/simulation" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><SimulationPage /></Shell></RequireAuth>} />
       <Route path="/signals" element={<RequireAuth><Shell><SignalAuditPage /></Shell></RequireAuth>} />
       <Route path="/alerts" element={<RequireAuth><Shell><AlertsPage /></Shell></RequireAuth>} />
