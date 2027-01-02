@@ -1,90 +1,53 @@
 # Demo guide
 
-How to run the Traffic Optimization System demonstration. The demo combines the **real pipeline** on one
-intersection with **labelled demo data** everywhere else, so every page has something to show.
+A complete demonstration needs no physical cameras: Demo Mode simulates traffic for all 20 junctions through the
+real ingest pipeline, the camera pages play licensed clips with the model's real detections, and 90 days of
+labelled history fill the reports. Everything simulated is labelled (header "Demo Mode", "Demo feed" on cameras,
+"DEMO" badges on events, data-source lines in exports).
 
-| What | Source | Label on the dashboard |
-|---|---|---|
-| INT-001 Akbar Chowk live traffic, annotated camera view, signals of INT-001..004 (SUMO corridor) | Real inference worker on the laptop (YOLOE + ByteTrack + SUMO) | none (real) |
-| Live traffic and signals of the other 19 intersections | `apps/api/scripts/demo-feed.js` through the real ingest API (`workerId: demo-feed`) | "Demo" badge |
-| Camera views of the 19 demo intersections | Free stock clips (Mixkit licence) referenced by URL | "Demo video - stock footage, not a live camera feed" |
-| Traffic alerts and the ambulance for the corridor demo | `apps/api/scripts/demo-scenario.js` (`workerId: demo-scenario`) | "Demo" badge |
-| 2-4 weeks of history (reports, heat map, anomaly history) | `apps/api/scripts/seed-demo-history.js` (`source` / `workerId: demo-history`) | report data |
+Dashboard: https://main.d2l5uhpki316tz.amplifyapp.com · test accounts: `~/tos-secrets/test-accounts-aws.txt`
+(ADMIN, OPERATOR, REPORTER - never shown on screen or committed).
 
-The demo city has 20 intersections in four Lahore areas (Johar Town, Gulberg, Model Town, DHA),
-seeded by `apps/api/scripts/seed-intersections.js`.
+## Before the demo (10 minutes)
 
-## Video sources (free licences)
+1. Sign in as ADMIN, open **Demo Mode**, choose **Peak hour**, duration **120 minutes**, **Start**. The header
+   shows "Demo Mode - simulated traffic"; the map colours every junction within a minute.
+2. Optional - live detection on INT-001 with the laptop worker: `worker/scripts/run-local.ps1` (see setup).
+3. Open a second browser window signed in as OPERATOR (for the emergency and override steps).
+4. History is already seeded; check with `node apps/api/scripts/demo-data.js status` (AWS credentials needed).
 
-All demo clips are from [Mixkit](https://mixkit.co) under the Mixkit free licence (use in projects allowed, no
-attribution required). They are streamed from Mixkit's CDN; no video files are stored in the repository.
+## Demo script (about 15 minutes)
 
-| Clip | Mixkit page |
-|---|---|
-| 4401 Crowds of people cross a street junction (also the real worker's input) | https://mixkit.co/free-stock-video/crowds-of-people-cross-a-street-junction-4401/ |
-| 57 View of an intersection in fast motion | https://mixkit.co/free-stock-video/view-of-an-intersection-in-fast-motion-57/ |
-| 1755 City busy traffic intersection, time-lapse | https://mixkit.co/free-stock-video/city-busy-traffic-intersection-time-lapse-1755/ |
-| 36261 Many cars speeding through an intersection | https://mixkit.co/free-stock-video/many-cars-speeding-through-an-intersection-36261/ |
-| 35807 Roads of a city with many cars going fast | https://mixkit.co/free-stock-video/roads-of-a-city-with-many-cars-going-fast-35807/ |
-| 100 One way traffic in the city | https://mixkit.co/free-stock-video/one-way-traffic-in-the-city-100/ |
-| 2034 Aerial shot of a busy avenue in the city | https://mixkit.co/free-stock-video/aerial-shot-of-a-busy-avenue-in-the-city-2034/ |
+| # | Step | Where | What to point out |
+|---|---|---|---|
+| 1 | Sign in (wrong password first, then the right one) | Login | Cognito sign-in, role from the server |
+| 2 | Network overview | Overview | KPIs and charts from stored data; estimates labelled; model mAP50 measured (TID6) |
+| 3 | Camera feeds | Camera monitoring | Grid of 20 cameras, search, area and status filters |
+| 4 | One camera | Camera monitoring > a tile | Video, play/pause, zoom, snapshot, fullscreen |
+| 5 | AI overlay | same | Real YOLOE-11L boxes per frame, class colours, track ids, counting line; toggle the overlay |
+| 6 | Live counts | same, analytics panel | Counts follow playback; measured inference time (not accuracy) |
+| 7 | Model performance | Model performance | Precision / recall / F1 / AP50 / confusion matrix on human-labelled data; mAP50-95 not measured |
+| 8 | Congestion map | City map | Four-level colours, area filter, zoom in for cameras and signal phases |
+| 9 | Adaptive signals | City map > Liberty Chowk > Open detail view | Animated heads, countdown, recommended vs current green, controller decision, history, SUMO comparison |
+| 10 | Manual override | Intersection page (OPERATOR) | Override NS for 1 minute; the engine executes it; history shows a yellow (manual) bar |
+| 11 | Emergency | Demo Mode > Emergency vehicle at Akbar Chowk | Banner on every page |
+| 12 | Emergency priority | Alerts > Choose route > INT-001 > 002 > 003 > Confirm | Corridor goes ACTIVE (blue route on the map, EMERGENCY greens), released after 45 s |
+| 13 | Anomaly | Demo Mode > Road blockage at Liberty Chowk | Alert appears live; map shows the blockage marker |
+| 14 | Incident handling | Alerts > the incident | Detail, description, camera view, acknowledge with a note, resolve; history timeline |
+| 15 | History | Reports > Last 90 days | Daily trend, weekday pattern, peak hours, incident counts, demo share |
+| 16 | Reports | Reports > Export report (PDF) | PDF states that it includes simulated demo data |
+| 17 | System health | System health (ADMIN) | Service status, camera heartbeats, data freshness, activity log of the steps above |
+| 18 | Roles | Sign in as REPORTER | No admin pages, no override, no camera feeds; reports still available |
+| 19 | Deployment | AWS Amplify console | Branch main, backend + hosting pipeline |
+| 20 | Project work | GitHub (PRs by each member) and Jira (KAN board) | Work split by story owner; every PR reviewed |
 
-## One-time preparation
+## After the demo
 
-```powershell
-cd apps/api
-$env:GOOGLE_APPLICATION_CREDENTIALS = "<path to the service-account JSON, outside the repo>"
-node scripts/seed-intersections.js          # 20 intersections + 20 cameras (~40 writes)
-node scripts/seed-demo-history.js           # ~8.8k writes, then builds daily aggregates via the cron route
-```
+- Demo Mode stops by itself at the end time, or press **Stop** (or `demo-data.js reset` to also close open demo
+  alerts and emergencies).
+- Remove all demo data if ever needed: `node apps/api/scripts/demo-data.js remove --yes` (only labelled records).
 
-## Before the demo (about 10 minutes before)
+## Cost
 
-1. **Worker (real pipeline) with the SUMO corridor:**
-   ```powershell
-   .\worker\scripts\run-local.ps1 -Python <venv>\Scripts\python.exe -Source <tos-media>\mixkit-4401-720.mp4 `
-     -Model <tos-models>\yoloe-11s-seg_openvino_model -Corridor
-   ```
-   Status page: http://localhost:7860/
-2. **Demo feeder** for the other intersections (signals of INT-002..004 come from the corridor worker):
-   ```powershell
-   cd apps/api
-   node scripts/demo-feed.js --minutes 90 --skip INT-001 --skip-signals INT-002,INT-003,INT-004
-   ```
-3. Open https://main.d2l5uhpki316tz.amplifyapp.com and sign in. The map should show all
-   20 intersections coloured within one minute.
-
-## Demo script
-
-| Min | Role | Show |
-|---|---|---|
-| 0-2 | REPORTER | Sign-in, role-based menu, city map with four areas; area filter (e.g. Gulberg) zooms the map |
-| 2-5 | OPERATOR | Akbar Chowk detail: live lane densities, vehicle classes, signal countdown; camera view = real annotated YOLOE frames. Then a Gulberg intersection: demo video |
-| 5-7 | OPERATOR | Manual override on INT-001 (EW, 60 s): 3 s yellow + 2 s all-red, then held; signal log shows MANUAL with your name; release |
-| 7-10 | OPERATOR | Run `node scripts/demo-scenario.js anomalies`: three alerts appear live in the Alerts page; acknowledge and resolve one, a second browser updates instantly |
-| 10-13 | OPERATOR | Run `node scripts/demo-scenario.js emergency`: ambulance banner on every page; choose the route INT-001 > INT-002 > INT-003 > INT-004 and confirm; corridor turns ACTIVE as the SUMO ambulance approaches each junction, then RELEASED |
-| 13-16 | ADMIN / REPORTER | Reports: hourly chart, heat map (4 weeks), anomaly history + CSV, PDF report export |
-| 16-18 | ADMIN | Users page (create user, change role), Cameras (20 cameras), Green limits, Settings |
-
-## Free-tier budget (Firebase Spark: 20,000 writes per day)
-
-| Activity | Writes |
-|---|---|
-| Demo feeder, 19 intersections | ~7,000 per hour |
-| Real worker (INT-001 + corridor signals) | ~600 per hour |
-| Demo scenario | < 20 per run |
-| History seeding (one-time) | ~9,400 |
-
-**Reads (Spark: 50,000 per day)** - every live update costs one read per open dashboard tab. With the feeder's
-60 s heartbeat and ~1 signal change per intersection per minute, one open tab reads roughly 2,500 documents per
-hour; a 4-week heat map costs ~30 reads (daily documents), an hourly report 168, a 30-day export 30-720. On
-31 Dec 2026 the read quota was exhausted by repeated test runs - run the cross-browser matrix against production at
-most once a day and use the emulator for everything else.
-
-Keep rehearsals short (`--minutes 20`) or limit the feeder to one area (`--area Gulberg`).
-
-## Removing demo data
-
-Every demo document is identifiable: `workerId` starting with `demo-` (states, alerts, emergencies, signal events)
-or `source: "demo-history"` (hourly aggregates). Delete by these fields in the Firebase console or with a script
-before handing the system over.
+Demo Mode uses Lambda, AppSync and DynamoDB only while it runs - a few US cents per running hour - and cannot run
+longer than 3 hours per start. Everything else stays within the AWS free tier at demonstration volume.
