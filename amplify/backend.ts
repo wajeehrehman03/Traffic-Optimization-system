@@ -29,4 +29,8 @@ apiLambda.addToRolePolicy(new PolicyStatement({
   resources: [userPool.userPoolArn],
 }));
 
+// Demo Mode engine: no automatic retries of a failed run (KAN-208). A retried run overlaps the next scheduled one,
+// and two runs saving the engine state at once lose each other's updates (a corridor was left ACTIVE that way).
+backend.simulator.resources.lambda.configureAsyncInvoke({ retryAttempts: 0 });
+
 backend.addOutput({ custom: { apiUrl: apiUrl.url, region: backend.stack.region } });

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { CORRIDOR_MS, cameraRecovery, control, emptySimulation, scenario, tick } from "../src/sim/engine.js";
+import { CORRIDOR_MS, ORPHAN_MS, cameraRecovery, control, emptySimulation, scenario, tick } from "../src/sim/engine.js";
 
 const T0 = Date.parse("2027-01-02T13:00:00Z");
 
@@ -83,6 +83,23 @@ describe("simulation ticks", () => {
     expect(e).toMatchObject({ label: "fire engine", confidence: 0.67, cameraId: "CAM-007-N" });
     expect(scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, label: "taxi" }).error).toBe("invalid_label");
     expect(scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, confidence: 1.5 }).error).toBe("invalid_confidence");
+  });
+
+  test("a demo corridor lost from the engine state is released once overdue (KAN-208)", async () => {
+    const traffic = fakeTraffic();
+    traffic.openDemoEmergencies = async () => [
+      { id: "lost", status: "ACTIVE", commandId: "c1", activatedAt: T0 - ORPHAN_MS - 1000 },
+      { id: "young", status: "ACTIVE", commandId: "c2", activatedAt: T0 - 10_000 },
+      { id: "tracked", status: "ACTIVE", commandId: "c3", activatedAt: T0 - ORPHAN_MS - 1000 }];
+    const sim = running({ state: { its: {}, effects: [], corridors: [{ eventId: "tracked", commandId: "c3", route: [], releaseAt: T0 + 5000 }] } });
+    const out = await tick(sim, { traffic, intersectionIds: [], nowMs: T0 });
+    const released = named(traffic.calls, "updateEmergencyStatus").map((c) => c[1]);
+    expect(released).toEqual([expect.objectContaining({ eventId: "lost", status: "RELEASED" })]);
+    expect(named(traffic.calls, "recordCommandResult").map((c) => c[1].id)).toEqual(["c1"]);
+    const again = fakeTraffic();
+    again.openDemoEmergencies = traffic.openDemoEmergencies;
+    await tick(out.sim, { traffic: again, intersectionIds: [], nowMs: T0 + 10_000 });       // same minute: not checked again
+    expect(named(again.calls, "updateEmergencyStatus").filter((c) => c[1].detail.includes("recovery"))).toEqual([]);
   });
 
   test("scenarios need a running simulation and a valid junction", () => {
