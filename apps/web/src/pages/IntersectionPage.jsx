@@ -23,14 +23,14 @@ function useIntersection(id) {
 export function IntersectionView({ intersection, state, error, canViewCameras, now }) {
   if (error) return <p role="alert" className="text-red-400">Could not load the intersection ({error}).</p>;
   if (intersection === undefined || state === undefined) return <p className="text-slate-400">Loading...</p>;
-  if (intersection === null) return <p className="text-slate-400">Intersection not found. <Link to="/" className="text-sky-400">Back to the map</Link></p>;
+  if (intersection === null) return <p className="text-slate-400">Intersection not found. <Link to="/map" className="text-sky-400">Back to the map</Link></p>;
 
   const [item] = buildMapItems([intersection], { [intersection.id]: state || undefined }, now);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <Link to="/" className="text-sm text-sky-400">&larr; City map</Link>
+          <Link to="/map" className="text-sm text-sky-400">&larr; City map</Link>
           <h2 className="text-xl font-semibold">{intersection.name} <span className="text-slate-500 text-base">{intersection.id}</span></h2>
         </div>
         <span className="flex items-center gap-2 text-sm" aria-label="Congestion">

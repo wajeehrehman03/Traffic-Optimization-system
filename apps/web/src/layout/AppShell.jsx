@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Bell, Camera, Cctv, FileBarChart2, FlaskConical, Gauge, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
+import { Bell, Camera, Cctv, FileBarChart2, FlaskConical, Gauge, LayoutDashboard, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
 import { Badge } from "../ui/index.jsx";
@@ -10,7 +10,8 @@ const ALL = ["ADMIN", "OPERATOR", "REPORTER"];
 // Navigation by area; each page registers here with its roles (routes enforce the same roles).
 export const NAV = [
   { group: "Operations", items: [
-    { to: "/", label: "City map", icon: Map, roles: ALL },
+    { to: "/", label: "Overview", icon: LayoutDashboard, roles: ALL },
+    { to: "/map", label: "City map", icon: Map, roles: ALL },
     { to: "/monitoring", label: "Camera monitoring", icon: Cctv, roles: ["ADMIN", "OPERATOR"] },
     { to: "/alerts", label: "Alerts", icon: Bell, roles: ALL },
     { to: "/signals", label: "Signal log", icon: TrafficCone, roles: ALL },

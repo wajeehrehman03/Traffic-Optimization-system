@@ -74,13 +74,15 @@ export function Button({ variant = "secondary", size = "md", icon: Icon, childre
   );
 }
 
+const ICON_TONE = { ok: "text-ok", warn: "text-warn", high: "text-high", crit: "text-crit", emergency: "text-emergency", accent: "text-accent", neutral: "text-ink-faint" };
+
 // KPI tile: label, value, unit, optional trend/context line and status tone.
 export function Stat({ label, value, unit, hint, tone, icon: Icon, loading }) {
   return (
     <div className="rounded-xl border border-line bg-panel p-4">
       <div className="flex items-center justify-between text-xs text-ink-muted">
         <span>{label}</span>
-        {Icon && <Icon size={16} className={tone ? `text-${tone}` : "text-ink-faint"} aria-hidden />}
+        {Icon && <Icon size={16} className={ICON_TONE[tone] || "text-ink-faint"} aria-hidden />}
       </div>
       {loading ? <div className="skeleton mt-3 h-7 w-20" /> : (
         <p className="mt-2 text-2xl font-semibold tabular">

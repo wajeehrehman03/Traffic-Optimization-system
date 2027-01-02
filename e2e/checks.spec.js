@@ -49,7 +49,7 @@ test("C4 session persists after page reload", async ({ page }) => {
 
 test.describe("REPORTER", () => {
   test.use({ storageState: authFile("REPORTER") });
-  test.beforeEach(async ({ page }) => open(page));
+  test.beforeEach(async ({ page }) => open(page, "/map"));
 
   test("C5 role-based menu: REPORTER sees no admin pages and no override", async ({ page }) => {
     for (const item of ["Cameras", "Users", "Settings", "Green limits"]) await expect(page.getByRole("link", { name: item })).toHaveCount(0);
