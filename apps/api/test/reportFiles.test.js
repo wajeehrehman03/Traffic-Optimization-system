@@ -54,9 +54,19 @@ describe("report files (HR-03)", () => {
   it("CSV has title, header, rows and a total line", async () => {
     const csv = reportCsv(await buildReport(store, q("DAILY", 3)), meta).trim().split("\n");
     expect(csv[0]).toBe("# Daily report - INT-001 Akbar Chowk");
-    expect(csv[2]).toBe("Date,Vehicles,Hours with data,Max queue,car,motorcycle,bus,truck,autoRickshaw");
-    expect(csv).toHaveLength(3 + 3 + 1);
+    expect(csv[2]).toBe("# Data source: camera worker measurements");
+    expect(csv[3]).toBe("Date,Vehicles,Hours with data,Max queue,car,motorcycle,bus,truck,autoRickshaw");
+    expect(csv).toHaveLength(4 + 3 + 1);
     expect(csv.at(-1).split(",")[1]).toBe(String(hours.reduce((s, h) => s + h.vehicles, 0)));
+  });
+
+  it("exports identify simulated data (KAN-187): note with the demo share, source column in hourly files", async () => {
+    const demoStore = { ...store, hourlyAggregates: async (...a) => (await store.hourlyAggregates(...a)).map((h, k) => ({ ...h, source: k % 2 ? "demo-live" : "worker" })) };
+    const r = await buildReport(demoStore, q("HOURLY", 1));
+    expect(r.dataSource).toMatch(/^Data source: includes simulated demo data .*\(\d+ of \d+ rows\)$/);
+    const csv = reportCsv(r, meta).split("\n");
+    expect(csv[2]).toMatch(/^# Data source: includes simulated demo data/);
+    expect(csv[3].endsWith(",Source")).toBe(true);
   });
 
   it("PDF is a valid document with the title and spans pages for long tables", async () => {

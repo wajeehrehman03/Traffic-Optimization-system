@@ -49,3 +49,14 @@ describe("heat map from daily documents (KAN-170)", () => {
     expect(dailyToHours({ dateKey: "20261230", hourly: Array(24).fill(5), hoursWithData: 24 })).toHaveLength(24);   // older docs
   });
 });
+
+it("hour source: any demo data keeps the hour labelled demo (KAN-188)", async () => {
+  const { hourSource, buildDaily, localDay } = await import("../src/aggregates.js");
+  expect(hourSource(undefined, "laptop-worker")).toBe("worker");
+  expect(hourSource(undefined, "demo-sim")).toBe("demo-live");
+  expect(hourSource("worker", "demo-sim")).toBe("demo-live");
+  expect(hourSource("demo-history", "laptop-worker")).toBe("demo-history");
+  const day = localDay(Date.parse("2027-01-01T12:00:00Z"));
+  const d = buildDaily("INT-001", day, [{ hourStartMs: day.startMs, vehicles: 5, source: "demo-live" }, { hourStartMs: day.startMs + 3_600_000, vehicles: 7, source: "worker" }]);
+  expect(d.demoHours).toBe(1);
+});

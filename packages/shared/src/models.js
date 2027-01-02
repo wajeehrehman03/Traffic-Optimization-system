@@ -7,7 +7,7 @@ export const MODELS = {
   TrafficState: "j:lanes j:classCounts density colour seq workerId bootId source t:capturedAt j:signal",
   TrafficSnapshot: "intersectionId t:windowEnd j:lanes j:classCounts vehicles workerId expireAt",
   HourlyAggregate: "intersectionId t:hourStart weekday hour vehicles j:classCounts sumDensity samples maxQueue source expireAt",
-  DailyAggregate: "intersectionId t:date dateKey vehicles j:classCounts hourly present maxQueue hoursWithData anomalies emergencies t:builtAt expireAt",
+  DailyAggregate: "intersectionId t:date dateKey vehicles j:classCounts hourly present maxQueue hoursWithData demoHours anomalies emergencies t:builtAt expireAt",
   SignalEvent: "intersectionId seq t:ts type oldPhase newPhase source reason greenSec yellowSec allRedSec actorUid commandId workerId feed expireAt",
   SignalCommand: "intersectionId type status createdBy j:payload t:createdAt t:validUntil t:deliveredAt t:appliedAt detail expireAt",
   EmergencyEvent: "cameraId intersectionId approach laneId label confidence status j:route confirmedBy commandId t:createdAt t:routeConfirmedAt t:activatedAt t:releasedAt rejectedBy t:rejectedAt reason cancelledBy t:cancelledAt detail workerId expireAt",
