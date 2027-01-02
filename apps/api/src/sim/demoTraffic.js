@@ -68,19 +68,20 @@ export function stateDue(it, state, nowMs) {
   return LANES.some((l) => Math.abs(state.lanes[l].density - it.lastState.lanes[l].density) >= 0.12);
 }
 
-// Signal cycle; returns a PHASE_CHANGE event when a new green starts.
-export function stepSignal(it, nowMs) {
-  if (nowMs < it.stageEndsMs) return null;
-  if (it.stage === "GREEN") { it.stage = "YELLOW"; it.stageEndsMs = nowMs + YELLOW_S * 1000; return null; }
-  if (it.stage === "YELLOW") { it.stage = "ALL_RED"; it.stageEndsMs = nowMs + ALL_RED_S * 1000; return null; }
+// Signal cycle; returns a PHASE_CHANGE event for the next green. The next green starts exactly when the current
+// green plus 3 s yellow and 2 s all-red has ended; `lookaheadMs` lets a slow ticker (the simulation engine, 10 s)
+// send it up to one tick early with that exact start time, so the dashboard never waits for it.
+export function stepSignal(it, nowMs, lookaheadMs = 0) {
+  const startAt = it.signalSeq ? it.stageEndsMs + (YELLOW_S + ALL_RED_S) * 1000 : it.stageEndsMs;
+  if (nowMs + lookaheadMs < startAt) return null;
   const old = it.signalSeq ? it.phase : "NONE";
   it.phase = it.signalSeq ? (it.phase === "NS" ? "EW" : "NS") : it.phase;
   const demand = PHASE_LANES[it.phase].reduce((s, l) => s + it.lanes[l], 0) / 2;
   const greenSec = Math.round(clamp(20 + demand * 40, 20, 50));
   it.stage = "GREEN";
-  it.stageEndsMs = nowMs + greenSec * 1000;
+  it.stageEndsMs = startAt + greenSec * 1000;
   it.signalSeq += 1;
-  return { intersectionId: it.id, seq: it.signalSeq, ts: new Date(nowMs).toISOString(), type: "PHASE_CHANGE", oldPhase: old,
+  return { intersectionId: it.id, seq: it.signalSeq, ts: new Date(startAt).toISOString(), type: "PHASE_CHANGE", oldPhase: old,
     newPhase: it.phase, source: "ADAPTIVE", reason: `demo feed: ${Math.round(demand * 100)}% average density on ${it.phase}`,
     greenSec, yellowSec: YELLOW_S, allRedSec: ALL_RED_S };
 }
@@ -95,10 +96,10 @@ export function snapshotFor(it, seq, nowMs, rand) {
 }
 
 // One ingest envelope per intersection per tick, or null when nothing is due.
-export function buildEnvelope(it, { nowMs, seq, bootId, rand, signals = true, workerId = "demo-feed" }) {
+export function buildEnvelope(it, { nowMs, seq, bootId, rand, signals = true, workerId = "demo-feed", lookaheadMs = 0 }) {
   stepTraffic(it, nowMs, rand);
   const body = { workerId, bootId, seq };
-  const event = signals ? stepSignal(it, nowMs) : null;
+  const event = signals ? stepSignal(it, nowMs, lookaheadMs) : null;
   if (event) body.signals = [event];
   const state = stateFor(it, seq, nowMs);
   if (stateDue(it, state, nowMs)) {

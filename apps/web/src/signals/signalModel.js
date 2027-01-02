@@ -9,6 +9,12 @@ const millis = (t) => (typeof t === "number" ? t : typeof t === "string" ? (Numb
 export function signalStage(signal, now = Date.now()) {
   const greenEnd = millis(signal?.greenEndsAt);
   if (!signal?.phase || greenEnd === null) return null;
+  // A green announced ahead of time (simulation engine): clearance (all red) until it starts.
+  const greenStart = millis(signal.greenStart);
+  if (greenStart !== null && now < greenStart) {
+    return { phase: signal.phase, mode: signal.mode, stage: "ALL_RED", approaches: Object.fromEntries(Object.keys(APPROACH_PHASE).map((a) => [a, "RED"])),
+      remainingSec: Math.max(0, Math.ceil((greenStart - now) / 1000)), staleSec: 0 };
+  }
   const yellowEnd = greenEnd + (signal.yellowSec ?? 3) * 1000;
   const allRedEnd = yellowEnd + (signal.allRedSec ?? 2) * 1000;
   let stage;
