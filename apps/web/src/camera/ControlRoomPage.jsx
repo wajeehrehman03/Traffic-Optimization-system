@@ -14,6 +14,10 @@ const HEALTH = { ACTIVE: ["ok", "Online"], PENDING: ["warn", "Pending"], OFFLINE
 export const cameraHealth = (c) => (c.status === "OFFLINE" || c.status === "ERROR" ? HEALTH[c.status]
   : c.scheme === "demo" && c.demoVideo ? ["demo", "Demo feed"] : HEALTH[c.status] || ["neutral", c.status || "Unknown"]);
 
+// What each demo clip shows, so the operator knows which camera demonstrates what (KAN-205).
+export const SCENARIO = { emergency: ["crit", "Emergency vehicle"], heavy: ["high", "Heavy traffic"], normal: ["neutral", "Normal traffic"],
+  night: ["accent", "Night"] };
+
 const GROUP_LABEL = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", emergency: "Emergency", other: "Other" };
 const GROUP_COLOUR = { car: CLASS_STYLE.car.colour, motorcycle: CLASS_STYLE.motorcycle.colour, bus: CLASS_STYLE.bus.colour,
   truck: CLASS_STYLE.truck.colour, emergency: CLASS_STYLE.ambulance.colour, other: CLASS_STYLE["auto rickshaw"].colour };
@@ -104,6 +108,7 @@ function CameraTile({ camera, intersection, state, onSelect, selected }) {
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{intersection?.name || camera.intersectionId}</p>
           <p className="truncate text-xs text-ink-faint">{camera.id} · {camera.approach} approach</p>
+          {SCENARIO[camera.demoScenario] && <Badge tone={SCENARIO[camera.demoScenario][0]} className="mt-1">{SCENARIO[camera.demoScenario][1]}</Badge>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           <Badge tone={tone} dot>{label}</Badge>

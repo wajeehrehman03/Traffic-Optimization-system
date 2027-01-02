@@ -37,10 +37,23 @@ export function useOverview() {
   return { ...state, reload: load };
 }
 
+// Three previews with different clips: the emergency camera first, then heavy and night/normal scenes (KAN-205).
+export function featuredCameras(cameras, n = 3) {
+  const order = ["emergency", "heavy", "night", "normal"];
+  const rank = (c) => (order.includes(c.demoScenario) ? order.indexOf(c.demoScenario) : order.length);
+  const out = [];
+  for (const c of [...cameras].sort((a, b) => rank(a) - rank(b) || a.id.localeCompare(b.id))) {
+    if (out.length === n) break;
+    if (!out.some((o) => o.demoVideo === c.demoVideo || (o.demoScenario && o.demoScenario === c.demoScenario))) out.push(c);
+  }
+  for (const c of cameras) if (out.length < n && !out.some((o) => o.demoVideo === c.demoVideo)) out.push(c);
+  return out;
+}
+
 function LivePreviews() {
   const [cameras, setCameras] = useState([]);
   useEffect(() => watch("Camera", { sort: byId }, (rows) => setCameras(rows.filter((c) => c.demoVideo && !/^https?:/.test(c.demoVideo)))), []);
-  const picks = [cameras.find((c) => c.demoVideo.includes("57-")), cameras.find((c) => c.demoVideo.includes("4251")), cameras.find((c) => c.demoVideo.includes("14089"))].filter(Boolean);
+  const picks = featuredCameras(cameras);
   return (
     <Card title="Live camera previews" subtitle="Demo feeds with the YOLOE detections overlaid" actions={<Link to="/monitoring" className="text-xs text-accent hover:underline">Open monitoring</Link>}>
       {picks.length ? <div className="grid gap-3 sm:grid-cols-3">{picks.map((c) => <PreviewTile key={c.id} camera={c} />)}</div>

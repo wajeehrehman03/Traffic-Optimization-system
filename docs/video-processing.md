@@ -20,14 +20,16 @@ python -m tos_worker.precompute <clips...>.mp4 --model ../../tos-models/yoloe-11
 ```
 
 For every frame: boxes (normalised 0..1000), class, confidence and ByteTrack id; plus counting-line crossings,
-a per-clip summary and the inference time measured on the machine. Results for the 6 demo clips:
+a per-clip summary and the inference time measured on the machine. Results for the 13 demo clips:
 [results/kan184-precomputed-detections.md](results/kan184-precomputed-detections.md).
 
 ## 3. Upload and assign to cameras
 
 ```bash
 npx ampx generate outputs --app-id <app id> --branch main      # amplify_outputs.json (bucket name)
-node scripts/upload-demo-media.mjs --media <media> --assign     # demo/videos + demo/detections, cameras get their clip
+node scripts/upload-demo-media.mjs --media <media> --assign --also CAM-001-N --scenarios scripts/demo-camera-scenarios.json
+# demo/videos + demo/detections; each camera gets the clip and scenario tag (emergency/heavy/normal/night) listed in
+# scripts/demo-camera-scenarios.json (cameras not listed get a round-robin clip)
 ```
 
 The next Amplify build copies `demo/` from the bucket into the site (`/media/...`), so clips are served from

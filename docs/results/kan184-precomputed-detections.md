@@ -48,6 +48,37 @@ survive the confirmation rule:
 Auto rickshaws are found on the Dhaka clip (21 tracks) but mostly reported as car or truck on the Indian clips,
 including the auto-rickshaw queue (0 of its rickshaws labelled as such).
 
+## Night and emergency-vehicle clips (KAN-205, 2 January 2027)
+
+Same model, runtime, tracker and settings as above; 7 more Pexels clips (sources in `docs/third-party-licences.md`).
+
+| Clip | Frames | FPS | Tracks | car / moto / bus / truck / rickshaw / emerg. | Mean conf. | Max in frame | Crossings | Confirmed emergency | ms/frame |
+|---|---|---|---|---|---|---|---|---|---|
+| pexels-26147899-dhaka-night-road-360.mp4 | 500 | 25 | 180 | 106 / 22 / 21 / 15 / 2 / 14 | 45.7% | 18 | 21 | none | 238.6 / 301.7 |
+| pexels-31660468-dhaka-night-highway-360.mp4 | 500 | 25 | 101 | 68 / 2 / 19 / 11 / 1 / 0 | 50.1% | 13 | 13 | none | 271.2 / 340.7 |
+| pexels-35041521-dhaka-night-street-360.mp4 | 303 | 25 | 80 | 33 / 14 / 15 / 15 / 0 / 3 | 46.9% | 14 | 0 | none | 268.1 / 359.4 |
+| pexels-3759216-fire-engine-nyc-360.mp4 | 493 | 25 | 62 | 25 / 1 / 13 / 17 / 0 / 6 | 51.4% | 10 | 8 | 2 tracks (fire engine) | 179.3 / 221 |
+| pexels-31806613-fire-trucks-street-360.mp4 | 472 | 25 | 52 | 14 / 0 / 12 / 16 / 0 / 10 | 53.8% | 6 | 2 | 9 tracks (fire engine, police vehicle) | 163.7 / 200.3 |
+| pexels-35684315-ambulance-manila-360.mp4 | 447 | 25 | 52 | 21 / 0 / 10 / 7 / 0 / 14 | 51.1% | 7 | 1 | 3 tracks (police vehicle) | 231.6 / 386.1 |
+| pexels-7143207-ambulance-night-360.mp4 | 465 | 25 | 22 | 6 / 0 / 5 / 5 / 0 / 6 | 66.2% | 4 | 6 | 1 track (police vehicle) | 166 / 186.9 |
+
+What this shows (checked against the frames, not against labelled ground truth):
+- **Fire engines are recognised.** On the New York clip the approaching FDNY engine is confirmed as "fire engine" at
+  up to 88 % (frames 244 and 261, about 10 s into the clip); on the fixed-camera clip the fire engines are confirmed
+  as "fire engine" on 8 tracks (62-79 %) and one escort car as "police vehicle". These two clips are the emergency
+  demo cameras (CAM-007-N Liberty Chowk, CAM-012-N Model Town Mor).
+- **Ambulances are found as emergency vehicles but with the wrong sub-class.** Both ambulance clips are confirmed
+  only as "police vehicle"; the "ambulance" prompt scored on 9 boxes of the Manila clip and never reached the
+  confirmation rule. For signal priority the sub-class does not change the response, but the label is wrong and is
+  shown as the model reports it.
+- **Night clips give no false emergency confirmation.** 14 emergency-class boxes on the night road stay unconfirmed.
+  Inference is slower at night (239-271 ms mean vs 164-232 ms by day) because more boxes are processed per frame.
+- No precision or recall is claimed for these clips: there is no labelled ground truth for them.
+
+Camera assignment by scenario is in `scripts/demo-camera-scenarios.json`: emergency (4 cameras), heavy traffic (Dhaka
+rickshaws with 24 vehicles in frame, India crossroads with 169 tracks and 28 crossings), night (3 Dhaka clips) and
+normal traffic (the remaining clips).
+
 ## Earlier run (Mixkit footage, replaced 2 January 2027)
 
 The first version used 12 Mixkit clips, mostly aerial views of Western cities; replaced after user feedback (too

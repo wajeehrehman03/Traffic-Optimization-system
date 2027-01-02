@@ -19,3 +19,10 @@ test("demo cameras get the clips round-robin in id order", () => {
     { id: "CAM-001-N", demoVideo: "demo/videos/a.mp4" }, { id: "CAM-002-N", demoVideo: "demo/videos/b.mp4" },
     { id: "CAM-003-N", demoVideo: "demo/videos/a.mp4" }]);
 });
+
+test("scenario file pins clips to cameras; the rest keep the round-robin clip (KAN-205)", () => {
+  const out = assignClips(["CAM-002-N", "CAM-001-N"], ["demo/videos/a.mp4", "demo/videos/b.mp4"],
+    { "CAM-002-N": { clip: "fire-360.mp4", scenario: "emergency" } });
+  expect(out).toEqual([{ id: "CAM-001-N", demoVideo: "demo/videos/a.mp4" },
+    { id: "CAM-002-N", demoVideo: "demo/videos/fire-360.mp4", demoScenario: "emergency" }]);
+});
