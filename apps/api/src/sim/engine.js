@@ -16,6 +16,7 @@ export const LOOKAHEAD_MS = 15_000;          // covers the pause between two sch
 export const MAX_MINUTES = 180;               // Demo Mode always switches itself off (bounded cost)
 export const EFFECT_MS = 5 * 60_000;          // accident / camera failure last 5 minutes
 export const CORRIDOR_MS = 45_000;            // a demo corridor holds the route green for 45 s
+export const ORPHAN_MS = CORRIDOR_MS + 45_000;  // a demo corridor missing from the engine state this long is released
 export const SCENARIOS = ["emergency", "accident", "camera_failure", "congestion", "stationary_vehicle", "wrong_way", "sudden_drop", "road_blockage"];
 
 // Anomaly scenarios (KAN-186, AD-01): the alert the detector would raise, and the effect on the junction's traffic.
@@ -120,6 +121,7 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
   const inCorridor = new Set(corridors.flatMap((c) => c.route.map((r) => r.intersectionId)));
   const send = (body) => processIngest(traffic, { workerId: WORKER_ID, bootId: sim.runId, ...body, seq: ++seq });
   let sent = 0;
+  let recoveryCheckedMs = sim.state?.recoveryCheckedMs || 0;
 
   for (const id of intersectionIds) {
     const it = its[id] || newIntersection(id, nowMs, rand, sim.profile);
@@ -141,6 +143,20 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
     sent += 1;
   }
   corridors = corridors.filter((x) => nowMs < x.releaseAt);
+  // Recovery (KAN-208): a demo emergency that is ACTIVE or ROUTE_CONFIRMED but not in the engine state (its state
+  // update was lost, e.g. overlapping runs during a deployment) would stay open forever; release it once it is
+  // clearly overdue. Checked once per minute.
+  if (traffic.openDemoEmergencies && Math.floor(nowMs / 60_000) !== Math.floor((sim.state?.recoveryCheckedMs || 0) / 60_000)) {
+    const known = new Set(corridors.map((c) => c.eventId));
+    const orphans = (await traffic.openDemoEmergencies(WORKER_ID)).filter((e) => !known.has(e.id)
+      && nowMs - (e.activatedAt ?? e.routeConfirmedAt ?? nowMs) >= ORPHAN_MS);
+    for (const e of orphans) {
+      await send({ emergencyUpdates: [{ eventId: e.id, status: "RELEASED", at: iso(nowMs), detail: "demo corridor released by recovery (engine state was lost)" }],
+        ...(e.commandId ? { commandResults: [{ id: e.commandId, status: "APPLIED", detail: "demo corridor released by recovery" }] } : {}) });
+      sent += 1;
+    }
+    recoveryCheckedMs = nowMs;
+  }
   const { commands = [] } = await send({ intersectionIds });
   // Operator overrides and releases (DM-03) on simulated junctions are executed like a worker would.
   for (const cmd of commands.filter((x) => x.type === "OVERRIDE" || x.type === "RELEASE")) {
@@ -171,5 +187,5 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
     corridors.push({ eventId: cmd.payload.eventId, commandId: cmd.id, route, releaseAt: nowMs + CORRIDOR_MS });
     sent += 1;
   }
-  return { sim: { ...sim, seq, state: { its, effects, corridors } }, sent };
+  return { sim: { ...sim, seq, state: { its, effects, corridors, recoveryCheckedMs } }, sent };
 }

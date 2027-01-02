@@ -271,6 +271,17 @@ export function amplifyTrafficStore(db, { now = () => Date.now() } = {}) {
         oneOf("status", allowedFrom));
     },
 
+    // Demo Mode emergencies that are confirmed or active (corridor recovery in the simulation engine, KAN-208).
+    async openDemoEmergencies(workerId) {
+      const out = [];
+      for (const status of ["ROUTE_CONFIRMED", "ACTIVE"]) {
+        const { items } = await db.query("EmergencyEvent", "emergenciesByStatus", { status: key(status) });
+        out.push(...items.filter((e) => e.workerId === workerId).map((e) => ({ id: e.id, status: e.status, commandId: e.commandId || null,
+          routeConfirmedAt: e.routeConfirmedAt?.toMillis?.() ?? null, activatedAt: e.activatedAt?.toMillis?.() ?? null })));
+      }
+      return out;
+    },
+
     async takeCommands(intersectionIds) {
       if (!intersectionIds?.length) return [];
       const out = [];
