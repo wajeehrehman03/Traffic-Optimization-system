@@ -46,3 +46,9 @@ test("accepts ISO strings (Amplify Data signal field)", () => {
   const iso = { ...signal, greenStart: new Date(T0).toISOString(), greenEndsAt: new Date(T0 + 30_000).toISOString() };
   expect(signalStage(iso, T0 + 1_000)).toMatchObject({ stage: "GREEN", remainingSec: 29 });
 });
+
+test("a green announced ahead of time shows the all-red clearance until it starts", () => {
+  const s = signalStage({ ...signal, greenStart: T0 + 4_000, greenEndsAt: T0 + 34_000 }, T0);
+  expect(s).toMatchObject({ stage: "ALL_RED", remainingSec: 4 });
+  expect(Object.values(s.approaches)).toEqual(["RED", "RED", "RED", "RED"]);
+});

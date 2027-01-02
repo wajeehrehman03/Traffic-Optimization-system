@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { watchOne } from "../data.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { buildMapItems, COLOURS } from "../map/mapModel.js";
-import IntersectionSummary from "../map/IntersectionSummary.jsx";
-import CameraViews from "../preview/CameraViews.jsx";
+import { buildMapItems } from "../map/mapModel.js";
+import { CameraViewsList, useIntersectionCameras } from "../preview/CameraViews.jsx";
+import CameraPlayer, { useDetections } from "../camera/CameraPlayer.jsx";
 import OverridePanel from "../signals/OverridePanel.jsx";
+import { SignalControlPanel } from "../signals/SignalPanel.jsx";
+import { ControllerComparison, SignalHistory } from "../signals/SignalInsights.jsx";
+import { Badge, Card, ErrorState } from "../ui/index.jsx";
 
 // Live intersection document and its current traffic state (two document listeners).
 function useIntersection(id) {
@@ -19,42 +22,62 @@ function useIntersection(id) {
   return data;
 }
 
-// PID3 - Intersection detail (DM-02): signal state, live counts by lane and type, annotated feed for staff.
-export function IntersectionView({ intersection, state, error, canViewCameras, now }) {
-  if (error) return <p role="alert" className="text-red-400">Could not load the intersection ({error}).</p>;
-  if (intersection === undefined || state === undefined) return <p className="text-slate-400">Loading...</p>;
-  if (intersection === null) return <p className="text-slate-400">Intersection not found. <Link to="/map" className="text-sky-400">Back to the map</Link></p>;
+const CLASS_LABELS = { car: "Cars", motorcycle: "Motorcycles", bus: "Buses", truck: "Trucks", autoRickshaw: "Auto rickshaws" };
+const LEVEL_TONE = { green: "ok", amber: "warn", red: "crit", stale: "neutral" };
+
+// Demo camera of the junction with the AI overlay, or the live/LivePreview list for real cameras.
+function JunctionCamera({ intersectionId }) {
+  const cameras = useIntersectionCameras(intersectionId);
+  const demo = cameras.find((c) => c.demoVideo && !/^https?:/.test(c.demoVideo));
+  const detections = useDetections(demo?.demoVideo);
+  if (demo) return <CameraPlayer camera={demo} detections={detections} overlay />;
+  return <CameraViewsList cameras={cameras} />;
+}
+
+// PID3 - Intersection detail (DM-02, restyled with the signal control view of KAN-191): live camera, animated
+// signal heads with countdown, lane counts and queues, recommended green, vehicles by type, override (staff),
+// optimisation history and the measured controller comparison.
+export function IntersectionView({ intersection, state, error, canViewCameras, now, cameraSlot }) {
+  if (error) return <ErrorState title={`Could not load the intersection (${error}).`} />;
+  if (intersection === undefined || state === undefined) return <p className="text-ink-muted">Loading...</p>;
+  if (intersection === null) return <p className="text-ink-muted">Intersection not found. <Link to="/map" className="text-accent">Back to the map</Link></p>;
 
   const [item] = buildMapItems([intersection], { [intersection.id]: state || undefined }, now);
+  const limits = { minGreenSec: intersection.minGreenSec ?? 10, maxGreenSec: intersection.maxGreenSec ?? 60 };
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link to="/map" className="text-sm text-sky-400">&larr; City map</Link>
-          <h2 className="text-xl font-semibold">{intersection.name} <span className="text-slate-500 text-base">{intersection.id}</span></h2>
+          <Link to="/map" className="text-sm text-accent">&larr; City map</Link>
+          <h1 className="mt-1 text-xl font-semibold">{intersection.name} <span className="text-base font-normal text-ink-faint">{intersection.id} · {intersection.area}</span></h1>
         </div>
-        <span className="flex items-center gap-2 text-sm" aria-label="Congestion">
-          <span className="h-3 w-3 rounded-full" style={{ background: item.fill }} />{item.label}
-        </span>
+        <span aria-label="Congestion"><Badge tone={LEVEL_TONE[item.colour] || "neutral"} dot>{item.label}</Badge></span>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
-        <section className="bg-slate-900 border border-slate-800 rounded-lg p-4 space-y-3" aria-label="Live feed">
-          <h3 className="font-semibold">Live feed</h3>
-          {canViewCameras ? <CameraViews intersectionId={intersection.id} />
-            : <p className="text-sm text-slate-500">Camera feeds are available to operators and administrators.</p>}
-        </section>
-        <section className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-          <IntersectionSummary item={item} showName={false} now={now} />
-          <p className="mt-3 text-xs text-slate-500">
-            Green limits {intersection.minGreenSec ?? 10}-{intersection.maxGreenSec ?? 60} s · {COLOURS[item.colour]?.text}
-          </p>
-        </section>
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <Card title="Live camera" subtitle={canViewCameras ? "AI overlay from the project's YOLOE model" : undefined} aria-label="Live feed">
+          {canViewCameras ? (cameraSlot ?? <JunctionCamera intersectionId={intersection.id} />)
+            : <p className="text-sm text-ink-muted">Camera feeds are available to operators and administrators.</p>}
+        </Card>
+        <Card title="Signal control" subtitle={`Green limits ${limits.minGreenSec}-${limits.maxGreenSec} s`}>
+          <section aria-label="Signal state"><SignalControlPanel state={state} limits={limits} now={now} /></section>
+        </Card>
       </div>
-      {canViewCameras && (
-        <div className="bg-slate-900 border border-slate-800 rounded-lg p-4">
-          <OverridePanel intersection={intersection} signal={state?.signal} />
-        </div>
-      )}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        {canViewCameras ? <Card><OverridePanel intersection={intersection} signal={state?.signal} /></Card> : <div className="hidden xl:block" />}
+        <Card title="Vehicles in view" subtitle="Current counts by type">
+          <section aria-label="Intersection summary">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              {Object.entries(CLASS_LABELS).map(([key, label]) => (
+                <div key={key} className="flex justify-between"><dt className="text-ink-muted">{label}</dt><dd className="tabular">{state?.classCounts?.[key] ?? 0}</dd></div>
+              ))}
+            </dl>
+          </section>
+        </Card>
+      </div>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <SignalHistory intersectionId={intersection.id} />
+        <ControllerComparison />
+      </div>
     </div>
   );
 }
