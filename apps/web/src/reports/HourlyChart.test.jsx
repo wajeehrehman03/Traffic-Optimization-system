@@ -57,3 +57,13 @@ test("empty range disables export", () => {
   expect(screen.getByText("No traffic recorded for this range.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
 });
+
+test("report range presets (KAN-187): PKT calendar days, 90 days, custom; daily mode beyond 8 days", async () => {
+  const { rangeFor, usesDaily } = await import("./exporters.js");
+  const now = Date.parse("2027-01-02T10:20:00Z");                      // 15:20 PKT
+  expect(rangeFor("today", now)).toEqual({ from: "2027-01-01T19:00:00.000Z", to: "2027-01-02T11:00:00.000Z" });
+  expect(rangeFor("yesterday", now)).toEqual({ from: "2026-12-31T19:00:00.000Z", to: "2027-01-01T19:00:00.000Z" });
+  expect(rangeFor("custom", now, { from: "2026-12-01", to: "2026-12-31" })).toEqual({ from: "2026-11-30T19:00:00.000Z", to: "2026-12-31T19:00:00.000Z" });
+  expect(usesDaily(rangeFor("7d", now))).toBe(false);
+  expect(usesDaily(rangeFor("90d", now))).toBe(true);
+});

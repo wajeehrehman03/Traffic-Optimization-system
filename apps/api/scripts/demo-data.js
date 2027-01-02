@@ -7,6 +7,9 @@
 //   node scripts/demo-data.js reset                          stop Demo Mode, resolve open demo alerts, release demo
 //                                                            emergencies, cameras back online
 //   node scripts/demo-data.js remove [--yes]                 delete all demo records (dry run without --yes)
+//   node scripts/demo-data.js relabel                        label hours written before sources were recorded
+//                                                            (demo-live when a demo snapshot fed the hour) and
+//                                                            count demoHours in daily summaries
 //   options: --region ap-southeast-2  --api-id <AppSync API id> (when the account has several Amplify branches)
 import { DAY_MS, buildDaily, localDay } from "../src/aggregates.js";
 import { createRandom } from "../src/sim/demoTraffic.js";
@@ -15,7 +18,7 @@ import { historyEvents, hourlyDoc } from "./seed-demo-history.js";
 
 const H = 3_600_000;
 export const DEMO_SOURCE = "demo-history";
-export const isDemoItem = (item) => item?.source === DEMO_SOURCE || (typeof item?.workerId === "string" && item.workerId.startsWith("demo-"));
+export const isDemoItem = (item) => (typeof item?.source === "string" && item.source.startsWith("demo-")) || (typeof item?.workerId === "string" && item.workerId.startsWith("demo-"));
 
 // Hourly docs for the complete local days in [today - days, yesterday] that are missing; returns DynamoDB items.
 export function planHistory(intersectionIds, nowMs, days, existingIds = new Set(), rand = createRandom(20270102)) {
@@ -133,8 +136,24 @@ async function main() {
       for (const [m, l] of Object.entries(events)) for (const e of l) await db.remove(m, e.id);
       console.log("removed");
     }
+  } else if (cmd === "relabel") {
+    const { localHour } = await import("../src/aggregates.js");
+    const demoHourKeys = new Set((await db.scan("TrafficSnapshot", { expr: "intersectionId, windowEnd, workerId" }))
+      .filter(isDemoItem).map((s) => `${s.intersectionId}_${localHour(Date.parse(s.windowEnd)).key}`));
+    const hourly = await db.scan("HourlyAggregate", { expr: "id, #s", names: { "#s": "source" } });
+    let labelled = 0;
+    for (const h of hourly.filter((x) => !x.source)) {
+      h.source = demoHourKeys.has(h.id) ? "demo-live" : "worker";
+      await db.update("HourlyAggregate", h.id, { source: h.source });
+      labelled += 1;
+    }
+    const demoByDay = {};
+    for (const h of hourly) if (isDemoItem(h)) demoByDay[h.id.slice(0, 16)] = (demoByDay[h.id.slice(0, 16)] || 0) + 1;
+    const dailies = (await db.scan("DailyAggregate", { expr: "id, demoHours" })).filter((d) => d.demoHours == null);
+    for (const d of dailies) await db.update("DailyAggregate", d.id, { demoHours: demoByDay[d.id] || 0 });
+    console.log(`relabel: ${labelled} hours labelled, demoHours set on ${dailies.length} daily summaries`);
   } else {
-    console.error("usage: node scripts/demo-data.js status | seed [--days 90] | reset | remove [--yes]");
+    console.error("usage: node scripts/demo-data.js status | seed [--days 90] | reset | remove [--yes] | relabel");
     process.exit(1);
   }
   process.exit(0);

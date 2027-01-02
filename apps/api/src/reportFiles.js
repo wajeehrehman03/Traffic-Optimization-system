@@ -41,13 +41,26 @@ const mondayOf = (dateMs) => {
 };
 
 // Loads the rows for one report. `store` is the Firestore store; the range is already validated.
-export async function buildReport(store, { type, intersectionId, fromMs, toMs }) {
+export const DEMO_NOTE = "Data source: includes simulated demo data (Demo Mode / demo history), not camera measurements";
+export const isDemoSource = (v) => typeof v === "string" && v.startsWith("demo-");
+
+// Notes which rows of a report come from simulated data (exports must identify their source, KAN-187).
+function withSource(report, demoRows) {
+  return { ...report, dataSource: demoRows ? `${DEMO_NOTE} (${demoRows} of ${report.rows.length} rows)` : "Data source: camera worker measurements" };
+}
+
+export async function buildReport(store, q) {
+  const report = await buildRows(store, q);
+  return withSource(report, report.demoRows || 0);
+}
+
+async function buildRows(store, { type, intersectionId, fromMs, toMs }) {
   if (type === "HOURLY" || type === "DAILY") {
     const hours = await store.hourlyAggregates(intersectionId, fromMs, toMs);
     if (type === "HOURLY") {
-      return table(type, ["Hour (PKT)", "Vehicles", "Mean density", "Max queue", ...CLASSES],
-        hours.map((h) => ({ ...trafficRow(pkt(h.hourStartMs), h), meanDensity: h.samples ? Math.round((h.sumDensity / h.samples) * 1000) / 1000 : 0 })),
-        ["label", "vehicles", "meanDensity", "maxQueue", ...CLASSES]);
+      return { ...table(type, ["Hour (PKT)", "Vehicles", "Mean density", "Max queue", ...CLASSES, "Source"],
+        hours.map((h) => ({ ...trafficRow(pkt(h.hourStartMs), h), meanDensity: h.samples ? Math.round((h.sumDensity / h.samples) * 1000) / 1000 : 0, source: h.source || "worker" })),
+        ["label", "vehicles", "meanDensity", "maxQueue", ...CLASSES, "source"]), demoRows: hours.filter((h) => isDemoSource(h.source)).length };
     }
     const byDay = new Map();
     for (const h of hours) {
@@ -59,15 +72,17 @@ export async function buildReport(store, { type, intersectionId, fromMs, toMs })
       sumClasses(d.classCounts, h.classCounts);
       byDay.set(key, d);
     }
-    return table(type, ["Date", "Vehicles", "Hours with data", "Max queue", ...CLASSES],
-      [...byDay.entries()].map(([k, d]) => ({ ...trafficRow(dayLabel(k), d), hours: d.hours })), ["label", "vehicles", "hours", "maxQueue", ...CLASSES]);
+    return { ...table(type, ["Date", "Vehicles", "Hours with data", "Max queue", ...CLASSES],
+      [...byDay.entries()].map(([k, d]) => ({ ...trafficRow(dayLabel(k), d), hours: d.hours })), ["label", "vehicles", "hours", "maxQueue", ...CLASSES]),
+      demoRows: new Set(hours.filter((h) => isDemoSource(h.source)).map((h) => localDay(h.hourStartMs).key)).size };
   }
   if (type === "WEEKLY" || type === "MONTHLY") {
     const days = await store.dailyAggregates(intersectionId, fromMs, toMs, 366);
     const groups = group(days, type === "WEEKLY" ? (d) => mondayOf(d.dateMs) : (d) => dayLabel(d.dateKey).slice(0, 7));
-    return table(type, [type === "WEEKLY" ? "Week from" : "Month", "Days", "Vehicles", "Max queue", "Anomalies", "Emergencies", ...CLASSES],
+    return { ...table(type, [type === "WEEKLY" ? "Week from" : "Month", "Days", "Vehicles", "Max queue", "Anomalies", "Emergencies", ...CLASSES],
       groups.map((g) => ({ ...trafficRow(g.label, g), days: g.days, anomalies: g.anomalies, emergencies: g.emergencies })),
-      ["label", "days", "vehicles", "maxQueue", "anomalies", "emergencies", ...CLASSES]);
+      ["label", "days", "vehicles", "maxQueue", "anomalies", "emergencies", ...CLASSES]),
+      demoRows: groups.filter((g) => days.some((d) => d.demoHours > 0 && (type === "WEEKLY" ? mondayOf(d.dateMs) : dayLabel(d.dateKey).slice(0, 7)) === g.label)).length };
   }
   if (type === "ANOMALY") {
     const rows = [];
@@ -78,15 +93,16 @@ export async function buildReport(store, { type, intersectionId, fromMs, toMs })
       afterId = page.nextCursor;
     } while (afterId);
     rows.reverse();                                                  // oldest first in files
-    return table(type, ["Detected (PKT)", "Lane", "Type", "Rule", "Severity", "Status", "Resolved (PKT)"],
+    const demoRows = rows.filter((a) => isDemoSource(a.workerId)).length;
+    return { demoRows, ...table(type, ["Detected (PKT)", "Lane", "Type", "Rule", "Severity", "Status", "Resolved (PKT)"],
       rows.map((a) => ({ label: pkt(tsMs(a.detectedAt)), laneId: a.laneId || "", type: a.type, rule: a.rule, severity: a.severity,
-        status: a.status, resolvedAt: pkt(tsMs(a.resolvedAt)) })), ["label", "laneId", "type", "rule", "severity", "status", "resolvedAt"]);
+        status: a.status, resolvedAt: pkt(tsMs(a.resolvedAt)) })), ["label", "laneId", "type", "rule", "severity", "status", "resolvedAt"]) };
   }
   const events = await store.emergencyHistory(intersectionId, fromMs, toMs);
-  return table(type, ["Detected (PKT)", "Vehicle", "Approach", "Status", "Route", "Confirmed by"],
+  return { demoRows: events.filter((e) => isDemoSource(e.workerId)).length, ...table(type, ["Detected (PKT)", "Vehicle", "Approach", "Status", "Route", "Confirmed by"],
     events.map((e) => ({ label: pkt(tsMs(e.createdAt)), vehicle: e.label, approach: e.approach || "", status: e.status,
       route: (e.route || []).map((r) => r.intersectionId).join(" > "), confirmedBy: e.confirmedBy || "" })),
-    ["label", "vehicle", "approach", "status", "route", "confirmedBy"]);
+    ["label", "vehicle", "approach", "status", "route", "confirmedBy"]) };
 }
 
 function table(type, headers, rows, keys) {
@@ -106,7 +122,7 @@ const cell = (v) => {
 };
 
 export function reportCsv(report, meta) {
-  const lines = [`# ${meta.title}`, `# ${meta.subtitle}`, report.headers.map(cell).join(",")];
+  const lines = [`# ${meta.title}`, `# ${meta.subtitle}`, ...(report.dataSource ? [`# ${report.dataSource}`] : []), report.headers.map(cell).join(",")];
   for (const r of report.rows) lines.push(report.keys.map((k) => cell(r[k])).join(","));
   if (report.summary.vehicles !== undefined) lines.push(["Total", ...report.keys.slice(1).map((k) => (k === "vehicles" || CLASSES.includes(k) ? report.rows.reduce((s, r) => s + r[k], 0) : ""))].map(cell).join(","));
   return lines.join("\n") + "\n";
@@ -132,7 +148,9 @@ export async function reportPdf(report, meta) {
   text(meta.title, M, 18, bold);
   y -= 20;
   text(meta.subtitle, M, 10, font, muted);
-  y -= 22;
+  y -= 14;
+  if (report.dataSource) { text(report.dataSource, M, 10, bold, muted); y -= 8; }
+  y -= 8;
   const s = report.summary;
   const facts = [`Rows: ${s.rows}`];
   if (s.vehicles !== undefined) {

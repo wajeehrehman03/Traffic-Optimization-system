@@ -102,6 +102,7 @@ const schema = a.schema({
     present: a.boolean().array(),
     maxQueue: a.integer(),
     hoursWithData: a.integer(),
+    demoHours: a.integer(),                  // hours built from demo data (KAN-188)
     anomalies: a.integer(),
     emergencies: a.integer(),
     builtAt: a.datetime(),

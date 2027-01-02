@@ -61,7 +61,7 @@ describe("TID27 - PDF and CSV report export", () => {
     for (const days of [30, 60]) {
       const lines = (await exportFile("DAILY", "csv", days)).body.toString("utf-8").trim().split("\n");
       expect(lines[1]).toContain(`Range 2026-11-01 00:00 to ${days === 30 ? "2026-12-01" : "2026-12-31"} 00:00 PKT`);
-      const rows = lines.slice(3, -1).map((l) => l.split(","));
+      const rows = lines.slice(4, -1).map((l) => l.split(","));                // 3 comment lines (title, range, data source) + header
       expect(rows).toHaveLength(days);
       expect(rows[0][0]).toBe("2026-11-01");
       expect(rows.at(-1)[0]).toBe(days === 30 ? "2026-11-30" : "2026-12-30");
@@ -71,12 +71,12 @@ describe("TID27 - PDF and CSV report export", () => {
   });
 
   it("MONTHLY CSV (from dailyAggregates) and HOURLY CSV agree with the hourly documents", async () => {
-    const monthly = (await exportFile("MONTHLY", "csv", 60)).body.toString("utf-8").trim().split("\n").slice(3, -1).map((l) => l.split(","));
+    const monthly = (await exportFile("MONTHLY", "csv", 60)).body.toString("utf-8").trim().split("\n").slice(4, -1).map((l) => l.split(","));
     expect(monthly.map((r) => [r[0], r[1]])).toEqual([["2026-11", "30"], ["2026-12", "30"]]);
     expect(Number(monthly[0][2])).toBe(sum(0, 30 * 24));
     expect(Number(monthly[1][2])).toBe(sum(30 * 24, 60 * 24));
     const hourly = (await exportFile("HOURLY", "csv", 30)).body.toString("utf-8").trim().split("\n");
-    expect(hourly.length - 4).toBe(30 * 24);
+    expect(hourly.length - 5).toBe(30 * 24);                                   // 3 comment lines + header + total
   });
 
   it("PDF for 30 and 60 days is a valid document covering the range; each export is recorded", async () => {

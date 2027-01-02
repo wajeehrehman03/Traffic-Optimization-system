@@ -10,6 +10,13 @@ export function localHour(ms) {
   return { key, hourStartMs, weekday: d.getUTCDay(), hour: d.getUTCHours() };
 }
 
+// Where an hour's totals came from (KAN-188): "worker" (camera), "demo-live" (Demo Mode simulator) or
+// "demo-history" (seeded); once any demo data is in an hour it stays labelled demo.
+export function hourSource(current, workerId) {
+  const incoming = typeof workerId === "string" && workerId.startsWith("demo-") ? "demo-live" : "worker";
+  return current?.startsWith?.("demo-") ? current : incoming === "demo-live" ? incoming : current || incoming;
+}
+
 export function meanDensity(lanes) {
   const values = Object.values(lanes).map((l) => l.density ?? l.avgDensity ?? 0);
   return values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 1000) / 1000 : 0;
@@ -37,17 +44,19 @@ export function buildDaily(intersectionId, day, hours, counts = {}) {
   const classCounts = Object.fromEntries(CLASSES.map((c) => [c, 0]));
   let vehicles = 0;
   let maxQueue = 0;
+  let demoHours = 0;
   for (const h of hours) {
     const i = Math.floor((h.hourStartMs - day.startMs) / 3_600_000);
     if (i < 0 || i > 23) continue;
     hourly[i] += h.vehicles || 0;
     present[i] = true;
     vehicles += h.vehicles || 0;
+    if (h.source?.startsWith?.("demo-")) demoHours += 1;
     maxQueue = Math.max(maxQueue, h.maxQueue || 0);
     for (const c of CLASSES) classCounts[c] += h.classCounts?.[c] || 0;
   }
   return { intersectionId, dateKey: day.key, dateMs: day.startMs, vehicles, classCounts, hourly, present, maxQueue,
-    hoursWithData: hours.length, anomalies: counts.anomalies ?? 0, emergencies: counts.emergencies ?? 0 };
+    hoursWithData: hours.length, demoHours, anomalies: counts.anomalies ?? 0, emergencies: counts.emergencies ?? 0 };
 }
 
 // Full local days inside [fromMs, toMs) (heat map: these come from dailyAggregates, edges from hourlyAggregates).

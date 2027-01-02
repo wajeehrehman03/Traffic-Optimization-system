@@ -6,7 +6,7 @@ import { densityColour } from "@tos/shared";
 const DAY_MS = 24 * 3600 * 1000;
 
 export { localHour, meanDensity } from "./aggregates.js";
-import { localHour, meanDensity } from "./aggregates.js";
+import { hourSource, localHour, meanDensity } from "./aggregates.js";
 
 export function firestoreTrafficStore(db) {
   return {
@@ -106,6 +106,7 @@ export function firestoreTrafficStore(db) {
           sumDensity: FieldValue.increment(meanDensity(snap.lanes)), samples: FieldValue.increment(1),
           maxQueue: Math.max(maxQueue, hourDoc.data()?.maxQueue || 0),
           expireAt: Timestamp.fromMillis(hour.hourStartMs + 730 * DAY_MS),
+          source: hourSource(hourDoc.data()?.source, workerId),
         }, { merge: true });
         return { duplicate: false };
       });

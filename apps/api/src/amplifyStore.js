@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { densityColour } from "@tos/shared";
 import { key, range, timestamp } from "./amplifyData.js";
-import { localHour, meanDensity } from "./aggregates.js";
+import { hourSource, localHour, meanDensity } from "./aggregates.js";
 
 const DAY_MS = 24 * 3600 * 1000;
 const epoch = (ms) => Math.floor(ms / 1000);                       // DynamoDB TTL attribute (seconds)
@@ -225,7 +225,8 @@ export function amplifyTrafficStore(db, { now = () => Date.now() } = {}) {
         for (const [k, v] of Object.entries(snap.classCounts || {})) classCounts[k] = (classCounts[k] || 0) + v;
         const next = { id, intersectionId: snap.intersectionId, hourStart: hour.hourStartMs, weekday: hour.weekday, hour: hour.hour,
           vehicles: (cur?.vehicles || 0) + (snap.vehicles || 0), classCounts, sumDensity: (cur?.sumDensity || 0) + meanDensity(snap.lanes),
-          samples: (cur?.samples || 0) + 1, maxQueue: Math.max(maxQueue, cur?.maxQueue || 0), expireAt: epoch(hour.hourStartMs + 730 * DAY_MS) };
+          samples: (cur?.samples || 0) + 1, maxQueue: Math.max(maxQueue, cur?.maxQueue || 0), expireAt: epoch(hour.hourStartMs + 730 * DAY_MS),
+          source: hourSource(cur?.source, workerId) };
         const ok = cur ? await db.update("HourlyAggregate", next, { samples: { eq: cur.samples } }) : await db.create("HourlyAggregate", next);
         if (ok) return { duplicate: false };
       }
