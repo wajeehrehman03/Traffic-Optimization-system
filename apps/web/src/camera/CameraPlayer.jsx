@@ -34,7 +34,13 @@ const ZOOMS = [1, 1.5, 2, 3];
 // processed, play/pause, digital zoom, snapshot (video + overlay as PNG) and fullscreen. `onFrame(index)` reports
 // the current frame so the analytics panel follows playback.
 export default function CameraPlayer({ camera, detections, overlay = true, onToggleOverlay, onFrame, compact = false }) {
-  const { url, error } = useMediaUrl(camera.demoVideo);
+  const { url } = useMediaUrl(camera.demoVideo);
+  // A camera reported OFFLINE/ERROR (worker or Demo Mode camera_failure) shows "No signal" instead of its clip, and a
+  // clip that cannot be loaded shows "Video unavailable" with a retry (KAN-201).
+  const offline = camera.status === "OFFLINE" || camera.status === "ERROR";
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => setFailed(false), [url]);
   const wrap = useRef(null);
   const video = useRef(null);
   const canvas = useRef(null);
@@ -111,17 +117,34 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
   return (
     <div ref={wrap} className="group relative aspect-video w-full overflow-hidden rounded-lg border border-line bg-black">
       <div className="absolute inset-0 origin-center transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
-        {url && (
-          <video ref={video} src={url} autoPlay muted loop playsInline aria-label={`Camera feed ${camera.id}`}
-            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = PLAYBACK_RATE; }}
+        {url && !offline && !failed && (
+          <video key={attempt} ref={video} src={url} autoPlay muted loop playsInline aria-label={`Camera feed ${camera.id}`}
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = PLAYBACK_RATE; }} onError={() => setFailed(true)}
             className="h-full w-full object-fill" />
         )}
         <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
       </div>
-      {!url && (
-        <p className="absolute inset-0 grid place-items-center text-sm text-ink-faint">
-          {error ? "Video unavailable" : camera.demoVideo ? "Loading video..." : "No video configured"}
-        </p>
+      {!url && !offline && (
+        <p className="absolute inset-0 grid place-items-center text-sm text-ink-faint">No video configured</p>
+      )}
+      {offline && (
+        <div role="status" className="absolute inset-0 grid place-items-center bg-[repeating-linear-gradient(0deg,#111_0,#111_2px,#1b1b1b_2px,#1b1b1b_4px)] text-center">
+          <div>
+            <p className="text-sm font-semibold text-crit">No signal</p>
+            {!compact && <p className="mt-1 text-xs text-ink-faint">Camera reported {camera.status.toLowerCase()} - the feed resumes when it reconnects</p>}
+          </div>
+        </div>
+      )}
+      {failed && !offline && (
+        <div role="status" className="absolute inset-0 grid place-items-center text-center">
+          <div>
+            <p className="text-sm text-ink-muted">Video unavailable</p>
+            {!compact && (
+              <button type="button" onClick={(e) => { e.stopPropagation(); setFailed(false); setAttempt((n) => n + 1); }}
+                className="mt-2 rounded-md border border-line px-2 py-1 text-xs hover:border-ink-faint">Retry</button>
+            )}
+          </div>
+        </div>
       )}
       <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1.5">
         <span className="rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-ink">{camera.id}</span>

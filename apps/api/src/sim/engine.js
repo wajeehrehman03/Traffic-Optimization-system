@@ -88,13 +88,26 @@ export function scenario(sim, type, { intersectionId, nowMs, run = randomUUID().
   return { sim: { ...sim, seq: body.seq, state: { ...sim.state, effects } }, body };
 }
 
+// Cameras still marked OFFLINE by a camera_failure scenario when Demo Mode stops, resets, restarts or expires: the
+// envelope that reports them ACTIVE again (KAN-201), or null.
+export function cameraRecovery(sim, nowMs) {
+  const ids = [...new Set((sim?.state?.effects || []).filter((e) => e.type === "camera_failure" && e.until > nowMs).map((e) => e.intersectionId))];
+  if (!ids.length) return null;
+  return { workerId: WORKER_ID, bootId: sim.runId, seq: (sim.seq || 0) + 1,
+    cameras: ids.map((id) => ({ id: camFor(id), status: "ACTIVE", lastFrameAt: iso(nowMs) })) };
+}
+
 const activeEffect = (effects, type, id, nowMs) => effects.some((e) => e.type === type && e.intersectionId === id && e.until > nowMs);
 
 // Advances the simulation by one tick at `nowMs`: traffic for every intersection, scenario effects, corridor
 // start/release. Returns the updated record and counts.
 export async function tick(sim, { traffic, intersectionIds, nowMs, rand = createRandom(nowMs % 100000) }) {
   if (sim?.status !== "RUNNING") return { sim, sent: 0 };
-  if (sim.until && nowMs >= sim.until) return { sim: { ...sim, status: "STOPPED" }, sent: 0, expired: true };
+  if (sim.until && nowMs >= sim.until) {
+    const recovery = cameraRecovery(sim, nowMs);
+    if (recovery) await processIngest(traffic, recovery);
+    return { sim: { ...sim, status: "STOPPED" }, sent: recovery ? 1 : 0, expired: true };
+  }
   let seq = sim.seq || 0;
   const its = { ...(sim.state?.its || {}) };
   const effects = (sim.state?.effects || []).filter((e) => e.until > nowMs - 60_000);

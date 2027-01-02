@@ -6,7 +6,7 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../auth.js";
 import { processIngest } from "../ingestService.js";
 import { PROFILES } from "../sim/demoTraffic.js";
-import { MAX_MINUTES, SCENARIOS, control, emptySimulation, scenario, tick } from "../sim/engine.js";
+import { MAX_MINUTES, SCENARIOS, cameraRecovery, control, emptySimulation, scenario, tick } from "../sim/engine.js";
 
 // What the dashboard sees (the engine's model state stays on the server).
 export function publicView(sim, nowMs) {
@@ -32,8 +32,13 @@ export function simulationRouter({ auth, store, traffic, now = Date.now }) {
   r.post("/", requireRole("ADMIN", "OPERATOR"), async (req, res) => {
     const { action, profile, minutes } = req.body || {};
     const nowMs = now();
-    let sim = control(await store.getSimulation(), action, { profile, minutes, uid: req.user.uid, nowMs });
+    const before = await store.getSimulation();
+    let sim = control(before, action, { profile, minutes, uid: req.user.uid, nowMs });
     if (sim.error) return res.status(400).json({ error: sim.error });
+    if (["start", "stop", "reset"].includes(action)) {              // scenario effects end: failed cameras come back
+      const recovery = cameraRecovery(before, nowMs);
+      if (recovery) await processIngest(traffic, recovery);
+    }
     if (sim.status === "RUNNING") sim = await runTick(sim, nowMs);
     await store.putSimulation(sim);
     await store.addAudit({ actorUid: req.user.uid, actorRole: req.user.role, action: `SIMULATION_${String(action).toUpperCase()}`,
