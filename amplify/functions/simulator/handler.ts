@@ -22,7 +22,7 @@ const db = amplifyData(async (query: string, variables: Record<string, unknown>)
 });
 const store = amplifyStore(db);
 const traffic = amplifyTrafficStore(db);
-const RUN_MS = 50_000;              // leaves headroom before the next scheduled run starts
+const RUN_MS = 40_000;              // 4 ticks, inside the 55 s timeout and before the next run
 
 export const handler = async () => {
   let sim: any = await (store as any).getSimulation();
