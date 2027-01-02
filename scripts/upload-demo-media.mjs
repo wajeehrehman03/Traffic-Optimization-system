@@ -7,6 +7,7 @@
 // Uploads use the AWS CLI (`--aws <path>` if it is not on PATH), so the repository needs no extra S3 SDK.
 // --assign sets Camera.demoVideo = "demo/videos/<clip>" for the demo cameras in the order of --clips (or all clips);
 // --api-id <AppSync API id> picks the backend when the account has several Amplify branches.
+// --also <id,...> includes other cameras in the rotation (e.g. --also CAM-001-N for the worker camera's fallback clip).
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
@@ -58,7 +59,9 @@ async function main() {
     const table = apiId ? `Camera-${apiId}-NONE` : tables.length === 1 ? tables[0] : null;
     if (!table) throw new Error(`several Camera tables (${tables.join(", ")}): pass --api-id`);
     const items = (await ddb.send(new ScanCommand({ TableName: table, ProjectionExpression: "id, scheme" }))).Items;
-    const demo = items.filter((i) => i.scheme?.S === "demo").map((i) => i.id.S);
+    // --also adds cameras that are not demo cameras but play a clip as fallback (e.g. CAM-001-N without its worker).
+    const also = arg("--also", "").split(",").map((s) => s.trim()).filter((id) => id && items.some((i) => i.id.S === id));
+    const demo = [...items.filter((i) => i.scheme?.S === "demo").map((i) => i.id.S), ...also];
     const keys = uploads.filter((u) => u.type === "video/mp4").map((u) => u.key);
     for (const { id, demoVideo } of assignClips(demo, keys)) {
       console.log(`  ${id} -> ${demoVideo}`);

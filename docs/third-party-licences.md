@@ -3,30 +3,27 @@
 This repository contains the project's own source code only. Models, videos and map tiles are used under their
 own licences and are **not redistributed** here. No project licence has been chosen yet (see the note at the end).
 
-## Demo traffic footage (Mixkit)
+## Demo traffic footage (Pexels, Pixabay)
 
-The camera monitoring page plays 12 stock clips from [Mixkit](https://mixkit.co) under the Mixkit Stock Video
-Free License (free to use in projects, no attribution required; clips may not be redistributed on their own or
-as a stock collection). The clips are stored privately in the project's AWS Amplify Storage bucket and served
-only inside the dashboard. They are not committed to the repository.
+The camera monitoring page plays 6 street-level and pole-level clips of South Asian junctions (Pakistan, Bangladesh,
+India), chosen to resemble fixed CCTV views - no drone or timelapse footage. They are used under the
+[Pexels License](https://www.pexels.com/license/) and the [Pixabay Content License](https://pixabay.com/service/license-summary/)
+(free to use, no attribution required; not to be redistributed or sold on a standalone basis). Each clip was cut to
+20 s and re-encoded to 640x360. The clips are stored privately in the project's AWS Amplify Storage bucket, served
+only inside the dashboard, and not committed to the repository.
 
-| Clip | Mixkit page |
-|---|---|
-| 57 | https://mixkit.co/free-stock-video/ (clip id 57) |
-| 100 | clip id 100 |
-| 2034 | https://mixkit.co/free-stock-video/aerial-shot-of-a-busy-avenue-in-the-city-2034/ |
-| 3323 | https://mixkit.co/free-stock-video/snowing-on-the-streets-of-canada-3323/ |
-| 4251 | https://mixkit.co/free-stock-video/busy-avenue-in-las-vegas-4251/ |
-| 4331 | https://mixkit.co/free-stock-video/traffic-on-a-rainy-night-4331/ |
-| 4332 | https://mixkit.co/free-stock-video/times-square-during-a-rainy-night-4332/ |
-| 4401 | https://mixkit.co/free-stock-video/crowds-of-people-cross-a-street-junction-4401/ |
-| 4442 | https://mixkit.co/free-stock-video/times-square-during-a-sunny-day-4442/ |
-| 6754 | https://mixkit.co/free-stock-video/city-street-traffic-by-night-6754/ |
-| 14089 | https://mixkit.co/free-stock-video/ambulance-crossing-the-roads-14089/ |
-| 35807 | clip id 35807 |
+| Clip file | Location | Source page |
+|---|---|---|
+| pexels-35549732-karachi | Karachi, Pakistan | https://www.pexels.com/video/busy-karachi-road-with-motorcyclists-and-traffic-35549732/ |
+| pexels-41334808-dhaka-rickshaws | Dhaka, Bangladesh | https://www.pexels.com/video/bustling-urban-intersection-with-rickshaws-41334808/ |
+| pixabay-153283-kolkata | Kolkata, India | https://pixabay.com/videos/road-cars-traffic-urban-kolkata-153283/ |
+| pixabay-8698-india-crossroads | India | https://pixabay.com/videos/india-crossroads-traffic-busy-road-8698/ |
+| pixabay-84223-india-intersection | India | https://pixabay.com/videos/india-street-traffic-intersection-84223/ |
+| pixabay-84224-autorickshaw | India | https://pixabay.com/videos/traffic-jam-auto-rickshaw-tuk-tuk-84224/ |
 
-The footage is not from Lahore; the dashboard labels every such feed "Demo feed" and the junction names are
-simulated monitoring locations.
+Earlier versions used Mixkit clips (Mixkit Stock Video Free License); they were replaced on 2 January 2027 because
+they were mostly aerial shots of Western cities. The dashboard labels every demo feed "Demo feed"; the clips are not
+from the junctions they are assigned to, whose names are simulated monitoring locations.
 
 ## Detection model (Ultralytics YOLOE)
 
