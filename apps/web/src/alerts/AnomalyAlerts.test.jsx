@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AnomalyList } from "./AnomalyAlerts.jsx";
 
 
@@ -23,7 +23,10 @@ test("acknowledge and resolve call the API; acknowledged alerts can only be reso
   fireEvent.click(within(rows[0]).getByRole("button", { name: "Acknowledge" }));
   expect(onAction).toHaveBeenCalledWith("a1", "acknowledge");
   expect(within(rows[1]).queryByRole("button", { name: "Acknowledge" })).toBeNull();
-  fireEvent.click(await within(rows[1]).findByRole("button", { name: "Resolve" }));
+  // Buttons are disabled while an action is in flight: wait until the first one has finished.
+  const resolve = within(rows[1]).getByRole("button", { name: "Resolve" });
+  await waitFor(() => expect(resolve).toBeEnabled());
+  fireEvent.click(resolve);
   expect(onAction).toHaveBeenLastCalledWith("a2", "resolve");
 });
 

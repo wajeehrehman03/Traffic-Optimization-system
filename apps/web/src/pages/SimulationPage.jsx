@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertOctagon, CameraOff, Pause, Play, RotateCcw, Siren, Square, TrafficCone, Waves } from "lucide-react";
+import { AlertOctagon, ArrowDownWideNarrow, CameraOff, Car, Construction, Pause, Play, RotateCcw, Siren, Square, TrafficCone, Undo2, Waves } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -15,6 +15,10 @@ const SCENARIOS = [
   ["accident", "Accident", AlertOctagon, "Blocks a lane for 5 minutes and raises a high-severity alert."],
   ["camera_failure", "Camera failure", CameraOff, "The junction's camera goes offline for 5 minutes (no data, data-quality alert)."],
   ["congestion", "Congestion surge", Waves, "Demand surge for 5 minutes with a congestion alert."],
+  ["stationary_vehicle", "Stationary vehicle", Car, "A vehicle stops near the stop line; queue builds for 5 minutes."],
+  ["road_blockage", "Road blockage", Construction, "One lane occupied without movement for 5 minutes (high severity)."],
+  ["wrong_way", "Wrong-way driving", Undo2, "A tracked vehicle moves against the lane direction (high severity)."],
+  ["sudden_drop", "Sudden traffic drop", ArrowDownWideNarrow, "Flow falls to ~30 % of normal for 5 minutes (upstream closure)."],
 ];
 
 export function remaining(untilMs, now) {
@@ -126,7 +130,7 @@ export default function SimulationPage() {
           <ul className="divide-y divide-line text-sm">
             {effects.map((e) => (
               <li key={`${e.type}-${e.intersectionId}-${e.until}`} className="flex items-center justify-between py-2">
-                <span>{e.type === "camera_failure" ? "Camera failure" : "Lane blockage / surge"} · {names[e.intersectionId] || e.intersectionId}</span>
+                <span>{e.type === "camera_failure" ? "Camera failure" : e.type === "drop" ? "Traffic drop" : "Lane blockage / surge"} · {names[e.intersectionId] || e.intersectionId}</span>
                 <span className="text-xs text-ink-faint tabular">ends in {remaining(millis(e.until) ?? e.until, now)}</span>
               </li>
             ))}

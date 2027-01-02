@@ -23,7 +23,7 @@ export const PROFILES = {
 };
 const levelAt = (it, nowMs) => {
   const p = PROFILES[it.profile] || PROFILES.normal;
-  return clamp(baseline(p.hour ?? pktHour(nowMs)) * it.factor * p.boost * (it.blocked ? 1.5 : 1), 0.05, 0.97);
+  return clamp(baseline(p.hour ?? pktHour(nowMs)) * it.factor * p.boost * (it.blocked ? 1.5 : 1) * (it.dropped ? 0.3 : 1), 0.03, 0.97);
 };
 
 export function createRandom(seed = 1) {

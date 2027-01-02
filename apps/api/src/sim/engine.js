@@ -16,7 +16,17 @@ export const LOOKAHEAD_MS = 15_000;          // covers the pause between two sch
 export const MAX_MINUTES = 180;               // Demo Mode always switches itself off (bounded cost)
 export const EFFECT_MS = 5 * 60_000;          // accident / camera failure last 5 minutes
 export const CORRIDOR_MS = 45_000;            // a demo corridor holds the route green for 45 s
-export const SCENARIOS = ["emergency", "accident", "camera_failure", "congestion"];
+export const SCENARIOS = ["emergency", "accident", "camera_failure", "congestion", "stationary_vehicle", "wrong_way", "sudden_drop", "road_blockage"];
+
+// Anomaly scenarios (KAN-186, AD-01): the alert the detector would raise, and the effect on the junction's traffic.
+const ANOMALY_SCENARIOS = {
+  accident: { effect: "accident", type: "ACCIDENT", rule: "stationary_vehicle", severity: "HIGH", lane: "E1", details: { stationaryS: 75, lanesBlocked: 1 } },
+  congestion: { effect: "accident", type: "CONGESTION", rule: "robust_z", severity: "MEDIUM", lane: "N1", details: { z: 5.1, density: 0.9 } },
+  stationary_vehicle: { effect: "accident", type: "STATIONARY_VEHICLE", rule: "stationary_vehicle", severity: "MEDIUM", lane: "S1", details: { stationaryS: 52, toStopLine: 18 } },
+  road_blockage: { effect: "accident", type: "ROAD_BLOCKAGE", rule: "blockage", severity: "HIGH", lane: "W1", details: { lanesBlocked: 1, occupiedS: 120 } },
+  wrong_way: { effect: null, type: "WRONG_WAY", rule: "wrong_way", severity: "HIGH", lane: "N1", details: { trackLengthM: 34, headingDeg: 178 } },
+  sudden_drop: { effect: "drop", type: "SUDDEN_DROP", rule: "sudden_drop", severity: "MEDIUM", lane: "E1", details: { flowVsBaselinePct: 28 } },
+};
 
 const iso = (ms) => new Date(ms).toISOString();
 const camFor = (intersectionId, approach = "N") => `CAM-${intersectionId.slice(4)}-${approach}`;
@@ -64,19 +74,16 @@ export function scenario(sim, type, { intersectionId, nowMs, run = randomUUID().
   if (type === "emergency") {
     body.emergencies = [{ key: `${run}-amb`, cameraId: camFor(intersectionId), intersectionId, approach: "W", laneId: "W1",
       label: "ambulance", confidence: 0.84, detectedAt: at }];
-  } else if (type === "accident") {
-    effects.push({ type, intersectionId, until: nowMs + EFFECT_MS });
-    body.anomalies = [{ key: `${run}-acc`, intersectionId, laneId: "E1", cameraId: camFor(intersectionId), type: "ACCIDENT", rule: "stationary_vehicle",
-      severity: "HIGH", detectedAt: at, details: { stationaryS: 75, lanesBlocked: 1, demo: true } }];
+  } else if (ANOMALY_SCENARIOS[type]) {
+    const a = ANOMALY_SCENARIOS[type];
+    if (a.effect) effects.push({ type: a.effect, intersectionId, until: nowMs + EFFECT_MS });
+    body.anomalies = [{ key: `${run}-${type}`, intersectionId, laneId: a.lane, cameraId: camFor(intersectionId), type: a.type, rule: a.rule,
+      severity: a.severity, detectedAt: at, details: { ...a.details, demo: true } }];
   } else if (type === "camera_failure") {
     effects.push({ type, intersectionId, until: nowMs + EFFECT_MS });
     body.cameras = [{ id: camFor(intersectionId), status: "OFFLINE", lastFrameAt: at }];
     body.anomalies = [{ key: `${run}-cam`, intersectionId, cameraId: camFor(intersectionId), type: "DATA_QUALITY", rule: "no_frames",
       severity: "MEDIUM", detectedAt: at, details: { windowsWithoutFrames: 2, demo: true } }];
-  } else {
-    effects.push({ type: "accident", intersectionId, until: nowMs + EFFECT_MS });       // demand surge behaves like a blockage
-    body.anomalies = [{ key: `${run}-cong`, intersectionId, laneId: "N1", cameraId: camFor(intersectionId), type: "CONGESTION", rule: "robust_z",
-      severity: "MEDIUM", detectedAt: at, details: { z: 5.1, density: 0.9, demo: true } }];
   }
   return { sim: { ...sim, seq: body.seq, state: { ...sim.state, effects } }, body };
 }
@@ -100,6 +107,7 @@ export async function tick(sim, { traffic, intersectionIds, nowMs, rand = create
     const it = its[id] || newIntersection(id, nowMs, rand, sim.profile);
     it.profile = sim.profile;
     it.blocked = activeEffect(effects, "accident", id, nowMs);
+    it.dropped = activeEffect(effects, "drop", id, nowMs);
     const failed = activeEffect(effects, "camera_failure", id, nowMs);
     const body = buildEnvelope(it, { nowMs, seq: seq + 1, bootId: sim.runId, rand, signals: !inCorridor.has(id), workerId: WORKER_ID, lookaheadMs: LOOKAHEAD_MS });
     its[id] = it;
