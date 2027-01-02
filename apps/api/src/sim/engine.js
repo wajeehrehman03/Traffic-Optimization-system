@@ -64,7 +64,10 @@ export function control(sim, action, { profile, minutes, uid, nowMs }) {
 }
 
 // One-off scenario: returns the updated record and the ingest envelope that starts it.
-export function scenario(sim, type, { intersectionId, nowMs, run = randomUUID().slice(0, 8) }) {
+// An emergency may carry the detector's own label and confidence from a demo clip (KAN-207: raised from a confirmed
+// detection on Camera monitoring); without them the scripted ambulance is used.
+const EMERGENCY_LABELS = ["ambulance", "fire engine", "police vehicle"];
+export function scenario(sim, type, { intersectionId, nowMs, run = randomUUID().slice(0, 8), label, confidence }) {
   if (sim?.status !== "RUNNING" && sim?.status !== "PAUSED") return { error: "simulation_not_running" };
   if (!SCENARIOS.includes(type)) return { error: "invalid_scenario" };
   if (!/^INT-\d{3}$/.test(intersectionId || "")) return { error: "invalid_intersection" };
@@ -72,8 +75,10 @@ export function scenario(sim, type, { intersectionId, nowMs, run = randomUUID().
   const body = { workerId: WORKER_ID, bootId: sim.runId, seq: (sim.seq || 0) + 1 };
   const effects = [...(sim.state?.effects || [])];
   if (type === "emergency") {
+    if (label !== undefined && !EMERGENCY_LABELS.includes(label)) return { error: "invalid_label" };
+    if (confidence !== undefined && !(typeof confidence === "number" && confidence >= 0 && confidence <= 1)) return { error: "invalid_confidence" };
     body.emergencies = [{ key: `${run}-amb`, cameraId: camFor(intersectionId), intersectionId, approach: "W", laneId: "W1",
-      label: "ambulance", confidence: 0.84, detectedAt: at }];
+      label: label ?? "ambulance", confidence: confidence ?? 0.84, detectedAt: at }];
   } else if (ANOMALY_SCENARIOS[type]) {
     const a = ANOMALY_SCENARIOS[type];
     if (a.effect) effects.push({ type: a.effect, intersectionId, until: nowMs + EFFECT_MS });

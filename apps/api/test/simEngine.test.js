@@ -78,6 +78,13 @@ describe("simulation ticks", () => {
     expect(named(traffic.calls, "updateCameraStatus").map((c) => c.slice(1))).toContainEqual(expect.arrayContaining([expect.objectContaining({ id: "CAM-002-N", status: "ACTIVE" })]));
   });
 
+  test("an emergency can carry the detector's label and confidence from a demo clip (KAN-207)", () => {
+    const e = scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, run: "r", label: "fire engine", confidence: 0.67 }).body.emergencies[0];
+    expect(e).toMatchObject({ label: "fire engine", confidence: 0.67, cameraId: "CAM-007-N" });
+    expect(scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, label: "taxi" }).error).toBe("invalid_label");
+    expect(scenario(running(), "emergency", { intersectionId: "INT-007", nowMs: T0, confidence: 1.5 }).error).toBe("invalid_confidence");
+  });
+
   test("scenarios need a running simulation and a valid junction", () => {
     expect(scenario(emptySimulation(), "accident", { intersectionId: "INT-001", nowMs: T0 }).error).toBe("simulation_not_running");
     expect(scenario(running(), "flood", { intersectionId: "INT-001", nowMs: T0 }).error).toBe("invalid_scenario");
