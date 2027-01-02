@@ -45,5 +45,7 @@ test("emergency tracks are confirmed as in the worker: N consecutive frames at o
   expect([...confirmedEmergencies(clip, { threshold: 0.4, frames: 3 })]).toEqual([[7, 2]]);
   expect(statsAt(clip, 3).emergencyInFrame).toBe(false);
   expect(statsAt(clip, 4).emergencyInFrame).toBe(true);
+  expect(statsAt(clip, 4).emergency).toMatchObject({ track: 7, conf: 80 });            // what KAN-207 raises
+  expect(statsAt(clip, 3).emergency).toBeNull();
   expect(confirmedEmergencies(null).size).toBe(0);
 });

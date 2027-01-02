@@ -79,6 +79,8 @@ export function statsAt(data, index, emergencyRule) {
     activeTracks: now.filter((d) => d.track >= 0).length,
     meanConfidence: now.length ? Math.round(now.reduce((a, d) => a + d.conf, 0) / now.length) : null,
     emergencyInFrame: now.some((d) => isConfirmed(confirmed, d, index)),
+    // the most confident confirmed emergency box in this frame (KAN-207: raised as an alert from Camera monitoring)
+    emergency: now.filter((d) => isConfirmed(confirmed, d, index)).sort((a, b) => b.conf - a.conf)[0] || null,
     emergencyCandidates: now.filter((d) => d.group === "emergency" && !isConfirmed(confirmed, d, index)).length,
     uniqueSoFar: seen.size,
     perGroup,

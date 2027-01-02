@@ -5,6 +5,7 @@ import { useTrafficData } from "../map/useTrafficData.js";
 import LivePreview from "../preview/LivePreview.jsx";
 import { Badge, Card, EmptyState, PageHeader, inputClass, trafficLevel } from "../ui/index.jsx";
 import CameraPlayer, { useDetections, useEmergencyRule } from "./CameraPlayer.jsx";
+import RaiseEmergency from "./RaiseEmergency.jsx";
 import { CLASS_STYLE, GROUPS, statsAt } from "./overlay.js";
 
 const millis = (t) => (typeof t === "number" ? t : t?.toMillis?.() ?? (typeof t === "string" ? Date.parse(t) : null));
@@ -49,7 +50,7 @@ function Row({ label, children }) {
 }
 
 // Live analytics for the selected clip, following playback (values derived from the model's detections).
-function AnalyticsPanel({ detections, frame, emergencyRule }) {
+function AnalyticsPanel({ camera, detections, frame, emergencyRule }) {
   const s = statsAt(detections, frame, emergencyRule);
   if (!detections) return <Card title="AI video analytics"><EmptyState icon={Cpu} title="No detections for this feed">This camera has no precomputed model output.</EmptyState></Card>;
   const max = Math.max(1, ...GROUPS.map((g) => s.perGroup[g]));
@@ -75,6 +76,7 @@ function AnalyticsPanel({ detections, frame, emergencyRule }) {
         ))}
       </div>
       {s.emergencyInFrame && <p className="mt-3 flex items-center gap-2 rounded-lg border border-crit/40 bg-crit/10 px-3 py-2 text-sm text-crit"><Siren size={15} aria-hidden />Emergency vehicle in frame</p>}
+      {s.emergencyInFrame && <RaiseEmergency camera={camera} detection={s.emergency} />}
       {!s.emergencyInFrame && s.emergencyCandidates > 0 && (
         <p className="mt-3 text-xs text-ink-faint">{s.emergencyCandidates} emergency-class {s.emergencyCandidates === 1 ? "box" : "boxes"} (dashed) not confirmed - confirmation needs at least {Math.round((emergencyRule?.threshold ?? 0.5) * 100)} % for {emergencyRule?.frames ?? 3} frames in a row (EV-03 rule)</p>
       )}
@@ -220,7 +222,7 @@ export default function ControlRoomPage() {
                 <Row label="Last updated"><span className="flex items-center gap-1.5"><Activity size={13} className="text-ok" aria-hidden />{ago(millis(state?.updatedAt), now)}</span></Row>
               </dl>
             </Card>
-            <AnalyticsPanel detections={detections} frame={frame} emergencyRule={emergencyRule} />
+            <AnalyticsPanel camera={selected} detections={detections} frame={frame} emergencyRule={emergencyRule} />
           </div>
         </div>
       ) : (
