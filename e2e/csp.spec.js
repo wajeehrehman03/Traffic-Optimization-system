@@ -11,10 +11,11 @@ test("no CSP violations on any dashboard page", async ({ page }) => {
     document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
   });
   const violations = new Set();
-  for (const path of ["/", "/alerts", "/reports", "/signals", "/cameras", "/users", "/settings", "/green-limits", "/intersections/INT-007"]) {
+  for (const path of ["/", "/map", "/monitoring", "/alerts", "/reports", "/model", "/signals", "/simulation", "/cameras", "/users", "/health",
+    "/settings", "/green-limits", "/intersections/INT-007"]) {
     await page.goto(path);
     await expect(page.getByRole("link", { name: "City map" })).toBeVisible();
-    if (path.startsWith("/intersections")) await page.getByRole("button", { name: /Camera view N/ }).click();
+    if (path === "/monitoring") await page.getByRole("button", { name: /^Open CAM-/ }).first().click();   // single view + overlay
     await page.waitForTimeout(3_000);
     for (const v of await page.evaluate(() => window.__csp)) violations.add(`${path}: ${v}`);
   }
