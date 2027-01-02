@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { Bell, Camera, Cctv, FileBarChart2, FlaskConical, Gauge, LayoutDashboard, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
+import { Bell, BrainCircuit, Camera, Cctv, FileBarChart2, FlaskConical, Gauge, LayoutDashboard, LogOut, Map, Menu, Settings, ShieldCheck, TrafficCone, Users, X } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
 import EmergencyAlerts from "../emergency/EmergencyAlerts.jsx";
 import { Badge } from "../ui/index.jsx";
@@ -18,6 +18,7 @@ export const NAV = [
   ] },
   { group: "Analytics", items: [
     { to: "/reports", label: "Reports", icon: FileBarChart2, roles: ALL },
+    { to: "/model", label: "Model performance", icon: BrainCircuit, roles: ALL },
   ] },
   { group: "Administration", items: [
     { to: "/simulation", label: "Demo Mode", icon: FlaskConical, roles: ["ADMIN", "OPERATOR"] },

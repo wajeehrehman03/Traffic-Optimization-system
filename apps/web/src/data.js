@@ -22,6 +22,8 @@ const errorCode = (err) => err?.errors?.[0]?.errorType || err?.name || err?.mess
 // predicate), sort, limit. Use `where` for status lists: a record whose update no longer matches an AppSync filter
 // is never sent, so it would stay in the list (e.g. a resolved alert).
 export function watch(model, { filter, where, sort, limit } = {}, onData, onError) {
+  // A model missing from the client config (outputs older than the backend) must not take the whole page down.
+  if (!models()?.[model]) { onError?.("model_unavailable"); return () => {}; }
   const sub = models()[model].observeQuery(filter ? { filter } : {}).subscribe({
     next: ({ items }) => {
       let rows = items.map((i) => decodeItem(model, i));

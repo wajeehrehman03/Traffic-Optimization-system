@@ -16,6 +16,7 @@ import ControlRoomPage from "./camera/ControlRoomPage.jsx";
 import { ToastProvider } from "./ui/index.jsx";
 import SimulationPage from "./pages/SimulationPage.jsx";
 import OverviewPage from "./pages/OverviewPage.jsx";
+import ModelPerformancePage from "./pages/ModelPerformancePage.jsx";
 
 function Home() {
   const { profile } = useAuth();
@@ -35,6 +36,7 @@ export function AppRoutes() {
       <Route path="/simulation" element={<RequireAuth roles={["ADMIN", "OPERATOR"]}><Shell><SimulationPage /></Shell></RequireAuth>} />
       <Route path="/signals" element={<RequireAuth><Shell><SignalAuditPage /></Shell></RequireAuth>} />
       <Route path="/alerts" element={<RequireAuth><Shell><AlertsPage /></Shell></RequireAuth>} />
+      <Route path="/model" element={<RequireAuth><Shell><ModelPerformancePage /></Shell></RequireAuth>} />
       <Route path="/reports" element={<RequireAuth><Shell><ReportsPage /></Shell></RequireAuth>} />
       <Route path="/users" element={<RequireAuth roles={["ADMIN"]}><Shell><UsersPage /></Shell></RequireAuth>} />
       <Route path="/settings" element={<RequireAuth roles={["ADMIN"]}><Shell><SettingsPage /></Shell></RequireAuth>} />
