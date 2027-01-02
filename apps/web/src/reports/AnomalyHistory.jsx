@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiFetch } from "../api.js";
+import { TYPE_LABEL } from "../alerts/AnomalyAlerts.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { download } from "./exporters.js";
 import IntersectionOptions from "./IntersectionOptions.jsx";
@@ -7,7 +8,7 @@ import IntersectionOptions from "./IntersectionOptions.jsx";
 import { API_BASE as BASE } from "../data.js";
 const PKT_MS = 5 * 3_600_000;
 const DAY_MS = 86_400_000;
-const TYPES = { CONGESTION: "Congestion", BREAKDOWN: "Breakdown", ACCIDENT: "Suspected accident", DATA_QUALITY: "Camera / data problem" };
+const TYPES = TYPE_LABEL;                  // all eight anomaly types (KAN-203)
 const fmt = (iso) => (iso ? new Date(Date.parse(iso) + PKT_MS).toISOString().replace("T", " ").slice(0, 16) : "-");
 
 // Calendar days in Pakistan time (UTC+5) -> UTC range [from 00:00, day after `to` 00:00).
