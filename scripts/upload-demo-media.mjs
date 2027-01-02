@@ -1,0 +1,72 @@
+// Uploads the demo traffic clips and their precomputed detections to the Amplify Storage bucket (KAN-180) and points
+// each demo camera at its clip. Runs with the account owner's AWS credentials (aws login), never in CI.
+//
+//   node scripts/upload-demo-media.mjs --media <dir with *.mp4 and detections/*.detections.json> [--assign] [--dry-run]
+//
+// Bucket and region come from amplify_outputs.json (npx ampx generate outputs --app-id <id> --branch main).
+// --assign sets Camera.demoVideo = "demo/videos/<clip>" for the demo cameras in the order of --clips (or all clips);
+// --api-id <AppSync API id> picks the backend when the account has several Amplify branches.
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, join } from "node:path";
+
+const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
+const has = (k) => process.argv.includes(k);
+
+export function planUploads(mediaDir, clips) {
+  const names = clips?.length ? clips : readdirSync(mediaDir).filter((f) => f.endsWith(".mp4")).sort();
+  return names.flatMap((clip) => {
+    const stem = basename(clip, ".mp4");
+    const det = join(mediaDir, "detections", `${stem}.detections.json`);
+    return [
+      { file: join(mediaDir, clip), key: `demo/videos/${clip}`, type: "video/mp4" },
+      ...(existsSync(det) ? [{ file: det, key: `demo/detections/${stem}.detections.json`, type: "application/json" }] : []),
+    ];
+  });
+}
+
+// Demo cameras get clips round-robin (cameras sorted by id), so neighbouring junctions show different footage.
+export function assignClips(cameraIds, clipKeys) {
+  return [...cameraIds].sort().map((id, k) => ({ id, demoVideo: clipKeys[k % clipKeys.length] }));
+}
+
+async function main() {
+  const media = arg("--media");
+  if (!media) throw new Error("--media <dir> is required");
+  const clips = arg("--clips")?.split(",");
+  const outputs = JSON.parse(readFileSync(arg("--outputs", "amplify_outputs.json"), "utf-8"));
+  const { bucket_name: bucket, aws_region: region } = outputs.storage;
+  const uploads = planUploads(media, clips);
+  console.log(`bucket ${bucket} (${region}): ${uploads.length} objects${has("--dry-run") ? " (dry run)" : ""}`);
+
+  const { S3Client, PutObjectCommand } = await import("@aws-sdk/client-s3");
+  const s3 = new S3Client({ region, forcePathStyle: true });
+  for (const u of uploads) {
+    console.log(`  ${u.key}`);
+    if (!has("--dry-run")) {
+      await s3.send(new PutObjectCommand({ Bucket: bucket, Key: u.key, Body: readFileSync(u.file), ContentType: u.type,
+        CacheControl: "public, max-age=86400" }));
+    }
+  }
+
+  if (has("--assign")) {
+    const { DynamoDBClient, ScanCommand, UpdateItemCommand, ListTablesCommand } = await import("@aws-sdk/client-dynamodb");
+    const ddb = new DynamoDBClient({ region });
+    // Camera table of the target backend: --api-id, or the only Amplify Camera table in the account.
+    const tables = (await ddb.send(new ListTablesCommand({}))).TableNames.filter((t) => /^Camera-[a-z0-9]+-NONE$/.test(t));
+    const apiId = arg("--api-id");
+    const table = apiId ? `Camera-${apiId}-NONE` : tables.length === 1 ? tables[0] : null;
+    if (!table) throw new Error(`several Camera tables (${tables.join(", ")}): pass --api-id`);
+    const items = (await ddb.send(new ScanCommand({ TableName: table, ProjectionExpression: "id, scheme" }))).Items;
+    const demo = items.filter((i) => i.scheme?.S === "demo").map((i) => i.id.S);
+    const keys = uploads.filter((u) => u.type === "video/mp4").map((u) => u.key);
+    for (const { id, demoVideo } of assignClips(demo, keys)) {
+      console.log(`  ${id} -> ${demoVideo}`);
+      if (!has("--dry-run")) {
+        await ddb.send(new UpdateItemCommand({ TableName: table, Key: { id: { S: id } }, UpdateExpression: "SET demoVideo = :v, updatedAt = :t",
+          ExpressionAttributeValues: { ":v": { S: demoVideo }, ":t": { S: new Date().toISOString() } } }));
+      }
+    }
+  }
+}
+
+if (process.argv[1]?.endsWith("upload-demo-media.mjs")) await main();
