@@ -38,7 +38,8 @@ function DemoIndicator({ role }) {
   const sim = useSimulation();
   if (!sim || sim.status === "STOPPED") return null;
   const label = `Demo Mode · ${sim.status === "RUNNING" ? "simulated traffic" : "paused"}`;
-  const badge = <Badge tone="demo" dot>{label}</Badge>;
+  // Short label on phones so the header (Demo Mode, bell, role, sign out) fits in 360 px (KAN-202).
+  const badge = <Badge tone="demo" dot title={label}><span className="sm:hidden">Demo</span><span className="hidden sm:inline">{label}</span></Badge>;
   return ["ADMIN", "OPERATOR"].includes(role) ? <Link to="/simulation" title="Open Demo Mode controls">{badge}</Link> : badge;
 }
 
@@ -115,7 +116,7 @@ export default function AppShell({ children }) {
             <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-1.5 text-ink-muted hover:bg-raised lg:hidden"><Menu size={20} /></button>
             <div className="lg:hidden"><Brand /></div>
           </div>
-          <div className="flex items-center gap-3 text-sm">
+          <div className="flex items-center gap-2 text-sm sm:gap-3">
             <DemoIndicator role={profile.role} />
             <NotificationBell user={profile.email} />
             <div className="hidden text-right leading-tight sm:block">
@@ -123,8 +124,8 @@ export default function AppShell({ children }) {
               <p className="text-xs text-ink-faint">{profile.email}</p>
             </div>
             <Badge tone={ROLE_TONE[profile.role]}>{profile.role}</Badge>
-            <button onClick={signOut} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-ink-muted hover:bg-raised hover:text-ink">
-              <LogOut size={15} aria-hidden />Sign out
+            <button onClick={signOut} aria-label="Sign out" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-ink-muted hover:bg-raised hover:text-ink sm:px-2.5">
+              <LogOut size={15} aria-hidden /><span className="hidden sm:inline">Sign out</span>
             </button>
           </div>
         </header>
