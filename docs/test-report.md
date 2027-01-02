@@ -82,7 +82,7 @@ Target: production on AWS Amplify (`main`, https://main.d2l5uhpki316tz.amplifyap
 |---|---|
 | API smoke test (`scripts/smoke-api.mjs`, Cognito sign-in per role) | 36/36 |
 | Browser checks C1-C25 + TID20 PNG export (`e2e/checks.spec.js`) | all pass (C10, C11 updated for the new signal view and camera player) |
-| CSP check over 14 pages incl. camera monitoring with overlays (`e2e/csp.spec.js`) | 0 violations - policy is enforced |
+| CSP check over 14 pages incl. camera monitoring with overlays (`e2e/csp.spec.js`) | 0 violations. Re-run 2 Jan 2027 (KAN-200): the production site was found to send no security headers (Amplify ignores `customHeaders` in `amplify.yml`), so the earlier 0 only meant "no policy". After the fix the policy was enforced on a local build with the live backend (0 violations) and the test now also checks the headers |
 | Unit tests | API 197, web 111, shared and worker suites green in CI |
 | Emergency flow end to end (Demo Mode) | detection -> route confirmed -> EMERGENCY greens on the route -> ACTIVE -> RELEASED after 45 s |
 
@@ -98,5 +98,6 @@ Defects found and fixed during this work (each with a test):
 | A backend model missing from the client config blanked the app | `watch` degrades gracefully (KAN-176) |
 | Simulator deploy rejected (timeout >= schedule) | timeout below the schedule (#68) |
 | Demo media blocked (bucket DNS on the demo laptop, build role without S3 read) | media served from the site; read-only policy for the build role |
+| Security headers (CSP, X-Frame-Options, ...) never sent by Amplify Hosting | headers moved to `customHttp.yml`; `e2e/csp.spec.js` asserts them (KAN-200) |
 | Demo traffic indistinguishable from camera data in aggregates | hourly `source`, daily `demoHours`, export data-source line (KAN-187/188) |
 | Map and cards used different congestion thresholds | one shared four-level scale (KAN-195) |
