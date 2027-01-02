@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getOne } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { useMediaUrl } from "../media.js";
+import { PLAYBACK_RATE, useMediaUrl } from "../media.js";
 
 export const POLL_MS = 1_000;        // preview frames exceed the AppSync subscription size, so they are polled
 export const RENEW_MS = 30_000;      // renew the 60 s preview request while the component is open
@@ -40,7 +40,8 @@ export function DemoVideo({ src, cameraId, reason = "Demo video - stock footage,
   return (
     <figure className="space-y-1">
       <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-canvas border border-line">
-        <video src={url || undefined} autoPlay muted loop playsInline aria-label={`Demo video for ${cameraId}`} className="h-full w-full object-cover" />
+        <video src={url || undefined} autoPlay muted loop playsInline aria-label={`Demo video for ${cameraId}`} className="h-full w-full object-cover"
+          onLoadedMetadata={(e) => { e.currentTarget.playbackRate = PLAYBACK_RATE; }} />
         <span className="absolute left-2 top-2 rounded bg-demo/90 text-canvas px-1.5 text-[10px] uppercase tracking-wide">Demo video</span>
       </div>
       <figcaption className="text-xs text-ink-muted">{cameraId} · {reason}</figcaption>

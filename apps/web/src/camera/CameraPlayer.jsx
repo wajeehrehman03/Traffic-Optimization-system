@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera as CameraIcon, Eye, EyeOff, Maximize2, Pause, Play, ZoomIn, ZoomOut } from "lucide-react";
-import { detectionsKey, mediaUrl, useMediaUrl } from "../media.js";
+import { detectionsKey, mediaUrl, useMediaUrl, PLAYBACK_RATE } from "../media.js";
 import { drawOverlay, frameAt } from "./overlay.js";
 
 // Loads the precomputed detections that belong to a stored clip (null while loading or when none exist).
@@ -17,6 +17,7 @@ export function useDetections(videoKey) {
 }
 
 const ZOOMS = [1, 1.5, 2, 3];
+
 
 // CCTV-style player for a demo camera (KAN-189/190): looping muted clip, AI overlay synced to the frame the model
 // processed, play/pause, digital zoom, snapshot (video + overlay as PNG) and fullscreen. `onFrame(index)` reports
@@ -100,6 +101,7 @@ export default function CameraPlayer({ camera, detections, overlay = true, onTog
       <div className="absolute inset-0 origin-center transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
         {url && (
           <video ref={video} src={url} autoPlay muted loop playsInline aria-label={`Camera feed ${camera.id}`}
+            onLoadedMetadata={(e) => { e.currentTarget.playbackRate = PLAYBACK_RATE; }}
             className="h-full w-full object-fill" />
         )}
         <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
