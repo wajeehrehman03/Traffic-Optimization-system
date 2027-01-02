@@ -1,66 +1,100 @@
 # Testing the deployed system
 
-Dashboard: **https://main.d2l5uhpki316tz.amplifyapp.com** (Chrome, Edge or Firefox). API health: https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api/health
+Dashboard: **https://main.d2l5uhpki316tz.amplifyapp.com** (Chrome). API health:
+https://vci5btcqyvw7idvegkqpuk7jza0kcndy.lambda-url.ap-southeast-2.on.aws/api/health
 
 Test accounts exist for each role (ADMIN, OPERATOR, REPORTER). Their passwords are kept outside the repository
-and are given to testers directly; never commit or post them.
+(`~/tos-secrets/test-accounts-aws.txt`) and given to testers directly; never commit or post them.
 
-Live traffic data appears only while an inference worker is running: either the laptop
-(`worker/scripts/run-local.ps1`) or the Colab notebook (`worker/colab/tos_worker_colab.ipynb`, see below). Both feed
-intersection **INT-001** with the demo clip and drive its simulated SUMO signals. INT-001 also has 28 days of
-synthetic history (`seed-history`) for the reports.
+Live data for all 20 junctions comes from **Demo Mode** (simulated, labelled) or from an inference worker on
+INT-001 (`worker/scripts/run-local.ps1`, or the Colab notebook below). The reports have 90 days of labelled demo
+history. Automated equivalents: `npm run test:e2e` (C1-C25, CSP) and `node scripts/smoke-api.mjs`.
+
+## Workflow 0 - Start Demo Mode (ADMIN)
+
+| Step | Expected |
+|---|---|
+| Demo Mode > Peak hour, 60 minutes > Start | Status RUNNING with the end time; header shows "Demo Mode - simulated traffic"; within a minute every junction on the map is coloured |
 
 ## Workflow 1 - Sign-in and roles (DM-04)
 
 | Step | Expected |
 |---|---|
-| Open the dashboard, sign in as REPORTER | City map opens; menu shows City map, Alerts, Signal log, Reports only |
-| Sign out, sign in as OPERATOR | Same menu; intersection pages show the manual override panel |
-| Sign out, sign in as ADMIN | Extra menu items: Cameras, Green limits, Settings |
 | Sign in with a wrong password | "Invalid credentials", no access |
+| Sign in as REPORTER | Overview opens; sidebar: Overview, City map, Alerts, Signal log, Reports, Model performance (no Camera monitoring, no Demo Mode, no administration) |
+| Sign in as OPERATOR | Adds Camera monitoring and Demo Mode; intersection pages show the manual override panel |
+| Sign in as ADMIN | Adds Cameras, Green limits, Users, System health, Settings |
+| Reload the page, then Sign out | Still signed in after reload; Sign out returns to the login page |
 
-## Workflow 2 - Live map and intersection (DM-01, DM-02, VD-04) - worker running
-
-| Step | Expected |
-|---|---|
-| City map | 6 intersections in Johar Town coloured green / amber / red by density; INT-001 updates every few seconds |
-| Click INT-001 | Lane densities, vehicle counts by class, current signal phase and remaining time |
-| As OPERATOR / ADMIN, open the camera preview | Annotated frames from the demo clip (refresh about every 2 s) |
-
-## Workflow 3 - Signal control and manual override (SC-01..SC-04, DM-03) - worker running
+## Workflow 2 - Overview and city map (DM-01, DM-02)
 
 | Step | Expected |
 |---|---|
-| Signal log | Phase changes of INT-001 with source ADAPTIVE, green time and reason |
-| As OPERATOR on INT-001: Override, choose a phase and duration (e.g. EW, 60 s), confirm | Within a few seconds the phase changes after 3 s yellow + 2 s all-red; log entry with source MANUAL and your name |
-| Release now (or wait for the timer) | Adaptive control resumes; log shows the release |
-| As ADMIN: Green limits | Change min / max green for an intersection, Save; used from the next cycle |
+| Overview | 12 key indicators and charts fill in; hover shows values; staff see three camera previews with overlays |
+| City map, Area = Gulberg | Map zooms to Gulberg; camera icons and NS / EW signal chips appear |
+| Click Liberty Chowk | Side panel: signals, vehicles by type, lane densities, camera preview (staff) |
+| Layer control | Cameras, signal phases, incidents and emergency routes switch on and off |
 
-## Workflow 4 - Alerts (EV-01, EV-02, AD-01, AD-02)
-
-| Step | Expected |
-|---|---|
-| Alerts page | Two sections: Emergency vehicles and Traffic alerts (open alerts, live) |
-| When a traffic alert appears (congestion, breakdown, camera/data problem) | As OPERATOR: Acknowledge, then Resolve; a second browser signed in as another user sees the change immediately |
-| Emergency vehicles | Appear only when the detector confirms an ambulance / fire engine / police vehicle over 3 frames. The pretrained small model rarely recognises them in the demo clip, so this section may stay empty (documented limitation, TID21) |
-
-## Workflow 5 - Reports (HR-01, HR-02, HR-03, AD-03)
+## Workflow 3 - Camera monitoring and AI overlay (VD-01..VD-04)
 
 | Step | Expected |
 |---|---|
-| Reports > Hourly traffic report, INT-001, Last 7 days | Hourly chart, totals per class, busiest hour; Export PNG / CSV download |
-| Peak-hour heat map, INT-001, Last 4 weeks | 7 x 24 grid (Mon-Sun x 00-23), busiest hour shown, hover a cell for its value, Table view below |
-| As ADMIN or REPORTER: Export report, Daily traffic, INT-001, last 30 days, PDF > Download | PDF with title, range, summary, bar chart and a table of 30 days; repeat with CSV |
-| Try Hourly traffic for 60 days | Error "choose at most 31 days for this report" |
-| As OPERATOR | The Export report panel is not shown (exports are for ADMIN and REPORTER) |
-| Anomaly history: All intersections, last 7 days, Search | Past alerts with status and resolved time; Export CSV contains the same rows |
+| Camera monitoring (OPERATOR) | Grid of demo feeds (South Asian junction clips, "Demo feed"); layouts 1 / 4 / 9; search "Kalma"; area and status filters |
+| Open a camera | Clip plays at 0.6x; boxes with class, confidence and track id follow the vehicles; dashed counting line |
+| Pause, zoom, snapshot, fullscreen, eye button | Each works; snapshot downloads a PNG with the overlay; eye hides / shows the overlay |
+| Analytics panel | Vehicles in frame, unique vehicles by class and crossings change with playback; inference time labelled as measured offline |
+| Dhaka rickshaw feed | A CNG auto-rickshaw is reported as "police vehicle": dashed "?" box until it meets the Settings rule, then "Emergency vehicle in frame" (documented model false positive) |
 
-## Workflow 6 - Administration (VD-01, EV-03)
+## Workflow 4 - Signals and manual override (SC-01..SC-04, DM-03)
 
 | Step | Expected |
 |---|---|
-| As ADMIN: Cameras | CAM-001-N listed with status ACTIVE while the worker runs; Register camera form (RTSP host only, credentials stay on the worker) |
-| Settings | Change the emergency confidence threshold (e.g. 0.50 -> 0.60), Save; change is applied and audited |
+| City map > Liberty Chowk > Open detail view | Animated signal heads, countdown, mode, recommended vs current green, optimisation history, SUMO comparison |
+| As OPERATOR: Override NS, 1 minute, reason > Override > Cancel | Nothing is sent |
+| Override again > Confirm | Within about 10 s NS turns green (after 3 s yellow + 2 s all-red), mode "Manual override"; yellow bar in the history; signal log entry with source MANUAL and your name |
+| Release now (or wait) | Adaptive control resumes; the release is logged |
+| As ADMIN: Green limits | Change min / max green, Save; used from the next cycle |
+
+## Workflow 5 - Emergency priority (EV-01..EV-03)
+
+| Step | Expected |
+|---|---|
+| Demo Mode > Akbar Chowk > Emergency vehicle | Red ambulance banner on every page |
+| Choose route > INT-001, INT-002, INT-003 > Confirm route and start corridor | Corridor ACTIVE: blue route on the map, junctions on "Emergency corridor" green |
+| Wait about 45 s | Corridor RELEASED; junctions return to adaptive control |
+| Trigger another emergency > Reject (false detection) | Banner disappears; the event is recorded as rejected |
+
+## Workflow 6 - Incidents (AD-01, AD-02)
+
+| Step | Expected |
+|---|---|
+| Demo Mode > Liberty Chowk > Road blockage (also accident, wrong-way, camera failure) | Incident appears live on Alerts; blockage marker on the map |
+| Click the incident | Detail, description, camera view, evidence, history |
+| Add a note > Acknowledge > Resolve | Leaves the open list; a second browser sees the change at once; history shows who and when |
+| Camera failure | The camera goes offline and the junction turns grey for 5 minutes, with a data-quality alert |
+
+## Workflow 7 - Reports (HR-01, HR-02, HR-03, AD-03)
+
+| Step | Expected |
+|---|---|
+| Reports > Last 7 days | Hourly chart with tooltips; Export PNG and Export CSV download |
+| Last 90 days | Daily trend, weekday pattern, peak hours, incident counts, share of demo data |
+| Yesterday, Custom range | Ranges apply |
+| Heat map | 7 x 24 grid with tooltips; Table view |
+| As REPORTER: Export report > Daily, PDF > Download | PDF with summary, chart, table and a line stating that it includes simulated demo data; repeat with CSV |
+| Export report > Hourly traffic for 60 days | Error "choose at most 31 days for this report" |
+| As OPERATOR | No Export report panel |
+| Anomaly history > Search > Export CSV | CSV contains the same rows |
+
+## Workflow 8 - Model performance and administration
+
+| Step | Expected |
+|---|---|
+| Model performance, switch 11S / 11L | Per-class precision / recall / F1 / AP50, confusion matrix, speed table; mAP50-95 "Not measured" |
+| Users (ADMIN) | Create a user (form validation), change a role, disable; own account cannot be disabled |
+| Settings | Invalid threshold rejected; a valid one saves and is logged |
+| System health | Services green, camera heartbeats, data freshness; activity log lists the override, route and incident actions from the workflows above |
+| Demo Mode > Stop | Status STOPPED; junctions turn grey after 90 s |
 
 ## Running the worker on Google Colab
 
