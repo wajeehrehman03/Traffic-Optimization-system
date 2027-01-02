@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { AnomalyList } from "./AnomalyAlerts.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const alerts = [
   { id: "a1", status: "ACTIVE", severity: "HIGH", type: "BREAKDOWN", rule: "stationary_vehicle", intersectionName: "Akbar Chowk", laneId: "N1",

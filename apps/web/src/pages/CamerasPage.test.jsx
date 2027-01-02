@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { CamerasView } from "./CamerasPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk" }];
 const cameras = [{ id: "CAM-001-N", intersectionId: "INT-001", approach: "N", rtspHost: "10.0.5.21/stream1", status: "ACTIVE", calibration: { status: "UNCALIBRATED" } }];

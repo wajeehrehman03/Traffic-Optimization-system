@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { byId, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 
@@ -8,9 +7,9 @@ const STATUS_STYLE = {
   ACTIVE: "text-green-400", PENDING: "text-amber-300", OFFLINE: "text-red-400", UNCALIBRATED: "text-sky-300",
 };
 
-function useCollection(name) {
+function useCollection(model) {
   const [docs, setDocs] = useState([]);
-  useEffect(() => onSnapshot(collection(db, name), (snap) => setDocs(snap.docs.map((d) => ({ id: d.id, ...d.data() })))), [name]);
+  useEffect(() => watch(model, { sort: byId }, setDocs), [model]);
   return docs;
 }
 
@@ -78,8 +77,8 @@ export function CamerasView({ cameras, intersections, onRegister }) {
 
 export default function CamerasPage() {
   const { getToken } = useAuth();
-  const cameras = useCollection("cameras");
-  const intersections = useCollection("intersections");
+  const cameras = useCollection("Camera");
+  const intersections = useCollection("Intersection");
   const register = async (body) => apiFetch("/admin/cameras", { method: "POST", token: await getToken(), body });
   return <CamerasView cameras={cameras} intersections={intersections} onRegister={register} />;
 }

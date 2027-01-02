@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HeatMapView, RAMP, binColour } from "./HeatMap.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk" }, { id: "INT-002", name: "Kalma Chowk" }];
 const empty = () => Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ mean: null, n: 0 })));

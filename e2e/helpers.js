@@ -7,14 +7,14 @@ import { expect } from "@playwright/test";
 
 const SECRETS = process.env.TOS_SECRETS || join(homedir(), "tos-secrets");
 export const API = process.env.API_BASE_URL || "https://tos-api.vercel.app/api";
-// Signed-in browser state per role (incl. Firebase's IndexedDB session), written by auth.setup.js, git-ignored.
+// Signed-in browser state per role (Firebase IndexedDB / Amplify localStorage session), written by auth.setup.js, git-ignored.
 export const authFile = (role) => join(import.meta.dirname, ".auth", `${role.toLowerCase()}.json`);
 
 let accounts;
 export function account(role) {
   if (!accounts) {
     accounts = {};
-    for (const line of readFileSync(join(SECRETS, "test-accounts.txt"), "utf-8").split(/\r?\n/)) {
+    for (const line of readFileSync(join(SECRETS, process.env.TOS_ACCOUNTS || "test-accounts.txt"), "utf-8").split(/\r?\n/)) {
       const m = /^(ADMIN|OPERATOR|REPORTER)\s+(\S+@\S+)\s+(\S+)\s*$/.exec(line.trim());
       if (m) accounts[m[1]] = { email: m[2], password: m[3] };
     }

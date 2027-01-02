@@ -17,7 +17,9 @@
     "test:integration": "vitest run --config vitest.integration.config.js"
   },
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1200.0",
     "@tos/shared": "^0.1.0",
+    "aws-jwt-verify": "^5.2.1",
     "cors": "^2.8.6",
     "express": "^5.3.0",
     "firebase-admin": "^14.7.0",
@@ -26,6 +28,8 @@
     "serverless-http": "^4.0.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1200.0",
+    "@aws-sdk/lib-dynamodb": "^3.1200.0",
     "firebase": "^13.5.1",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"

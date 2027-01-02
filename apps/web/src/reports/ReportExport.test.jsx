@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ReportExportView, TYPES, exportQuery } from "./ReportExport.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk" }, { id: "INT-002", name: "Kalma Chowk" }];
 const form = { type: "DAILY", format: "pdf", intersectionId: "INT-001", fromDay: "2026-11-01", toDay: "2026-12-30" };

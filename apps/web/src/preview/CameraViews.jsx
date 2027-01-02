@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { watch } from "../data.js";
 import LivePreview from "./LivePreview.jsx";
 
 export function useIntersectionCameras(intersectionId) {
   const [cameras, setCameras] = useState([]);
   useEffect(() => {
     if (!intersectionId) return undefined;
-    const q = query(collection(db, "cameras"), where("intersectionId", "==", intersectionId));
-    return onSnapshot(q, (snap) => setCameras(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), () => setCameras([]));
+    return watch("Camera", { filter: { intersectionId: { eq: intersectionId } } }, setCameras, () => setCameras([]));
   }, [intersectionId]);
   return intersectionId ? cameras : [];
 }

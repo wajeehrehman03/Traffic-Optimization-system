@@ -3,7 +3,6 @@ import HourlyChart, { layoutBars, pkHour } from "./HourlyChart.jsx";
 import { rangeFor } from "./exporters.js";
 import { ReportsView } from "../pages/ReportsPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const row = (iso, vehicles, d = 0.5) => ({ hourStart: iso, vehicles, meanDensity: d, maxQueue: 3,
   classCounts: { car: vehicles - 2, motorcycle: 1, bus: 1, truck: 0, autoRickshaw: 0 } });

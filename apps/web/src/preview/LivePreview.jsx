@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { getOne } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 
+export const POLL_MS = 1_000;        // preview frames exceed the AppSync subscription size, so they are polled
 export const RENEW_MS = 30_000;      // renew the 60 s preview request while the component is open
 export const STALE_AFTER_S = 4;      // TID10: preview age <= 4 s
 export const FALLBACK_AFTER_MS = 8_000;   // real camera without frames: show its demo clip instead
@@ -71,7 +71,14 @@ export function LiveFrames({ cameraId, fallbackVideo }) {
     request("start");
     const renew = setInterval(() => request("start"), RENEW_MS);
     const tick = setInterval(() => setNow(Date.now()), 500);
-    const unsub = onSnapshot(doc(db, "cameraPreviews", cameraId), (snap) => setPreview(snap.data() || null));
+    const poll = setInterval(async () => {
+      try {
+        setPreview(await getOne("CameraPreview", cameraId));
+      } catch {
+        /* keep the last frame */
+      }
+    }, POLL_MS);
+    const unsub = () => clearInterval(poll);
     return () => {
       clearInterval(renew);
       clearInterval(tick);

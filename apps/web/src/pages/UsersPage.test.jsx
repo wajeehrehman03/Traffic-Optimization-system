@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { UsersView, validateNewUser } from "./UsersPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {}, auth: {} }));
 
 const users = [
   { uid: "a1", email: "admin@tos.test", displayName: "Admin", role: "ADMIN", active: true },

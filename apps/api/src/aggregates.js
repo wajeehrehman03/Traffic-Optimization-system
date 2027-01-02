@@ -1,6 +1,20 @@
 // Daily aggregates and heat-map grid (HR-02, Section 6.3 steps 2-3). Local time is Asia/Karachi (UTC+5, no DST).
 const KARACHI_OFFSET_MS = 5 * 3600 * 1000;
 export const DAY_MS = 24 * 3600 * 1000;
+// hourlyAggregates key and fields for a timestamp, in local (Asia/Karachi) time.
+export function localHour(ms) {
+  const d = new Date(ms + KARACHI_OFFSET_MS);
+  const pad = (n) => String(n).padStart(2, "0");
+  const key = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}`;
+  const hourStartMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours()) - KARACHI_OFFSET_MS;
+  return { key, hourStartMs, weekday: d.getUTCDay(), hour: d.getUTCHours() };
+}
+
+export function meanDensity(lanes) {
+  const values = Object.values(lanes).map((l) => l.density ?? l.avgDensity ?? 0);
+  return values.length ? Math.round((values.reduce((s, v) => s + v, 0) / values.length) * 1000) / 1000 : 0;
+}
+
 const CLASSES = ["car", "motorcycle", "bus", "truck", "autoRickshaw"];
 
 // Local calendar day containing `ms`: document key yyyyMMdd and its start as UTC milliseconds.

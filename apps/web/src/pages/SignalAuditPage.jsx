@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { byId, watch, watchLatest } from "../data.js";
 
 export const SOURCES = ["ADAPTIVE", "MANUAL", "EMERGENCY", "FIXED_FALLBACK"];
 const SOURCE_STYLE = { ADAPTIVE: "text-sky-300", MANUAL: "text-amber-300", EMERGENCY: "text-red-400", FIXED_FALLBACK: "text-slate-300" };
@@ -11,16 +10,14 @@ const fmt = (ts) => {
   return ms ? new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Karachi", hour12: false }) : "-";
 };
 
-// Latest signal changes of one intersection, optionally filtered by source (uses the composite indexes).
+// Latest signal changes of one intersection, optionally filtered by source (index intersectionId + ts), refreshed
+// live whenever a new change is recorded.
 export function useSignalEvents(intersectionId, source) {
   const [state, setState] = useState({ events: [], error: null });
   useEffect(() => {
     if (!intersectionId) return undefined;
-    const filters = [where("intersectionId", "==", intersectionId)];
-    if (source) filters.push(where("source", "==", source));
-    const q = query(collection(db, "signalEvents"), ...filters, orderBy("ts", "desc"), limit(PAGE));
-    return onSnapshot(q, (s) => setState({ events: s.docs.map((d) => ({ id: d.id, ...d.data() })), error: null }),
-      (err) => setState({ events: [], error: err.code || "unknown" }));
+    return watchLatest("SignalEvent", "signalEventsByIntersection", { intersectionId }, { limit: PAGE, filter: source ? { source: { eq: source } } : undefined },
+      (events) => setState({ events, error: null }), (code) => setState({ events: [], error: code }));
   }, [intersectionId, source]);
   return state;
 }
@@ -71,8 +68,7 @@ export default function SignalAuditPage() {
   const [intersections, setIntersections] = useState([]);
   const [intersectionId, setIntersectionId] = useState("");
   const [source, setSource] = useState("");
-  useEffect(() => onSnapshot(collection(db, "intersections"), (s) => {
-    const list = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.id.localeCompare(b.id));
+  useEffect(() => watch("Intersection", { sort: byId }, (list) => {
     setIntersections(list);
     setIntersectionId((cur) => cur || list[0]?.id || "");
   }), []);

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SettingsView } from "./SettingsPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 test("shows current values, defaults and who changed them last", () => {
   render(<SettingsView settings={{ emergencyThreshold: 0.6, updatedBy: "admin1", updatedAt: Date.parse("2026-12-30T10:00:00Z") }} onSave={vi.fn()} />);

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { SignalAuditView } from "./SignalAuditPage.jsx";
 
-vi.mock("../firebase.js", () => ({ db: {} }));
 
 const intersections = [{ id: "INT-001", name: "Akbar Chowk" }, { id: "INT-002", name: "Khokhar Chowk" }];
 const events = [

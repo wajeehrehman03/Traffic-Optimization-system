@@ -1,21 +1,18 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js";
+import { watch } from "../data.js";
 
-// Live intersections and their current traffic state (Firestore listeners; one read per changed document).
+// Live intersections and their current traffic state (Amplify Data subscriptions).
 export function useTrafficData() {
   const [intersections, setIntersections] = useState([]);
   const [states, setStates] = useState({});
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const fail = (err) => setError(err.code || "unknown");
-    const unsubI = onSnapshot(collection(db, "intersections"), (snap) => {
-      setIntersections(snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((i) => i.active !== false));
-    }, fail);
-    const unsubS = onSnapshot(collection(db, "currentTrafficState"), (snap) => {
-      setStates(Object.fromEntries(snap.docs.map((d) => [d.id, d.data()])));
-    }, fail);
+    const fail = (code) => setError(code);
+    const unsubI = watch("Intersection", {}, (rows) => setIntersections(rows.filter((i) => i.active !== false)), fail);
+    // updatedAt (set by AppSync on every write) drives the "no recent data" check on the map.
+    const unsubS = watch("TrafficState", {}, (rows) => setStates(Object.fromEntries(rows.map((s) => [s.id,
+      { ...s, updatedAt: s.updatedAt ? Date.parse(s.updatedAt) : null }]))), fail);
     return () => { unsubI(); unsubS(); };
   }, []);
 

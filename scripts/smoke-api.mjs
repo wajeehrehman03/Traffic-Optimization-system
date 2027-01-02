@@ -2,6 +2,7 @@
 // Credentials are read from local files outside the repository and never printed.
 //
 //   node scripts/smoke-api.mjs [--api https://tos-api.vercel.app/api] [--origin https://tos-web-chi.vercel.app]
+//   AWS: add --user-pool <id> --cognito-client <app client id> --accounts test-accounts-aws.txt
 // Files: ~/tos-secrets/test-accounts.txt (role, email, password per line), ~/tos-secrets/firebase-web.json (apiKey).
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -11,6 +12,8 @@ const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.inde
 const API = arg("--api", "https://tos-api.vercel.app/api");
 const ORIGIN = arg("--origin", "https://tos-web-chi.vercel.app");
 const SECRETS = join(homedir(), "tos-secrets");
+const COGNITO_CLIENT = arg("--cognito-client", null);
+const USER_POOL = arg("--user-pool", null);
 
 export function parseAccounts(text) {
   const out = {};
@@ -22,6 +25,18 @@ export function parseAccounts(text) {
 }
 
 async function signIn(apiKey, { email, password }) {
+  if (COGNITO_CLIENT) {
+    // Same SRP sign-in as the dashboard (Amplify Auth); the pool does not allow plain password auth.
+    const { Amplify } = await import("aws-amplify");
+    const { fetchAuthSession, signIn: amplifySignIn, signOut } = await import("aws-amplify/auth");
+    Amplify.configure({ Auth: { Cognito: { userPoolId: USER_POOL, userPoolClientId: COGNITO_CLIENT } } });
+    await signOut().catch(() => {});
+    const r = await amplifySignIn({ username: email, password });
+    if (r.nextStep?.signInStep !== "DONE") throw new Error(`sign-in failed for ${email}: ${r.nextStep?.signInStep}`);
+    const token = (await fetchAuthSession()).tokens.idToken.toString();
+    await signOut();
+    return token;
+  }
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }) });
   const body = await res.json();
@@ -47,8 +62,8 @@ const call = (path, { token, method = "GET", body, headers = {} } = {}) => fetch
   body: body ? JSON.stringify(body) : undefined });
 
 async function main() {
-  const accounts = parseAccounts(readFileSync(join(SECRETS, "test-accounts.txt"), "utf-8"));
-  const { apiKey } = JSON.parse(readFileSync(join(SECRETS, "firebase-web.json"), "utf-8"));
+  const accounts = parseAccounts(readFileSync(join(SECRETS, arg("--accounts", "test-accounts.txt")), "utf-8"));
+  const { apiKey } = COGNITO_CLIENT ? {} : JSON.parse(readFileSync(join(SECRETS, "firebase-web.json"), "utf-8"));
   const tok = {};
   for (const role of ["ADMIN", "OPERATOR", "REPORTER"]) tok[role] = await signIn(apiKey, accounts[role]);
   const now = Date.now();
@@ -65,7 +80,12 @@ async function main() {
   }
   await check("tampered ID token -> 401", async () => expectStatus(await call("/auth/me", { token: tampered }), 401));
   await check("worker ingest without token -> 401", async () => expectStatus(await call("/traffic/ingest", { method: "POST", body: { workerId: "x", seq: 1 } }), 401));
-  await check("cron without secret -> 401", async () => expectStatus(await call("/cron/daily-aggregates"), 401));
+  // Vercel: 401 without the secret. AWS: the job runs on an EventBridge schedule, the HTTP route is not configured (503).
+  await check("cron without secret is refused", async () => {
+    const res = await call("/cron/daily-aggregates");
+    if (![401, 503].includes(res.status)) throw new Error(`expected 401 or 503, got ${res.status}`);
+    return `${res.status}`;
+  });
   await check("unknown route -> 404 JSON", async () => expectStatus(await call("/does-not-exist", { token: tok.ADMIN }), 404));
 
   for (const role of ["ADMIN", "OPERATOR", "REPORTER"]) {
