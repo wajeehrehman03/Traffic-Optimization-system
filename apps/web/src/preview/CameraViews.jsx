@@ -17,14 +17,14 @@ export const isDemoCamera = (c) => c.scheme === "demo";
 // (demo city) play their stock clip instead; the real camera falls back to its clip when no frames arrive.
 export function CameraViewsList({ cameras }) {
   const [open, setOpen] = useState(null);
-  if (!cameras.length) return <p className="text-xs text-slate-500">No cameras registered for this intersection.</p>;
+  if (!cameras.length) return <p className="text-xs text-ink-faint">No cameras registered for this intersection.</p>;
   return (
     <div className="space-y-2">
       <ul className="flex flex-wrap gap-2">
         {cameras.map((c) => (
           <li key={c.id}>
             <button onClick={() => setOpen(open === c.id ? null : c.id)} disabled={c.status !== "ACTIVE" && !c.demoVideo}
-              className={`rounded-md border px-2 py-1 text-xs ${open === c.id ? "border-sky-500 text-sky-300" : "border-slate-700"} disabled:opacity-40`}>
+              className={`rounded-lg border px-2 py-1 text-xs ${open === c.id ? "border-accent text-accent" : "border-line"} disabled:opacity-40`}>
               {open === c.id ? "Close" : isDemoCamera(c) ? "Camera view" : "Live view"} {c.approach} ({c.status})
             </button>
           </li>

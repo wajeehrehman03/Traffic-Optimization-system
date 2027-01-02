@@ -17,31 +17,31 @@ export default function EmergencyList({ events, intersections, now, canAct, comp
   const [open, setOpen] = useState(null);
   const byId = Object.fromEntries(intersections.map((i) => [i.id, i]));
   const name = (id) => byId[id]?.name || id;
-  if (!events.length) return compact ? null : <p className="text-sm text-slate-500">No emergency vehicles at the moment.</p>;
+  if (!events.length) return compact ? null : <p className="text-sm text-ink-faint">No emergency vehicles at the moment.</p>;
   return (
     <ul className="space-y-2" aria-label="Emergency alerts">
       {events.map((raw) => {
         const e = describeEmergency(raw, now);
         return (
-          <li key={e.id} className={`rounded-md border p-3 ${e.remind ? "border-red-400 animate-pulse" : "border-red-500/50"} bg-red-950/40`}>
+          <li key={e.id} className={`rounded-lg border p-3 ${e.remind ? "border-crit animate-pulse" : "border-crit/50"} bg-crit/10/40`}>
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <strong className="text-red-200">{LABELS[e.label] || e.label}</strong>
+              <strong className="text-crit">{LABELS[e.label] || e.label}</strong>
               <DemoBadge workerId={e.workerId} title="Simulated emergency for the demonstration" />
               <span>at {name(e.intersectionId)} ({e.approach} approach)</span>
-              <span className="text-red-100/80" data-status={e.status}>{statusText(e, name)}</span>
-              {e.remind && <span className="rounded bg-red-600 px-1.5 text-xs">Reminder: choose a route</span>}
+              <span className="text-ink/80" data-status={e.status}>{statusText(e, name)}</span>
+              {e.remind && <span className="rounded bg-crit px-1.5 text-xs">Reminder: choose a route</span>}
               {canAct && e.status === "PENDING_ROUTE" && (
-                <button onClick={() => setOpen(open === e.id ? null : e.id)} className="ml-auto rounded border border-red-400 px-2 py-0.5 text-xs">
+                <button onClick={() => setOpen(open === e.id ? null : e.id)} className="ml-auto rounded border border-crit px-2 py-0.5 text-xs">
                   {open === e.id ? "Close" : "Choose route"}
                 </button>
               )}
               {canAct && ["ROUTE_CONFIRMED", "ACTIVE"].includes(e.status) && (
-                <button onClick={() => onCancel(e.id)} className="ml-auto rounded border border-slate-500 px-2 py-0.5 text-xs">Cancel corridor</button>
+                <button onClick={() => onCancel(e.id)} className="ml-auto rounded border border-line px-2 py-0.5 text-xs">Cancel corridor</button>
               )}
             </div>
             {!compact && e.route && (
-              <ol className="mt-2 flex flex-wrap gap-1 text-xs text-slate-300" aria-label="Corridor route">
-                {e.route.map((r, i) => <li key={r.intersectionId} className="rounded bg-slate-800 px-2 py-0.5">{i + 1}. {name(r.intersectionId)} - {r.phase} green</li>)}
+              <ol className="mt-2 flex flex-wrap gap-1 text-xs text-ink-muted" aria-label="Corridor route">
+                {e.route.map((r, i) => <li key={r.intersectionId} className="rounded bg-raised px-2 py-0.5">{i + 1}. {name(r.intersectionId)} - {r.phase} green</li>)}
               </ol>
             )}
             {open === e.id && (
