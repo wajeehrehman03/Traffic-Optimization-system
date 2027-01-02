@@ -31,46 +31,46 @@ export function historyQuery({ intersectionId, type, fromDay, toDay }) {
 
 // AD-03 (PID6): search past anomaly alerts by date range, intersection and type; load more; export CSV.
 export function AnomalyHistoryView({ intersections, filters, onFilters, onSearch, onMore, onExport, result, loading, error }) {
-  const select = "ml-2 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100";
+  const select = "ml-2 rounded bg-raised border border-line px-2 py-1 text-sm text-ink";
   return (
-    <section className="space-y-3 bg-slate-900 border border-slate-800 rounded-lg p-4">
+    <section className="space-y-3 bg-panel border border-line rounded-lg p-4">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); onSearch(); }}>
         <h2 className="font-semibold mr-auto">Anomaly history</h2>
-        <label className="text-xs text-slate-400">Intersection
+        <label className="text-xs text-ink-muted">Intersection
           <select value={filters.intersectionId} onChange={(e) => onFilters({ intersectionId: e.target.value })} className={select}>
             <option value="">All</option>
             <IntersectionOptions intersections={intersections} />
           </select>
         </label>
-        <label className="text-xs text-slate-400">Type
+        <label className="text-xs text-ink-muted">Type
           <select value={filters.type} onChange={(e) => onFilters({ type: e.target.value })} className={select}>
             <option value="">All</option>
             {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
-        <label className="text-xs text-slate-400">From
+        <label className="text-xs text-ink-muted">From
           <input type="date" value={filters.fromDay} max={filters.toDay} onChange={(e) => onFilters({ fromDay: e.target.value })} className={select} />
         </label>
-        <label className="text-xs text-slate-400">To
+        <label className="text-xs text-ink-muted">To
           <input type="date" value={filters.toDay} min={filters.fromDay} onChange={(e) => onFilters({ toDay: e.target.value })} className={select} />
         </label>
-        <button type="submit" disabled={loading} className="rounded-md bg-sky-700 px-3 py-1 text-sm disabled:opacity-40">Search</button>
-        <button type="button" onClick={onExport} disabled={!result?.rows.length} className="rounded-md border border-slate-700 px-3 py-1 text-sm disabled:opacity-40">Export CSV</button>
+        <button type="submit" disabled={loading} className="rounded-lg bg-accent/20 px-3 py-1 text-sm disabled:opacity-40">Search</button>
+        <button type="button" onClick={onExport} disabled={!result?.rows.length} className="rounded-lg border border-line px-3 py-1 text-sm disabled:opacity-40">Export CSV</button>
       </form>
-      {error && <p role="alert" className="text-sm text-red-400">Could not load the history ({error === "range_too_long" ? "choose at most 31 days" : error}).</p>}
-      {result && !result.rows.length && <p className="text-sm text-slate-500">No anomalies in this range.</p>}
+      {error && <p role="alert" className="text-sm text-crit">Could not load the history ({error === "range_too_long" ? "choose at most 31 days" : error}).</p>}
+      {result && !result.rows.length && <p className="text-sm text-ink-faint">No anomalies in this range.</p>}
       {result?.rows.length > 0 && (
         <>
           <table className="w-full text-sm" aria-label="Anomaly history">
-            <thead className="text-left text-xs text-slate-500">
+            <thead className="text-left text-xs text-ink-faint">
               <tr><th className="py-1">Detected (PKT)</th><th>Intersection</th><th>Type</th><th>Severity</th><th>Status</th><th>Resolved</th></tr>
             </thead>
             <tbody>
               {result.rows.map((a) => (
-                <tr key={a.id} className="border-t border-slate-800">
+                <tr key={a.id} className="border-t border-line">
                   <td className="py-1.5">{fmt(a.detectedAt)}</td>
                   <td>{a.intersectionName || a.intersectionId}{a.laneId ? ` (${a.laneId})` : ""}</td>
-                  <td>{TYPES[a.type] || a.type}<span className="block text-xs text-slate-500">{a.rule}</span></td>
+                  <td>{TYPES[a.type] || a.type}<span className="block text-xs text-ink-faint">{a.rule}</span></td>
                   <td>{a.severity}</td>
                   <td>{a.status}</td>
                   <td>{fmt(a.resolvedAt)}</td>
@@ -78,9 +78,9 @@ export function AnomalyHistoryView({ intersections, filters, onFilters, onSearch
               ))}
             </tbody>
           </table>
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-3 text-xs text-ink-faint">
             <span>{result.rows.length} shown</span>
-            {result.nextCursor && <button onClick={onMore} disabled={loading} className="rounded border border-slate-700 px-2 py-0.5 text-slate-200">Load more</button>}
+            {result.nextCursor && <button onClick={onMore} disabled={loading} className="rounded border border-line px-2 py-0.5 text-ink">Load more</button>}
           </div>
         </>
       )}

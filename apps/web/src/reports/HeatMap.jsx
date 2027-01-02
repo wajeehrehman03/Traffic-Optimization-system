@@ -19,37 +19,37 @@ export function binColour(mean, max) {
 // HR-02 (PID6): peak-hour heat map - mean vehicles per hour for each weekday (rows) and local hour (columns).
 export function HeatMapView({ intersections, params, onParams, data, loading, error }) {
   const [hover, setHover] = useState(null);
-  const select = "ml-2 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100";
+  const select = "ml-2 rounded bg-raised border border-line px-2 py-1 text-sm text-ink";
   const peak = data?.cells && ROWS.flatMap(([d, day]) => data.cells[d].map((c, h) => ({ ...c, day, h })))
     .reduce((p, c) => ((c.mean ?? -1) > (p?.mean ?? -1) ? c : p), null);
   return (
-    <section className="space-y-3 bg-slate-900 border border-slate-800 rounded-lg p-4">
+    <section className="space-y-3 bg-panel border border-line rounded-lg p-4">
       <div className="flex flex-wrap items-end gap-3">
         <h2 className="font-semibold mr-auto">Peak-hour heat map</h2>
-        <label className="text-xs text-slate-400">Intersection
+        <label className="text-xs text-ink-muted">Intersection
           <select value={params.intersectionId} onChange={(e) => onParams({ intersectionId: e.target.value })} className={select}>
             <IntersectionOptions intersections={intersections} />
           </select>
         </label>
-        <label className="text-xs text-slate-400">Range
+        <label className="text-xs text-ink-muted">Range
           <select value={params.preset} onChange={(e) => onParams({ preset: e.target.value })} className={select}>
             <option value="7d">Last 7 days</option><option value="28d">Last 4 weeks</option><option value="30d">Last 30 days</option>
           </select>
         </label>
       </div>
-      {error && <p role="alert" className="text-sm text-red-400">Could not load the heat map ({error}).</p>}
-      {loading && <p className="text-sm text-slate-400">Loading...</p>}
-      {data && !data.hours && <p className="text-sm text-slate-500">No traffic recorded for this range.</p>}
+      {error && <p role="alert" className="text-sm text-crit">Could not load the heat map ({error}).</p>}
+      {loading && <p className="text-sm text-ink-muted">Loading...</p>}
+      {data && !data.hours && <p className="text-sm text-ink-faint">No traffic recorded for this range.</p>}
       {data?.hours > 0 && (
         <>
-          <p className="text-sm text-slate-300 min-h-5" aria-live="polite">
+          <p className="text-sm text-ink-muted min-h-5" aria-live="polite">
             {hover
-              ? <><strong className="text-slate-100">{hover.mean === null ? "No data" : `${hover.mean} vehicles/hour`}</strong>
-                <span className="text-slate-400"> {hover.day} {hh(hover.h)}{hover.n ? ` (mean of ${hover.n} h)` : ""}</span></>
-              : peak && <span className="text-slate-400">Busiest: <strong className="text-slate-100">{peak.day} {hh(peak.h)}</strong>, {peak.mean} vehicles/hour</span>}
+              ? <><strong className="text-ink">{hover.mean === null ? "No data" : `${hover.mean} vehicles/hour`}</strong>
+                <span className="text-ink-muted"> {hover.day} {hh(hover.h)}{hover.n ? ` (mean of ${hover.n} h)` : ""}</span></>
+              : peak && <span className="text-ink-muted">Busiest: <strong className="text-ink">{peak.day} {hh(peak.h)}</strong>, {peak.mean} vehicles/hour</span>}
           </p>
           <div className="overflow-x-auto">
-            <div role="grid" aria-label="Mean vehicles per hour by weekday and hour" className="inline-grid gap-[2px] text-[10px] text-slate-400"
+            <div role="grid" aria-label="Mean vehicles per hour by weekday and hour" className="inline-grid gap-[2px] text-[10px] text-ink-muted"
               style={{ gridTemplateColumns: "2.5rem repeat(24, minmax(1.25rem, 1fr))" }} onMouseLeave={() => setHover(null)}>
               <span />
               {Array.from({ length: 24 }, (_, h) => <span key={h} className="text-center">{h % 3 === 0 ? String(h).padStart(2, "0") : ""}</span>)}
@@ -62,7 +62,7 @@ export function HeatMapView({ intersections, params, onParams, data, loading, er
                       <span key={h} role="gridcell" tabIndex={0} data-mean={c.mean ?? ""}
                         aria-label={`${day} ${hh(h)}: ${c.mean === null ? "no data" : `${c.mean} vehicles per hour`}`}
                         onMouseEnter={() => setHover({ ...c, day, h })} onFocus={() => setHover({ ...c, day, h })}
-                        className={`h-5 rounded-[2px] outline-offset-1 hover:outline hover:outline-2 hover:outline-slate-100 focus:outline focus:outline-2 focus:outline-slate-100 ${colour ? "" : "border border-dashed border-slate-700"}`}
+                        className={`h-5 rounded-[2px] outline-offset-1 hover:outline hover:outline-2 hover:outline-slate-100 focus:outline focus:outline-2 focus:outline-slate-100 ${colour ? "" : "border border-dashed border-line"}`}
                         style={colour ? { background: colour } : undefined} />
                     );
                   })}
@@ -70,17 +70,17 @@ export function HeatMapView({ intersections, params, onParams, data, loading, er
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-400" aria-label="Legend">
+          <div className="flex items-center gap-2 text-xs text-ink-muted" aria-label="Legend">
             <span>0</span>
             <span className="flex gap-[2px]">{RAMP.map((c) => <span key={c} className="h-3 w-4 rounded-[2px]" style={{ background: c }} />)}</span>
             <span>{Math.round(data.max)} vehicles/hour</span>
-            <span className="ml-3 h-3 w-4 rounded-[2px] border border-dashed border-slate-700" /><span>no data</span>
+            <span className="ml-3 h-3 w-4 rounded-[2px] border border-dashed border-line" /><span>no data</span>
           </div>
-          <details className="text-xs text-slate-400">
+          <details className="text-xs text-ink-muted">
             <summary className="cursor-pointer">Table view</summary>
             <table className="mt-2 text-right" aria-label="Heat map table">
               <thead><tr><th className="text-left pr-2">Day</th>{Array.from({ length: 24 }, (_, h) => <th key={h} className="px-1">{String(h).padStart(2, "0")}</th>)}</tr></thead>
-              <tbody>{ROWS.map(([d, day]) => <tr key={day}><th className="text-left pr-2">{day}</th>{data.cells[d].map((c, h) => <td key={h} className="px-1 text-slate-300">{c.mean ?? "-"}</td>)}</tr>)}</tbody>
+              <tbody>{ROWS.map(([d, day]) => <tr key={day}><th className="text-left pr-2">{day}</th>{data.cells[d].map((c, h) => <td key={h} className="px-1 text-ink-muted">{c.mean ?? "-"}</td>)}</tr>)}</tbody>
             </table>
           </details>
         </>

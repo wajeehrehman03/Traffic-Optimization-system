@@ -30,17 +30,17 @@ export default function EmergencyRouteDialog({ event, intersections, onConfirm, 
 
   return (
     <section role="alertdialog" aria-label={`Emergency at ${name(event.intersectionId)}`}
-      className="rounded-lg border border-red-500/60 bg-red-950/40 p-4 space-y-3">
-      <h3 className="font-semibold text-red-200">
+      className="rounded-lg border border-crit/60 bg-crit/10/40 p-4 space-y-3">
+      <h3 className="font-semibold text-crit">
         {LABELS[event.label] || event.label} detected at {name(event.intersectionId)} ({event.approach} approach)
       </h3>
-      <p className="text-xs text-red-200/70">Confidence {Math.round(event.confidence * 100)}% over consecutive frames. No signals change until you confirm a route.</p>
+      <p className="text-xs text-crit/70">Confidence {Math.round(event.confidence * 100)}% over consecutive frames. No signals change until you confirm a route.</p>
 
       {(start?.corridors || []).length > 0 && (
         <div className="space-y-1">
-          <h4 className="text-xs uppercase tracking-wide text-slate-400">Predefined corridors</h4>
+          <h4 className="text-xs uppercase tracking-wide text-ink-muted">Predefined corridors</h4>
           {start.corridors.map((c) => (
-            <button key={c.name} onClick={() => setRoute(c.route)} className="block w-full text-left rounded border border-slate-700 px-2 py-1 text-sm hover:bg-slate-800">
+            <button key={c.name} onClick={() => setRoute(c.route)} className="block w-full text-left rounded border border-line px-2 py-1 text-sm hover:bg-raised">
               {c.name}: {c.route.map(name).join(" → ")}
             </button>
           ))}
@@ -48,30 +48,30 @@ export default function EmergencyRouteDialog({ event, intersections, onConfirm, 
       )}
 
       <div className="space-y-1">
-        <h4 className="text-xs uppercase tracking-wide text-slate-400">Route</h4>
+        <h4 className="text-xs uppercase tracking-wide text-ink-muted">Route</h4>
         <ol className="flex flex-wrap gap-1 text-sm" aria-label="Route">
           {route.map((id, i) => (
-            <li key={id} className="rounded bg-slate-800 px-2 py-0.5">
+            <li key={id} className="rounded bg-raised px-2 py-0.5">
               {i + 1}. {name(id)}{check.ok ? ` (${check.route[i].phase} green)` : ""}
             </li>
           ))}
         </ol>
         <div className="flex flex-wrap gap-2 text-sm">
           {next.map((l) => (
-            <button key={l.to} onClick={() => setRoute([...route, l.to])} className="rounded border border-slate-700 px-2 py-0.5 hover:bg-slate-800">
+            <button key={l.to} onClick={() => setRoute([...route, l.to])} className="rounded border border-line px-2 py-0.5 hover:bg-raised">
               + {name(l.to)}
             </button>
           ))}
-          {route.length > 1 && <button onClick={() => setRoute(route.slice(0, -1))} className="rounded border border-slate-700 px-2 py-0.5">Undo</button>}
+          {route.length > 1 && <button onClick={() => setRoute(route.slice(0, -1))} className="rounded border border-line px-2 py-0.5">Undo</button>}
         </div>
       </div>
 
-      {error && <p role="alert" className="text-sm text-red-300">Could not complete ({error}).</p>}
+      {error && <p role="alert" className="text-sm text-crit">Could not complete ({error}).</p>}
       <div className="flex gap-2">
         <button disabled={busy || !check.ok} onClick={() => act(() => onConfirm(route))}
-          className="rounded-md bg-red-600 hover:bg-red-500 px-3 py-1 font-medium disabled:opacity-40">Confirm route and start corridor</button>
+          className="rounded-lg bg-crit hover:bg-crit/80 px-3 py-1 font-medium disabled:opacity-40">Confirm route and start corridor</button>
         <button disabled={busy} onClick={() => act(() => onReject("false detection"))}
-          className="rounded-md border border-slate-600 px-3 py-1 text-sm">Reject (false detection)</button>
+          className="rounded-lg border border-line px-3 py-1 text-sm">Reject (false detection)</button>
       </div>
     </section>
   );

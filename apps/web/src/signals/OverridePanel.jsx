@@ -34,9 +34,9 @@ export function OverrideView({ intersection, signal, now, onSend }) {
     <section aria-label="Manual override" className="space-y-3">
       <h3 className="font-semibold">Manual override</h3>
       {active && (
-        <div className="rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm" role="status">
+        <div className="rounded-lg border border-warn/50 bg-warn text-canvas/10 p-3 text-sm" role="status">
           Manual override active: <strong>{s.phase}</strong> green, releases in <strong>{fmt(s.remainingSec ?? 0)}</strong>.
-          <button onClick={() => send("release")} className="ml-3 rounded border border-amber-400 px-2 py-0.5 text-amber-200 hover:bg-amber-500/20">Release now</button>
+          <button onClick={() => send("release")} className="ml-3 rounded border border-warn px-2 py-0.5 text-warn hover:bg-warn text-canvas/20">Release now</button>
         </div>
       )}
       {!confirming ? (
@@ -45,33 +45,33 @@ export function OverrideView({ intersection, signal, now, onSend }) {
             <legend className="sr-only">Phase</legend>
             {["NS", "EW"].map((p) => (
               <button key={p} type="button" aria-pressed={phase === p} onClick={() => setPhase(p)}
-                className={`rounded-md border px-3 py-1 ${phase === p ? "border-sky-500 text-sky-300" : "border-slate-700"}`}>
+                className={`rounded-lg border px-3 py-1 ${phase === p ? "border-accent text-accent" : "border-line"}`}>
                 {p === "NS" ? "North-South" : "East-West"} green
               </button>
             ))}
           </fieldset>
-          <label className="text-xs text-slate-400">Duration
-            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="ml-2 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100">
+          <label className="text-xs text-ink-muted">Duration
+            <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className="ml-2 rounded bg-raised border border-line px-2 py-1 text-sm text-ink">
               {DURATIONS.map((m) => <option key={m} value={m}>{m} min</option>)}
             </select>
           </label>
-          <label className="text-xs text-slate-400 grow">Reason
+          <label className="text-xs text-ink-muted grow">Reason
             <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="e.g. accident clearance"
-              className="ml-2 w-56 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100" />
+              className="ml-2 w-56 rounded bg-raised border border-line px-2 py-1 text-sm text-ink" />
           </label>
-          <button onClick={() => setConfirming(true)} className="rounded-md bg-amber-600 hover:bg-amber-500 px-3 py-1 font-medium">Override</button>
+          <button onClick={() => setConfirming(true)} className="rounded-lg bg-warn text-canvas hover:bg-warn text-canvas px-3 py-1 font-medium">Override</button>
         </div>
       ) : (
-        <div role="alertdialog" aria-label="Confirm override" className="rounded-md border border-slate-700 p-3 text-sm space-y-2">
+        <div role="alertdialog" aria-label="Confirm override" className="rounded-lg border border-line p-3 text-sm space-y-2">
           <p>Hold <strong>{phase === "NS" ? "North-South" : "East-West"}</strong> green at <strong>{intersection.name}</strong> for {minutes} min?
             The current green ends through the normal yellow and all-red first. Control returns to the adaptive controller automatically.</p>
           <div className="flex gap-2">
-            <button onClick={() => send("override")} className="rounded-md bg-amber-600 hover:bg-amber-500 px-3 py-1">Confirm</button>
-            <button onClick={() => setConfirming(false)} className="rounded-md border border-slate-700 px-3 py-1">Cancel</button>
+            <button onClick={() => send("override")} className="rounded-lg bg-warn text-canvas hover:bg-warn text-canvas px-3 py-1">Confirm</button>
+            <button onClick={() => setConfirming(false)} className="rounded-lg border border-line px-3 py-1">Cancel</button>
           </div>
         </div>
       )}
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-green-400" : "text-red-400"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`text-xs ${msg.ok ? "text-ok" : "text-crit"}`}>{msg.text}</p>}
     </section>
   );
 }

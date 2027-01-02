@@ -30,7 +30,7 @@ const HourlyChart = forwardRef(function HourlyChart({ rows, title }, ref) {
   const colour = (d) => (d > 0.7 ? "#ef4444" : d >= 0.4 ? "#f59e0b" : "#22c55e");
   const ticks = [0, 0.5, 1].map((f) => Math.round(max * f));
   return (
-    <svg ref={ref} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} className="w-full h-auto bg-slate-950 rounded"
+    <svg ref={ref} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} className="w-full h-auto bg-canvas rounded"
       xmlns="http://www.w3.org/2000/svg" fontFamily="sans-serif">
       <rect width={width} height={height} fill="#020617" />
       <text x={pad.left} y={12} fill="#cbd5e1" fontSize="12">{title}</text>

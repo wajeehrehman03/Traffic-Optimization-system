@@ -19,13 +19,13 @@ export function PreviewFrame({ preview, now, cameraId }) {
   const age = previewAge(captured, now);
   return (
     <figure className="space-y-1">
-      <div className="relative aspect-video w-full overflow-hidden rounded-md bg-slate-950 border border-slate-800">
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-canvas border border-line">
         {preview?.jpeg
           ? <img src={`data:image/jpeg;base64,${preview.jpeg}`} alt={`Annotated live view of ${cameraId}`} className="h-full w-full object-contain" />
-          : <p className="absolute inset-0 grid place-items-center text-sm text-slate-500">Waiting for the camera...</p>}
+          : <p className="absolute inset-0 grid place-items-center text-sm text-ink-faint">Waiting for the camera...</p>}
       </div>
       {age !== null && (
-        <figcaption className={`text-xs ${age > STALE_AFTER_S ? "text-amber-300" : "text-slate-400"}`}>
+        <figcaption className={`text-xs ${age > STALE_AFTER_S ? "text-warn" : "text-ink-muted"}`}>
           {cameraId} · {preview.vehicles ?? 0} vehicles · {age.toFixed(1)} s ago{age > STALE_AFTER_S ? " (delayed)" : ""}
         </figcaption>
       )}
@@ -39,11 +39,11 @@ export function DemoVideo({ src, cameraId, reason = "Demo video - stock footage,
   const { url } = useMediaUrl(src);
   return (
     <figure className="space-y-1">
-      <div className="relative aspect-video w-full overflow-hidden rounded-md bg-slate-950 border border-slate-800">
+      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-canvas border border-line">
         <video src={url || undefined} autoPlay muted loop playsInline aria-label={`Demo video for ${cameraId}`} className="h-full w-full object-cover" />
-        <span className="absolute left-2 top-2 rounded bg-violet-700/90 px-1.5 text-[10px] uppercase tracking-wide">Demo video</span>
+        <span className="absolute left-2 top-2 rounded bg-demo/90 text-canvas px-1.5 text-[10px] uppercase tracking-wide">Demo video</span>
       </div>
-      <figcaption className="text-xs text-slate-400">{cameraId} · {reason}</figcaption>
+      <figcaption className="text-xs text-ink-muted">{cameraId} · {reason}</figcaption>
     </figure>
   );
 }
@@ -95,6 +95,6 @@ export function LiveFrames({ cameraId, fallbackVideo }) {
   if (fallbackVideo && offline && now - opened > FALLBACK_AFTER_MS) {
     return <DemoVideo src={fallbackVideo} cameraId={cameraId} reason="camera offline - showing demo video (stock footage)" />;
   }
-  if (error) return <p role="alert" className="text-sm text-red-400">Live view unavailable ({error}).</p>;
+  if (error) return <p role="alert" className="text-sm text-crit">Live view unavailable ({error}).</p>;
   return <PreviewFrame preview={preview} now={now} cameraId={cameraId} />;
 }

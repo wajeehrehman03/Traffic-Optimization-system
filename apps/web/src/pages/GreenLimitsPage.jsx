@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Gauge as GaugeIcon } from "lucide-react";
+import { PageHeader } from "../ui/index.jsx";
 import { byId, watch } from "../data.js";
 import { apiFetch } from "../api.js";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -26,16 +28,16 @@ function LimitsRow({ intersection, onSave }) {
   }
 
   return (
-    <form onSubmit={save} className="grid grid-cols-[1fr_6rem_6rem_5rem] items-center gap-3 border-t border-slate-800 py-2" aria-label={`Limits for ${intersection.id}`}>
-      <span className="text-sm">{intersection.name} <span className="text-slate-500">{intersection.id}</span></span>
-      <label className="text-xs text-slate-400">Min (s)
-        <input type="number" value={min} onChange={(e) => setMin(e.target.value)} className="mt-0.5 w-full rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100" />
+    <form onSubmit={save} className="grid grid-cols-[1fr_6rem_6rem_5rem] items-center gap-3 border-t border-line py-2" aria-label={`Limits for ${intersection.id}`}>
+      <span className="text-sm">{intersection.name} <span className="text-ink-faint">{intersection.id}</span></span>
+      <label className="text-xs text-ink-muted">Min (s)
+        <input type="number" value={min} onChange={(e) => setMin(e.target.value)} className="mt-0.5 w-full rounded bg-raised border border-line px-2 py-1 text-sm text-ink" />
       </label>
-      <label className="text-xs text-slate-400">Max (s)
-        <input type="number" value={max} onChange={(e) => setMax(e.target.value)} className="mt-0.5 w-full rounded bg-slate-800 border border-slate-700 px-2 py-1 text-sm text-slate-100" />
+      <label className="text-xs text-ink-muted">Max (s)
+        <input type="number" value={max} onChange={(e) => setMax(e.target.value)} className="mt-0.5 w-full rounded bg-raised border border-line px-2 py-1 text-sm text-ink" />
       </label>
-      <button className="rounded-md bg-sky-600 hover:bg-sky-500 py-1 text-sm">Save</button>
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`col-span-4 text-xs ${msg.ok ? "text-green-400" : "text-red-400"}`}>{msg.text}</p>}
+      <button className="rounded-lg bg-accent text-canvas hover:bg-accent-strong py-1 text-sm">Save</button>
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`col-span-4 text-xs ${msg.ok ? "text-ok" : "text-crit"}`}>{msg.text}</p>}
     </form>
   );
 }
@@ -43,9 +45,9 @@ function LimitsRow({ intersection, onSave }) {
 // SC-03: minimum / maximum green time per intersection (ADMIN).
 export function GreenLimitsView({ intersections, onSave }) {
   return (
-    <section className="bg-slate-900 border border-slate-800 rounded-lg p-4 max-w-3xl">
+    <section className="bg-panel border border-line rounded-lg p-4 max-w-3xl">
       <h2 className="font-semibold">Green-time limits</h2>
-      <p className="text-sm text-slate-400 mb-3">The signal controller keeps every green within these limits; clearance (3 s yellow, 2 s all-red) is added on top.</p>
+      <p className="text-sm text-ink-muted mb-3">The signal controller keeps every green within these limits; clearance (3 s yellow, 2 s all-red) is added on top.</p>
       {intersections.map((i) => <LimitsRow key={i.id} intersection={i} onSave={onSave} />)}
     </section>
   );
@@ -56,5 +58,10 @@ export default function GreenLimitsPage() {
   const [intersections, setIntersections] = useState([]);
   useEffect(() => watch("Intersection", { sort: byId }, setIntersections), []);
   const save = async (id, body) => apiFetch(`/admin/intersections/${id}/green-limits`, { method: "PATCH", token: await getToken(), body });
-  return <GreenLimitsView intersections={intersections} onSave={save} />;
+  return (
+    <div className="space-y-5">
+      <PageHeader icon={GaugeIcon} title="Green limits" subtitle="Minimum and maximum green time per junction used by the adaptive controller (SC-01)" />
+      <GreenLimitsView intersections={intersections} onSave={save} />
+    </div>
+  );
 }

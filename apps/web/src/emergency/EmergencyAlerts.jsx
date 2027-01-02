@@ -25,7 +25,7 @@ export default function EmergencyAlerts({ compact = false }) {
   const now = useNow();
   const post = async (path, body) => apiFetch(`/emergency/${path}`, { method: "POST", token: await getToken(), body });
   const canAct = ["ADMIN", "OPERATOR"].includes(profile.role);
-  if (error && !compact) return <p role="alert" className="text-sm text-red-400">Could not load emergency alerts ({error}).</p>;
+  if (error && !compact) return <p role="alert" className="text-sm text-crit">Could not load emergency alerts ({error}).</p>;
   return (
     <EmergencyList events={events} intersections={intersections} now={now} canAct={canAct} compact={compact}
       onConfirm={(id, route) => post(`${id}/route`, { route })}
