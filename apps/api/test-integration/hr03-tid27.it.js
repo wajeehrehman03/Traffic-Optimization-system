@@ -71,7 +71,7 @@ describe("TID27 - PDF and CSV report export", () => {
   });
 
   it("MONTHLY CSV (from dailyAggregates) and HOURLY CSV agree with the hourly documents", async () => {
-    const monthly = (await exportFile("MONTHLY", "csv", 60)).body.toString("utf-8").trim().split("\n").slice(3, -1).map((l) => l.split(","));
+    const monthly = (await exportFile("MONTHLY", "csv", 60)).body.toString("utf-8").trim().split("\n").slice(4, -1).map((l) => l.split(","));
     expect(monthly.map((r) => [r[0], r[1]])).toEqual([["2026-11", "30"], ["2026-12", "30"]]);
     expect(Number(monthly[0][2])).toBe(sum(0, 30 * 24));
     expect(Number(monthly[1][2])).toBe(sum(30 * 24, 60 * 24));
